@@ -1,0 +1,110 @@
+#pragma once
+
+// P0468R1
+// An Intrusive Smart Pointer
+// Published Proposal, 2018-06-19
+//
+// A smart pointer is needed to manage objects with internal reference counts to reduce maintenance overhead of C and C++ APIs.
+
+#include <utility>
+
+namespace std
+{
+
+template<class T>
+struct retain_traits
+{
+    static void increment(T* ptr) noexcept;
+    static void decrement(T* ptr) noexcept;
+    static long use_count(T* ptr) noexcept;
+};
+
+template<class T, class R>
+struct retain_ptr
+{
+    using element_type = T;
+    using traits_type = R;
+    using pointer = T*;
+
+    retain_ptr(pointer that) noexcept {
+        traits_type::increment(that);
+        ptr = that;
+    }
+    retain_ptr(nullptr_t) noexcept {
+        ptr = nullptr;
+    }
+    retain_ptr(retain_ptr const& that) noexcept {
+        traits_type::increment(that.ptr);
+        ptr = that.ptr;
+    }
+    retain_ptr(retain_ptr&& that) noexcept {
+        ptr = that.detach();
+    }
+
+    retain_ptr() noexcept {
+        ptr = nullptr;
+    }
+    ~retain_ptr() {
+        traits_type::decrement(ptr);
+    }
+
+    retain_ptr& operator = (pointer that) noexcept {
+        reset(that);
+        return (*this);
+    }
+    retain_ptr& operator = (nullptr_t) noexcept {
+        reset();
+        return (*this);
+    }
+    retain_ptr& operator = (retain_ptr const& that) noexcept {
+        retain_ptr(that).swap(*this);
+        return (*this);
+    }
+    retain_ptr& operator = (retain_ptr&& that) noexcept {
+        retain_ptr(std::move(that)).swap(*this);
+        return (*this);
+    }
+
+    void swap(retain_ptr& that) noexcept {
+        std::swap(ptr, that.ptr);
+    }
+
+    operator pointer () const noexcept {
+        return ptr;
+    }
+    operator bool () const noexcept {
+        return ptr != nullptr;
+    }
+
+    element_type& operator * () const noexcept {
+        return (*ptr);
+    }
+    pointer operator -> () const noexcept {
+        return ptr;
+    }
+    pointer get() const noexcept {
+        return ptr;
+    }
+
+    pointer& ref() noexcept {
+        return ptr;
+    }
+
+    long use_count() const noexcept {
+        return traits_type::use_count(ptr);
+    }
+
+    pointer detach() noexcept {
+        pointer that = ptr;
+        ptr = nullptr;
+        return that;
+    }
+
+    void reset(pointer ptr = nullptr) noexcept {
+        (*this) = retain_ptr(ptr);
+    }
+private:
+    pointer ptr;
+};
+
+};

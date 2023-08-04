@@ -1,0 +1,145 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#include "pch.h"
+#include "Direct3D9.h"
+#include "Direct3DDevice9.h"
+#include "Direct3DSurface9.h"
+#include "Direct3DSwapChain9.h"
+
+//------------------------------------------------------------------------------
+Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARAMETERS* pPresentationParameters)
+{
+    device = pDevice;
+
+    presentationParameters = (*pPresentationParameters);
+
+    DXGI_SWAP_CHAIN_DESC swapChainDesc =
+    {
+        .BufferDesc =
+        {
+            .Width = presentationParameters.BackBufferWidth,
+            .Height = presentationParameters.BackBufferHeight,
+            .RefreshRate =
+            {
+                .Numerator = 0,
+                .Denominator = 1,
+            },
+            .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
+            .ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_PROGRESSIVE,
+            .Scaling = DXGI_MODE_SCALING_STRETCHED,
+        },
+        .SampleDesc =
+        {
+            .Count = 1,
+            .Quality = 0,
+        },
+        .BufferUsage = DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_RENDER_TARGET_OUTPUT,
+        .BufferCount = presentationParameters.BackBufferCount,
+        .OutputWindow = presentationParameters.hDeviceWindow,
+        .Windowed = presentationParameters.Windowed,
+        .SwapEffect = DXGI_SWAP_EFFECT_DISCARD,
+        .Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
+    };
+
+    if (swapChainDesc.BufferCount == 0)
+        swapChainDesc.BufferCount = 1;
+
+    device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref());
+    device->d3d9->dxgiFactory->MakeWindowAssociation(presentationParameters.hDeviceWindow, DXGI_MWA_NO_ALT_ENTER);
+
+    ComPtr<ID3D11Texture2D> texture;
+    dxgiSwapChain->GetBuffer(0, IID_PPV_ARGS(&texture.ref()));
+    if (texture == nullptr)
+        return;
+
+    backBuffer = new Direct3DSurface9(pDevice, texture);
+}
+//------------------------------------------------------------------------------
+Direct3DSwapChain9::~Direct3DSwapChain9()
+{
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
+{
+    if (riid == __uuidof(IDirect3DSwapChain9Ex) ||
+        riid == __uuidof(IDirect3DSwapChain9) ||
+        riid == __uuidof(IUnknown))
+    {
+        this->AddRef();
+        *ppvObj = this;
+        return S_OK;
+    }
+
+    return E_NOINTERFACE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
+{
+    return dxgiSwapChain->Present(0, 0);
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetFrontBufferData(IDirect3DSurface9* pDestSurface)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetBackBuffer(UINT iBackBuffer, D3DBACKBUFFER_TYPE Type, IDirect3DSurface9** ppBackBuffer)
+{
+    backBuffer->AddRef();
+    (*ppBackBuffer) = backBuffer;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetRasterStatus(D3DRASTER_STATUS* pRasterStatus)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetDisplayMode(D3DDISPLAYMODE* pMode)
+{
+    pMode->Width = presentationParameters.BackBufferWidth;
+    pMode->Height = presentationParameters.BackBufferHeight;
+    pMode->RefreshRate = presentationParameters.FullScreen_RefreshRateInHz;
+    pMode->Format = presentationParameters.BackBufferFormat;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetDevice(IDirect3DDevice9** ppDevice)
+{
+    device->AddRef();
+    (*ppDevice) = device;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetPresentParameters(D3DPRESENT_PARAMETERS* pPresentationParameters)
+{
+    (*pPresentationParameters) = presentationParameters;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetLastPresentCount(UINT* pLastPresentCount)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetPresentStats(D3DPRESENTSTATS* pPresentationStatistics)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetDisplayModeEx(D3DDISPLAYMODEEX* pMode, D3DDISPLAYROTATION* pRotation)
+{
+    pMode->Size = sizeof(D3DDISPLAYMODEEX);
+    pMode->Width = presentationParameters.BackBufferWidth;
+    pMode->Height = presentationParameters.BackBufferHeight;
+    pMode->RefreshRate = presentationParameters.FullScreen_RefreshRateInHz;
+    pMode->Format = presentationParameters.BackBufferFormat;
+    pMode->ScanLineOrdering = D3DSCANLINEORDERING_PROGRESSIVE;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------

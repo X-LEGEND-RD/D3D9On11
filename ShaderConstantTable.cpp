@@ -1,0 +1,423 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#include "pch.h"
+#include "ShaderConstantTable.h"
+
+interface DECLSPEC_UUID("D40E20B6-F8F7-42ad-AB20-4BAF8F15DFAA") ID3D10ShaderReflection;
+interface DECLSPEC_UUID("8D536CA1-0CCA-4956-A837-786963755584") ID3D11ShaderReflection;
+
+//------------------------------------------------------------------------------
+CConstantTable::CConstantTable()
+    :m_lpBufferPointer(NULL)
+    ,m_dwBufferSize(0)
+    ,m_pShaderReflection(NULL)
+{
+    ZeroMemory(&m_ConstantTableDesc, sizeof(D3DXCONSTANTTABLE_DESC));
+}
+//------------------------------------------------------------------------------
+CConstantTable::~CConstantTable()
+{
+    if (m_pShaderReflection) 
+        m_pShaderReflection->Release();
+    delete[] m_lpBufferPointer;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::QueryInterface(REFIID riid, LPVOID* ppv)
+{
+    if (riid == __uuidof(ID3DXConstantTable) ||
+        riid == __uuidof(ID3DXBuffer) ||
+        riid == __uuidof(IUnknown))
+    {
+        this->AddRef();
+        *ppv = this;
+        return D3D_OK;
+    }
+
+    return E_NOINTERFACE;
+}
+//------------------------------------------------------------------------------
+LPVOID CConstantTable::GetBufferPointer()
+{
+    return m_lpBufferPointer;
+}
+//------------------------------------------------------------------------------
+DWORD CConstantTable::GetBufferSize()
+{
+    return m_dwBufferSize;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::GetDesc(D3DXCONSTANTTABLE_DESC* pDesc)
+{
+    if (!pDesc)
+        return D3DERR_INVALIDCALL;
+    *pDesc = m_ConstantTableDesc;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::GetConstantDesc(D3DXHANDLE hConstant, D3DXCONSTANT_DESC* pConstantDesc, UINT* pCount)
+{
+    if (pCount)
+        *pCount = 1;
+    if (pConstantDesc)
+    {
+        D3DXCONSTANT_DESC& Desc = *pConstantDesc;
+        UINT_PTR ElementIndex = (UINT_PTR)hConstant;
+
+        if (ElementIndex >> 16)
+        {
+            Desc = *(D3DXCONSTANT_DESC*)hConstant;
+            return D3D_OK;
+        }
+        else if (ElementIndex--)
+        {
+            for (size_t i = 0; i < m_ConstantTableDesc.Constants; ++i)
+            {
+                D3DXCONSTANT_DESC* pConstantDesc = (D3DXCONSTANT_DESC*)m_lpBufferPointer;
+                D3DXCONSTANT_DESC& SrcDesc = pConstantDesc[i];
+                if (ElementIndex >= SrcDesc.RegisterIndex && ElementIndex < SrcDesc.RegisterIndex + SrcDesc.RegisterCount)
+                {
+                    Desc = SrcDesc;
+                    if (Desc.Class == D3DXPC_MATRIX_ROWS)
+                        Desc.RegisterCount = Desc.Rows;
+                    else
+                        Desc.RegisterCount = Desc.Columns;
+                    Desc.RegisterIndex = (UINT)ElementIndex * Desc.RegisterCount - SrcDesc.RegisterIndex;
+                    return D3D_OK;
+                }
+            }
+        }
+        return D3DERR_INVALIDCALL;
+    }
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+UINT CConstantTable::GetSamplerIndex(D3DXHANDLE hConstant)
+{
+    return -1;
+}
+//------------------------------------------------------------------------------
+D3DXHANDLE CConstantTable::GetConstant(D3DXHANDLE hConstant, UINT Index)
+{
+    D3DXCONSTANT_DESC* pConstantDesc = (D3DXCONSTANT_DESC*)m_lpBufferPointer;
+    if (Index < m_ConstantTableDesc.Constants)
+        return (D3DXHANDLE)&pConstantDesc[Index];
+    return NULL;
+}
+//------------------------------------------------------------------------------
+D3DXHANDLE CConstantTable::GetConstantByName(D3DXHANDLE hConstant, LPCSTR pName)
+{
+    D3DXCONSTANT_DESC* pConstantDesc = (D3DXCONSTANT_DESC*)m_lpBufferPointer;
+    for (size_t i = 0; i < m_ConstantTableDesc.Constants; ++i)
+        if (strcmp(pConstantDesc[i].Name, pName) == 0)
+            return (D3DXHANDLE)&pConstantDesc[i];
+    return NULL;
+}
+//------------------------------------------------------------------------------
+D3DXHANDLE CConstantTable::GetConstantElement(D3DXHANDLE hConstant, UINT Index)
+{
+    return (D3DXHANDLE)(UINT_PTR)(Index + 1);
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetDefaults(LPDIRECT3DDEVICE9 pDevice)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetValue(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, LPCVOID pData, UINT Bytes)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetBool(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, BOOL b)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetBoolArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const BOOL* pb, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetInt(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, INT n)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetIntArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const INT* pn, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetFloat(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, float f)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetFloatArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const float* pf, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetVector(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXVECTOR4* pVector)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetVectorArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXVECTOR4* pVector, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetMatrix(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXMATRIX* pMatrix)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetMatrixArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXMATRIX* pMatrix, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetMatrixPointerArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXMATRIX** ppMatrix, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetMatrixTranspose(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXMATRIX* pMatrix)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetMatrixTransposeArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXMATRIX* pMatrix, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::SetMatrixTransposePointerArray(LPDIRECT3DDEVICE9 pDevice, D3DXHANDLE hConstant, const D3DXMATRIX** ppMatrix, UINT Count)
+{
+    return D3DERR_INVALIDCALL;
+}
+//------------------------------------------------------------------------------
+HRESULT CConstantTable::Initialize(const DWORD* pFunction)
+{
+    if (!pFunction)
+        return D3DERR_INVALIDCALL;
+
+    if (pFunction[0] != MAKEFOURCC('D','X','B','C'))
+        return D3DERR_INVALIDCALL;
+
+    DWORD dwLength = pFunction[6] / sizeof(DWORD);
+    for (DWORD i = 0; i < dwLength; ++i)
+    {
+        if (pFunction[i] != MAKEFOURCC('R','D','E','F'))
+            continue;
+        DWORD dwConstantBuffer = i + 2 + pFunction[i + 3] / sizeof(DWORD);
+        if (dwConstantBuffer >= dwLength)
+            break;
+        DWORD dwVariableCount = pFunction[dwConstantBuffer + 1];
+        DWORD dwVariable = i + 2 + pFunction[dwConstantBuffer + 2] / sizeof(DWORD);
+        DWORD dwOffset = 0;
+        BOOL bModified = FALSE;
+        for (DWORD i = 0; i < dwVariableCount; ++i)
+        {
+            const DWORD& dwName = pFunction[dwVariable++];
+            const DWORD& dwStartOffset = pFunction[dwVariable++];
+            const DWORD& dwSize = pFunction[dwVariable++];
+            const DWORD& dwFlags = pFunction[dwVariable++];
+            const DWORD& dwDefaultValue = pFunction[dwVariable++];
+            const DWORD& dwUnknown = pFunction[dwVariable++];
+
+            if ((DWORD&)dwStartOffset != dwOffset)
+            {
+                (DWORD&)dwStartOffset = dwOffset;
+                bModified = TRUE;
+            }
+            dwOffset += (dwSize + 15) & ~15;
+        }
+        if (bModified)
+        {
+            CalculateDXBCChecksum((BYTE*)pFunction, pFunction[6], (DWORD*)&pFunction[1]);
+        }
+        break;
+    }
+
+    static HRESULT(WINAPI* D3DReflect)(LPCVOID pSrcData, SIZE_T SrcDataSize, REFIID pInterface, void** ppReflector);
+    if (D3DReflect == nullptr)
+    {
+        char acBuffer[20] = "D3DCompiler_40.DLL";
+        for (char i = '9'; i >= '0'; --i)
+        {
+            acBuffer[13] = i;
+            (void*&)D3DReflect = GetProcAddress(LoadLibraryA(acBuffer), "D3DReflect");
+            if (D3DReflect)
+                break;
+        }
+    }
+    if (D3DReflect == nullptr)
+    {
+        static HRESULT(WINAPI* D3D10ReflectShader)(LPCVOID, SIZE_T, void**);
+        (void*&)D3D10ReflectShader = GetProcAddress(LoadLibraryA("D3D10.dll"), "D3D10ReflectShader");
+        D3DReflect = [](LPCVOID pSrcData, SIZE_T SrcDataSize, REFIID pInterface, void** ppReflector) -> HRESULT
+        {
+            if (D3D10ReflectShader == nullptr)
+                return D3DERR_NOTAVAILABLE;
+
+            return D3D10ReflectShader(pSrcData, SrcDataSize, ppReflector);
+        };
+    }
+
+    if (m_pShaderReflection == NULL)
+        D3DReflect(pFunction, pFunction[6], __uuidof(ID3D11ShaderReflection), (void**)&m_pShaderReflection);
+    if (m_pShaderReflection == NULL)
+        D3DReflect(pFunction, pFunction[6], __uuidof(ID3D10ShaderReflection), (void**)&m_pShaderReflection);
+    if (m_pShaderReflection == NULL)
+        return D3DERR_INVALIDCALL;
+    ID3D10ShaderReflectionConstantBuffer* pShaderReflectionConstantBuffer = m_pShaderReflection->GetConstantBufferByIndex(0);
+    if (pShaderReflectionConstantBuffer == NULL)
+        return D3DERR_INVALIDCALL;
+
+    D3D10_SHADER_DESC kShaderDesc[2] = {};
+    m_pShaderReflection->GetDesc(kShaderDesc);
+
+    D3D10_SHADER_BUFFER_DESC kShaderBufferDesc[2] = {};
+    pShaderReflectionConstantBuffer->GetDesc(kShaderBufferDesc);
+
+    m_ConstantTableDesc.Creator = kShaderDesc[0].Creator;
+    m_ConstantTableDesc.Version = kShaderDesc[0].Version;
+    m_ConstantTableDesc.Constants = 0;
+
+    m_lpBufferPointer = new D3DXCONSTANT_DESC[kShaderDesc[0].BoundResources + kShaderBufferDesc[0].Variables];
+    m_dwBufferSize = 0;
+
+    D3DXCONSTANT_DESC* pConstantDesc = (D3DXCONSTANT_DESC*)m_lpBufferPointer;
+    for (UINT i = 0; i < kShaderBufferDesc[0].Variables; ++i)
+    {
+        ID3D10ShaderReflectionVariable* pkShaderReflectionVariable = pShaderReflectionConstantBuffer->GetVariableByIndex(i);
+        if (pkShaderReflectionVariable == NULL)
+            continue;
+        ID3D10ShaderReflectionType* pkShaderReflectionType = pkShaderReflectionVariable->GetType();
+        if (pkShaderReflectionType == NULL)
+            continue;
+
+        D3D10_SHADER_VARIABLE_DESC kShaderVariableDesc[2] = {};
+        pkShaderReflectionVariable->GetDesc(kShaderVariableDesc);
+
+        D3D10_SHADER_TYPE_DESC kShaderTypeDesc[2] = {};
+        pkShaderReflectionType->GetDesc(kShaderTypeDesc);
+
+        D3DXCONSTANT_DESC& Desc = pConstantDesc[m_ConstantTableDesc.Constants++];
+        Desc.Name = kShaderVariableDesc[0].Name;
+        Desc.RegisterSet = D3DXRS_FLOAT4;
+        Desc.RegisterIndex = kShaderVariableDesc[0].StartOffset / sizeof(FLOAT) / 4;
+        Desc.RegisterCount = 0;
+        Desc.Class = D3DXPC_VECTOR;
+        Desc.Type = D3DXPT_FLOAT;
+        Desc.Rows = kShaderTypeDesc[0].Rows;
+        Desc.Columns = kShaderTypeDesc[0].Columns;
+        Desc.Elements = kShaderTypeDesc[0].Elements;
+        Desc.StructMembers = kShaderTypeDesc[0].Members;
+        Desc.Bytes = kShaderVariableDesc[0].Size;
+        Desc.DefaultValue = kShaderVariableDesc[0].DefaultValue;
+
+        switch (kShaderTypeDesc[0].Class)
+        {
+        case D3D10_SVC_SCALAR:          Desc.Class = D3DXPC_SCALAR;         break;
+        case D3D10_SVC_VECTOR:          Desc.Class = D3DXPC_VECTOR;         break;
+        case D3D10_SVC_MATRIX_ROWS:     Desc.Class = D3DXPC_MATRIX_ROWS;    break;
+        case D3D10_SVC_MATRIX_COLUMNS:  Desc.Class = D3DXPC_MATRIX_COLUMNS; break;
+        case D3D10_SVC_OBJECT:          Desc.Class = D3DXPC_OBJECT;         break;
+        case D3D10_SVC_STRUCT:          Desc.Class = D3DXPC_STRUCT;         break;
+        }
+
+        switch (kShaderTypeDesc[0].Type)
+        {
+        case D3D10_SVT_VOID:            Desc.Type = D3DXPT_VOID;            break;
+        case D3D10_SVT_BOOL:            Desc.Type = D3DXPT_BOOL;            break;
+        case D3D10_SVT_INT:             Desc.Type = D3DXPT_INT;             break;
+        case D3D10_SVT_FLOAT:           Desc.Type = D3DXPT_FLOAT;           break;
+        case D3D10_SVT_STRING:          Desc.Type = D3DXPT_STRING;          break;
+        case D3D10_SVT_TEXTURE:         Desc.Type = D3DXPT_TEXTURE;         break;
+        case D3D10_SVT_TEXTURE1D:       Desc.Type = D3DXPT_TEXTURE1D;       break;
+        case D3D10_SVT_TEXTURE2D:       Desc.Type = D3DXPT_TEXTURE2D;       break;
+        case D3D10_SVT_TEXTURE3D:       Desc.Type = D3DXPT_TEXTURE3D;       break;
+        case D3D10_SVT_TEXTURECUBE:     Desc.Type = D3DXPT_TEXTURECUBE;     break;
+        case D3D10_SVT_SAMPLER:         Desc.Type = D3DXPT_SAMPLER;         break;
+        case D3D10_SVT_SAMPLER1D:       Desc.Type = D3DXPT_SAMPLER1D;       break;
+        case D3D10_SVT_SAMPLER2D:       Desc.Type = D3DXPT_SAMPLER2D;       break;
+        case D3D10_SVT_SAMPLER3D:       Desc.Type = D3DXPT_SAMPLER3D;       break;
+        case D3D10_SVT_SAMPLERCUBE:     Desc.Type = D3DXPT_SAMPLERCUBE;     break;
+        case D3D10_SVT_PIXELSHADER:     Desc.Type = D3DXPT_PIXELSHADER;     break;
+        case D3D10_SVT_VERTEXSHADER:    Desc.Type = D3DXPT_VERTEXSHADER;    break;
+        case D3D10_SVT_PIXELFRAGMENT:   Desc.Type = D3DXPT_PIXELFRAGMENT;   break;
+        case D3D10_SVT_VERTEXFRAGMENT:  Desc.Type = D3DXPT_VERTEXFRAGMENT;  break;
+        }
+
+        switch (Desc.Class)
+        {
+        case D3DXPC_SCALAR:             Desc.RegisterCount = Desc.Columns;  break;
+        case D3DXPC_VECTOR:             Desc.RegisterCount = Desc.Columns;  break;
+        case D3DXPC_MATRIX_ROWS:        Desc.RegisterCount = Desc.Rows;     break;
+        case D3DXPC_MATRIX_COLUMNS:     Desc.RegisterCount = Desc.Columns;  break;
+        }
+
+        if (Desc.Elements)
+        {
+            Desc.RegisterCount *= Desc.Elements;
+        }
+    }
+
+    for (UINT i = 0; i < kShaderDesc[0].BoundResources; ++i)
+    {
+        D3D10_SHADER_INPUT_BIND_DESC kShaderInputBindDesc[2] = {};
+        m_pShaderReflection->GetResourceBindingDesc(i, kShaderInputBindDesc);
+
+        if (kShaderInputBindDesc[0].Type != D3D10_SIT_SAMPLER)
+            continue;
+
+        D3DXCONSTANT_DESC& Desc = pConstantDesc[m_ConstantTableDesc.Constants++];
+        Desc.Name = kShaderInputBindDesc[0].Name;
+        Desc.RegisterSet = D3DXRS_SAMPLER;
+        Desc.RegisterIndex = kShaderInputBindDesc[0].BindPoint;
+        Desc.RegisterCount = kShaderInputBindDesc[0].BindCount;
+        Desc.Class = D3DXPC_OBJECT;
+        Desc.Type = D3DXPT_SAMPLER;
+        Desc.Rows = 0;
+        Desc.Columns = 0;
+        Desc.Elements = 0;
+        Desc.StructMembers = 0;
+        Desc.Bytes = 0;
+        Desc.DefaultValue = 0;
+    }
+
+    m_dwBufferSize = sizeof(D3DXCONSTANT_DESC) * m_ConstantTableDesc.Constants;
+
+    return S_OK;
+}
+//------------------------------------------------------------------------------
+extern "C" __declspec(dllexport)
+HRESULT D3DXGetShaderConstantTable(const DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
+{
+    if (!pFunction)
+        return D3DERR_INVALIDCALL;
+
+    if (!ppConstantTable)
+        return D3DERR_INVALIDCALL;
+
+    ComPtr<CConstantTable> pTable = new CConstantTable;
+    if (!pTable)
+        return E_OUTOFMEMORY;
+
+    if (FAILED(pTable->Initialize(pFunction)))
+        return D3DERR_INVALIDCALL;
+
+    pTable->AddRef();
+    (*ppConstantTable) = (LPD3DXCONSTANTTABLE)pTable.ref();
+
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------

@@ -1,0 +1,34 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#pragma once
+
+#include "Unknown.h"
+
+template<class T>
+struct Direct3DResource9 : public Unknown<T>
+{
+    Direct3DDevice9* device = nullptr;
+
+    Direct3DResource9(Direct3DDevice9* pDevice);
+    virtual ~Direct3DResource9() = default;
+
+    /*** IUnknown methods ***/
+    HRESULT QueryInterface(REFIID riid, void** ppvObj);
+
+    /*** IDirect3DResource9 methods ***/
+    HRESULT GetDevice(IDirect3DDevice9** ppDevice);
+    HRESULT SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags);
+    HRESULT GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData);
+    HRESULT FreePrivateData(REFGUID refguid);
+    DWORD   SetPriority(DWORD PriorityNew);
+    DWORD   GetPriority();
+    void    PreLoad();
+    D3DRESOURCETYPE GetType();
+};
+
+#include "Direct3DResource9.inl"

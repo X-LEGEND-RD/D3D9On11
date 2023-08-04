@@ -1,0 +1,111 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#include "pch.h"
+#include "Direct3DEnum9.h"
+
+//------------------------------------------------------------------------------
+template<> DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int)
+{
+    switch (Format)
+    {
+    case D3DFMT_R5G6B5:     return DXGI_FORMAT_B5G6R5_UNORM;
+    case D3DFMT_A1R5G5B5:   return DXGI_FORMAT_B5G5R5A1_UNORM;
+    case D3DFMT_A4R4G4B4:   return DXGI_FORMAT_B4G4R4A4_UNORM;
+    case D3DFMT_A8B8G8R8:   return DXGI_FORMAT_R8G8B8A8_UNORM;
+    case D3DFMT_A8R8G8B8:   return DXGI_FORMAT_B8G8R8A8_UNORM;
+    case D3DFMT_X8R8G8B8:   return DXGI_FORMAT_B8G8R8A8_UNORM;  // Force
+    case D3DFMT_D24S8:      return DXGI_FORMAT_D24_UNORM_S8_UINT;
+    case D3DFMT_DXT1:       return DXGI_FORMAT_BC1_UNORM;
+    case D3DFMT_DXT3:       return DXGI_FORMAT_BC2_UNORM;
+    case D3DFMT_DXT5:       return DXGI_FORMAT_BC3_UNORM;
+    default:                return DXGI_FORMAT_UNKNOWN;
+    }
+}
+//------------------------------------------------------------------------------
+template<> D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int)
+{
+    switch (Format)
+    {
+    case DXGI_FORMAT_B5G6R5_UNORM:      return D3DFMT_R5G6B5;
+    case DXGI_FORMAT_B5G5R5A1_UNORM:    return D3DFMT_A1R5G5B5;
+    case DXGI_FORMAT_B4G4R4A4_UNORM:    return D3DFMT_A4R4G4B4;
+    case DXGI_FORMAT_R8G8B8A8_UNORM:    return D3DFMT_A8B8G8R8;
+    case DXGI_FORMAT_B8G8R8A8_UNORM:    return D3DFMT_A8R8G8B8;
+    case DXGI_FORMAT_B8G8R8X8_UNORM:    return D3DFMT_X8R8G8B8;
+    case DXGI_FORMAT_D24_UNORM_S8_UINT: return D3DFMT_D24S8;
+    case DXGI_FORMAT_BC1_UNORM:         return D3DFMT_DXT1;
+    case DXGI_FORMAT_BC2_UNORM:         return D3DFMT_DXT3;
+    case DXGI_FORMAT_BC3_UNORM:         return D3DFMT_DXT5;
+    default:                            return D3DFMT_UNKNOWN;
+    }
+}
+//------------------------------------------------------------------------------
+template<> D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int)
+{
+    switch (Type)
+    {
+    case D3DPT_POINTLIST:       return D3D_PRIMITIVE_TOPOLOGY_POINTLIST;
+    case D3DPT_LINELIST:        return D3D_PRIMITIVE_TOPOLOGY_LINELIST;
+    case D3DPT_LINESTRIP:       return D3D_PRIMITIVE_TOPOLOGY_LINESTRIP;
+    case D3DPT_TRIANGLELIST:    return D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+    case D3DPT_TRIANGLESTRIP:   return D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
+    case D3DPT_TRIANGLEFAN:     return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    default:                    return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    }
+}
+//------------------------------------------------------------------------------
+template<> D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type)
+{
+    if (Flags & D3DLOCK_READONLY)       return D3D11_MAP_READ;
+    if (Flags & D3DLOCK_NOOVERWRITE)    return D3D11_MAP_WRITE_NO_OVERWRITE;
+    if (Flags & D3DLOCK_DISCARD)        return D3D11_MAP_WRITE_DISCARD;
+    if (Type == D3DRTYPE_VERTEXBUFFER)  return D3D11_MAP_WRITE_NO_OVERWRITE;
+    if (Type == D3DRTYPE_INDEXBUFFER)   return D3D11_MAP_WRITE_NO_OVERWRITE;
+    return D3D11_MAP_WRITE;
+}
+//------------------------------------------------------------------------------
+template<> D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+{
+    if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_USAGE_DYNAMIC;
+    if (Pool == D3DPOOL_DEFAULT)    return D3D11_USAGE_DEFAULT;
+    if (Pool == D3DPOOL_MANAGED)    return D3D11_USAGE(5);
+    if (Pool == D3DPOOL_SYSTEMMEM)  return D3D11_USAGE_STAGING;
+    if (Pool == D3DPOOL_SCRATCH)    return D3D11_USAGE_STAGING;
+    return D3D11_USAGE(5);
+}
+//------------------------------------------------------------------------------
+template<> D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+{
+    if (Usage & D3DUSAGE_DEPTHSTENCIL)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_DEPTH_STENCIL);
+    if (Usage & D3DUSAGE_RENDERTARGET)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
+    if (Pool == D3DPOOL_SYSTEMMEM)      return D3D11_BIND_FLAG(0);
+    return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE);
+}
+//------------------------------------------------------------------------------
+template<> D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+{
+    if (Usage & D3DUSAGE_WRITEONLY) return D3D11_CPU_ACCESS_WRITE;
+    if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_CPU_ACCESS_WRITE;
+    if (Pool == D3DPOOL_SYSTEMMEM)  return D3D11_CPU_ACCESS_FLAG(D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE);
+    return D3D11_CPU_ACCESS_FLAG(0);
+}
+//------------------------------------------------------------------------------
+template<> UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount)
+{
+    switch (Type)
+    {
+    case D3DPT_POINTLIST:       return PrimitiveCount;
+    case D3DPT_LINELIST:        return PrimitiveCount * 2;
+    case D3DPT_LINESTRIP:       return PrimitiveCount + 1;
+    case D3DPT_TRIANGLELIST:    return PrimitiveCount * 3;
+    case D3DPT_TRIANGLESTRIP:   return PrimitiveCount + 2;
+    case D3DPT_TRIANGLEFAN:     return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    default:                    return 0;
+    }
+}
+//------------------------------------------------------------------------------

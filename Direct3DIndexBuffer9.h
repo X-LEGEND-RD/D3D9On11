@@ -1,0 +1,31 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#pragma once
+
+#include "Direct3DResource9.h"
+#include "Direct3DEnum9.h"
+
+struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
+                            , public Direct3DEnum9
+{
+    ComPtr<ID3D11Buffer> d3d11Buffer;
+
+    Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D11Buffer* pD3D11Buffer);
+    virtual ~Direct3DIndexBuffer9();
+
+    /*** IUnknown methods ***/
+    HRESULT QueryInterface(REFIID riid, void** ppvObj);
+
+    /*** IDirect3DResource9 methods ***/
+    D3DRESOURCETYPE GetType();
+
+    /*** IDirect3DIndexBuffer9 methods ***/
+    HRESULT Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags);
+    HRESULT Unlock();
+    HRESULT GetDesc(D3DINDEXBUFFER_DESC* pDesc);
+};

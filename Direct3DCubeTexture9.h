@@ -1,0 +1,36 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#pragma once
+
+#include "Direct3DBaseTexture9.h"
+#include "Direct3DEnum9.h"
+
+struct Direct3DCubeTexture9 : public Direct3DBaseTexture9<IDirect3DCubeTexture9>
+                            , public Direct3DEnum9
+{
+    ComPtr<Direct3DSurface9> surfaces[6][16];
+
+    D3D11_TEXTURE2D_DESC d3d11TextureDesc = {};
+    ComPtr<ID3D11Texture2D> d3d11Texture;
+
+    Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD3D11Texture);
+    virtual ~Direct3DCubeTexture9();
+
+    /*** IUnknown methods ***/
+    HRESULT QueryInterface(REFIID riid, void** ppvObj);
+
+    /*** IDirect3DResource9 methods ***/
+    D3DRESOURCETYPE GetType();
+
+    /*** IDirect3DCubeTexture9 methods ***/
+    HRESULT GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc);
+    HRESULT GetCubeMapSurface(D3DCUBEMAP_FACES FaceType, UINT Level, IDirect3DSurface9** ppCubeMapSurface);
+    HRESULT LockRect(D3DCUBEMAP_FACES FaceType, UINT Level, D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags);
+    HRESULT UnlockRect(D3DCUBEMAP_FACES FaceType, UINT Level);
+    HRESULT AddDirtyRect(D3DCUBEMAP_FACES FaceType, CONST RECT* pDirtyRect);
+};
