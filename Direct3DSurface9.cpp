@@ -29,6 +29,19 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
     {
         device->d3d11Device->CreateDepthStencilView(pD3D11Texture, nullptr, &d3d11DepthStencilView.ref());
     }
+    if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
+    {
+        D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc =
+        {
+            .Format = d3d11TextureDesc.Format,
+            .ViewDimension = (d3d11TextureDesc.MiscFlags & D3D11_RESOURCE_MISC_TEXTURECUBE) ? D3D11_SRV_DIMENSION_TEXTURECUBE : D3D11_SRV_DIMENSION_TEXTURE2D,
+            .Texture2D =
+            {
+                .MipLevels = d3d11TextureDesc.MipLevels,
+            },
+        };
+        device->d3d11Device->CreateShaderResourceView(d3d11Texture, &shaderResourceViewDesc, &d3d11ShaderResourceView.ref());
+    }
 }
 //------------------------------------------------------------------------------
 Direct3DSurface9::~Direct3DSurface9()

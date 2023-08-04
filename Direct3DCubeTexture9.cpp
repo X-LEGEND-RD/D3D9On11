@@ -24,20 +24,7 @@ Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D11Textu
     }
 
     d3d11Texture = pD3D11Texture;
-
-    if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
-    {
-        D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc =
-        {
-            .Format = d3d11TextureDesc.Format,
-            .ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBE,
-            .TextureCube =
-            {
-                .MipLevels = d3d11TextureDesc.MipLevels,
-            },
-        };
-        device->d3d11Device->CreateShaderResourceView(d3d11Texture, &shaderResourceViewDesc, &d3d11ShaderResourceView.ref());
-    }
+    d3d11ShaderResourceView = surfaces[0][0]->d3d11ShaderResourceView;
 }
 //------------------------------------------------------------------------------
 Direct3DCubeTexture9::~Direct3DCubeTexture9()

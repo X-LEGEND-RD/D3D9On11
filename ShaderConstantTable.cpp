@@ -241,7 +241,7 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
         }
         if (bModified)
         {
-            CalculateDXBCChecksum((BYTE*)pFunction, pFunction[6], (DWORD*)&pFunction[1]);
+            CalculateDXBCChecksum(pFunction, pFunction[6], (DWORD*)&pFunction[1]);
         }
         break;
     }

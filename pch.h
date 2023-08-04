@@ -45,4 +45,6 @@ struct Direct3DTexture9;
 struct Direct3DVertexBuffer9;
 struct Direct3DVertexDeclaration9;
 
-extern "C" BOOL CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4]);
+extern "C" BOOL CalculateDXBCChecksum(const DWORD* pData, DWORD dwSize, DWORD dwHash[4]);
+extern "C" const DWORD copyVertexShader[];
+extern "C" const DWORD copyPixelShader[];

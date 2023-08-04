@@ -21,6 +21,7 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     ComPtr<ID3D11Texture2D> d3d11Texture;
     ComPtr<ID3D11RenderTargetView> d3d11RenderTargetView;
     ComPtr<ID3D11DepthStencilView> d3d11DepthStencilView;
+    ComPtr<ID3D11ShaderResourceView> d3d11ShaderResourceView;
 
     Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD3D11Texture, UINT MipSlice = 0, UINT ArraySlice = 0, UINT MipLevels = 0);
     virtual ~Direct3DSurface9();

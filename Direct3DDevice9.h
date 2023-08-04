@@ -56,6 +56,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<ID3D11Buffer> d3d11PixelConstants[4];
     void* d3d11VertexConstant = nullptr;
     void* d3d11PixelConstant = nullptr;
+    void* d3d11VertexConstantCurrent = nullptr;
+    void* d3d11PixelConstantCurrent = nullptr;
     UINT d3d11VertexConstantOffset = 0;
     UINT d3d11PixelConstantOffset = 0;
     UINT d3d11VertexConstantWrite = 0;
@@ -65,6 +67,9 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     ComPtr<ID3D11ShaderResourceView> d3d11Textures[16];
     ComPtr<ID3D11SamplerState> d3d11Samplers[16];
+
+    ComPtr<ID3D11VertexShader> d3d11CopyVertexShader;
+    ComPtr<ID3D11PixelShader> d3d11CopyPixelShader;
 
     ComPtr<ID3D11BlendState> d3d11BlendStatePool[1024];
     ComPtr<ID3D11DepthStencilState> d3d11DepthStencilPool[32];

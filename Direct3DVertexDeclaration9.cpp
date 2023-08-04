@@ -122,7 +122,7 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
                 break;
         }
     }
-    CalculateDXBCChecksum((BYTE*)dxbc, dxbcSize, &dxbc[1]);
+    CalculateDXBCChecksum(dxbc, dxbcSize, &dxbc[1]);
 
     device->d3d11Device->CreateInputLayout(inputElements, numElements, dxbc, dxbcSize, &d3d11InputLayout.ref());
 }
