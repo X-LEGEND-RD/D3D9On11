@@ -22,9 +22,9 @@ struct Direct3DVertexDeclaration9 : public Unknown<IDirect3DVertexDeclaration9>
     virtual ~Direct3DVertexDeclaration9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj);
+    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DVertexDeclaration9 methods ***/
-    HRESULT GetDevice(IDirect3DDevice9** ppDevice);
-    HRESULT GetDeclaration(D3DVERTEXELEMENT9* pElement, UINT* pNumElements);
+    HRESULT GetDevice(IDirect3DDevice9** ppDevice) override;
+    HRESULT GetDeclaration(D3DVERTEXELEMENT9* pElement, UINT* pNumElements) override;
 };

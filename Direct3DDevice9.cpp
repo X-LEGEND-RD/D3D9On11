@@ -373,8 +373,8 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, IDirect3DBaseTexture9* pDestinationTexture)
 {
-    auto sourceTexture = (Direct3DBaseTexture9<IUnknown>*)pSourceTexture;
-    auto destinationTexture = (Direct3DBaseTexture9<IUnknown>*)pDestinationTexture;
+    auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
+    auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
     d3d11DeviceContext->CopyResource(destinationTexture->d3d11Resource, sourceTexture->d3d11Resource);
     return D3D_OK;
 }
@@ -741,7 +741,7 @@ HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture
 
     if (pTexture)
     {
-        auto texture = (Direct3DBaseTexture9<IUnknown>*)pTexture;
+        auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pTexture;
         d3d11Textures[Stage] = texture->d3d11ShaderResourceView;
     }
     else

@@ -7,12 +7,14 @@
 //------------------------------------------------------------------------------
 #pragma once
 
-#include "Direct3DResource9.h"
+#include "Unknown.h"
 #include "Direct3DEnum9.h"
 
-struct Direct3DVolume9 : public Direct3DResource9<IDirect3DVolume9>
+struct Direct3DVolume9 : public Unknown<IDirect3DVolume9>
                        , public Direct3DEnum9
 {
+    Direct3DDevice9* device = nullptr;
+
     UINT mipSlice = 0;
     UINT arraySlice = 0;
     UINT mipLevels = 0;
@@ -27,14 +29,15 @@ struct Direct3DVolume9 : public Direct3DResource9<IDirect3DVolume9>
     virtual ~Direct3DVolume9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj);
-
-    /*** IDirect3DResource9 methods ***/
-    D3DRESOURCETYPE GetType();
+    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DVolume9 methods ***/
-    HRESULT GetContainer(REFIID riid, void** ppContainer);
-    HRESULT GetDesc(D3DVOLUME_DESC* pDesc);
-    HRESULT LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags);
-    HRESULT UnlockBox();
+    HRESULT GetDevice(IDirect3DDevice9** ppDevice) override;
+    HRESULT SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags) override;
+    HRESULT GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData) override;
+    HRESULT FreePrivateData(REFGUID refguid) override;
+    HRESULT GetContainer(REFIID riid, void** ppContainer) override;
+    HRESULT GetDesc(D3DVOLUME_DESC* pDesc) override;
+    HRESULT LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
+    HRESULT UnlockBox() override;
 };

@@ -27,16 +27,16 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     virtual ~Direct3DSurface9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj);
+    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DResource9 methods ***/
-    D3DRESOURCETYPE GetType();
+    D3DRESOURCETYPE GetType() override;
 
     /*** IDirect3DSurface9 methods ***/
-    HRESULT GetContainer(REFIID riid, void** ppContainer);
-    HRESULT GetDesc(D3DSURFACE_DESC* pDesc);
-    HRESULT LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags);
-    HRESULT UnlockRect();
-    HRESULT GetDC(HDC* phdc);
-    HRESULT ReleaseDC(HDC hdc);
+    HRESULT GetContainer(REFIID riid, void** ppContainer) override;
+    HRESULT GetDesc(D3DSURFACE_DESC* pDesc) override;
+    HRESULT LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags) override;
+    HRESULT UnlockRect() override;
+    HRESULT GetDC(HDC* phdc) override;
+    HRESULT ReleaseDC(HDC hdc) override;
 };

@@ -18,17 +18,17 @@ struct Direct3DResource9 : public Unknown<T>
     virtual ~Direct3DResource9() = default;
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj);
+    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DResource9 methods ***/
-    HRESULT GetDevice(IDirect3DDevice9** ppDevice);
-    HRESULT SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags);
-    HRESULT GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData);
-    HRESULT FreePrivateData(REFGUID refguid);
-    DWORD   SetPriority(DWORD PriorityNew);
-    DWORD   GetPriority();
-    void    PreLoad();
-    D3DRESOURCETYPE GetType();
+    HRESULT GetDevice(IDirect3DDevice9** ppDevice) override;
+    HRESULT SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags) override;
+    HRESULT GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData) override;
+    HRESULT FreePrivateData(REFGUID refguid) override;
+    DWORD   SetPriority(DWORD PriorityNew) override;
+    DWORD   GetPriority() override;
+    void    PreLoad() override;
+    D3DRESOURCETYPE GetType() override;
 };
 
 #include "Direct3DResource9.inl"

@@ -11,9 +11,11 @@
 #include "Direct3DVolume9.h"
 
 //------------------------------------------------------------------------------
-Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D11Texture, UINT MipSlice, UINT ArraySlice, UINT MipLevels) : Direct3DResource9<IDirect3DVolume9>(pDevice)
+Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D11Texture, UINT MipSlice, UINT ArraySlice, UINT MipLevels)
 {
     pD3D11Texture->GetDesc(&d3d11TextureDesc);
+
+    device = pDevice;
 
     mipSlice = MipSlice;
     arraySlice = ArraySlice;
@@ -55,9 +57,26 @@ HRESULT Direct3DVolume9::QueryInterface(REFIID riid, void** ppvObj)
     return E_NOINTERFACE;
 }
 //------------------------------------------------------------------------------
-D3DRESOURCETYPE Direct3DVolume9::GetType()
+HRESULT Direct3DVolume9::GetDevice(IDirect3DDevice9** ppDevice)
 {
-    return D3DRTYPE_VOLUME;
+    device->AddRef();
+    (*ppDevice) = device;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolume9::SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolume9::GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolume9::FreePrivateData(REFGUID refguid)
+{
+    return D3DERR_NOTAVAILABLE;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::GetContainer(REFIID riid, void** ppContainer)
