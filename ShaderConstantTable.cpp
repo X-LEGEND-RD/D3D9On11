@@ -211,41 +211,6 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
     if (pFunction[0] != MAKEFOURCC('D','X','B','C'))
         return D3DERR_INVALIDCALL;
 
-    DWORD dwLength = pFunction[6] / sizeof(DWORD);
-    for (DWORD i = 0; i < dwLength; ++i)
-    {
-        if (pFunction[i] != MAKEFOURCC('R','D','E','F'))
-            continue;
-        DWORD dwConstantBuffer = i + 2 + pFunction[i + 3] / sizeof(DWORD);
-        if (dwConstantBuffer >= dwLength)
-            break;
-        DWORD dwVariableCount = pFunction[dwConstantBuffer + 1];
-        DWORD dwVariable = i + 2 + pFunction[dwConstantBuffer + 2] / sizeof(DWORD);
-        DWORD dwOffset = 0;
-        BOOL bModified = FALSE;
-        for (DWORD i = 0; i < dwVariableCount; ++i)
-        {
-            const DWORD& dwName = pFunction[dwVariable++];
-            const DWORD& dwStartOffset = pFunction[dwVariable++];
-            const DWORD& dwSize = pFunction[dwVariable++];
-            const DWORD& dwFlags = pFunction[dwVariable++];
-            const DWORD& dwDefaultValue = pFunction[dwVariable++];
-            const DWORD& dwUnknown = pFunction[dwVariable++];
-
-            if ((DWORD&)dwStartOffset != dwOffset)
-            {
-                (DWORD&)dwStartOffset = dwOffset;
-                bModified = TRUE;
-            }
-            dwOffset += (dwSize + 15) & ~15;
-        }
-        if (bModified)
-        {
-            CalculateDXBCChecksum(pFunction, pFunction[6], (DWORD*)&pFunction[1]);
-        }
-        break;
-    }
-
     static HRESULT(WINAPI* D3DReflect)(LPCVOID pSrcData, SIZE_T SrcDataSize, REFIID pInterface, void** ppReflector);
     if (D3DReflect == nullptr)
     {
@@ -399,8 +364,173 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
     return S_OK;
 }
 //------------------------------------------------------------------------------
+HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
+{
+    if (!pFunction)
+        return D3DERR_INVALIDCALL;
+
+    if (pFunction[0] != MAKEFOURCC('D','X','B','C'))
+        return D3DERR_INVALIDCALL;
+
+    struct MoveRegister
+    {
+        DWORD dwBeforeOffset;
+        DWORD dwBefore;
+        DWORD dwAfter;
+        DWORD dwSize;
+    };
+
+    MoveRegister kMoveRegisters[256];
+    DWORD dwMoveRegisterCount = 0;
+    DWORD dwLength = pFunction[6] / sizeof(DWORD);
+    for (DWORD i = 0; i < dwLength; ++i)
+    {
+        if (pFunction[i] != MAKEFOURCC('R','D','E','F'))
+            continue;
+        DWORD dwConstantBuffer = i + 2 + pFunction[i + 3] / sizeof(DWORD);
+        if (dwConstantBuffer >= dwLength)
+            break;
+        DWORD dwVariableCount = pFunction[dwConstantBuffer + 1];
+        DWORD dwVariable = i + 2 + pFunction[dwConstantBuffer + 2] / sizeof(DWORD);
+        DWORD dwOffset = 0;
+        for (DWORD i = 0; i < dwVariableCount; ++i)
+        {
+            DWORD dwName = pFunction[dwVariable++];
+            DWORD& dwStartOffset = pFunction[dwVariable++];
+            DWORD dwSize = pFunction[dwVariable++];
+            DWORD dwFlags = pFunction[dwVariable++];
+            DWORD dwDefaultValue = pFunction[dwVariable++];
+            DWORD dwUnknown = pFunction[dwVariable++];
+
+            if (dwStartOffset != dwOffset)
+            {
+                kMoveRegisters[dwMoveRegisterCount].dwBeforeOffset = dwStartOffset % 16;
+                kMoveRegisters[dwMoveRegisterCount].dwBefore = dwStartOffset / 16;
+                kMoveRegisters[dwMoveRegisterCount].dwAfter = dwOffset / 16;
+                kMoveRegisters[dwMoveRegisterCount].dwSize = dwSize;
+                dwMoveRegisterCount++;
+                dwStartOffset = dwOffset;
+            }
+            dwOffset += (dwSize + 15) & ~15;
+        }
+        break;
+    }
+    if (dwMoveRegisterCount)
+    {
+        for (DWORD i = 0; i < dwLength; ++i)
+        {
+            if (pFunction[i] != MAKEFOURCC('S','H','D','R'))
+                continue;
+            DWORD dwShaderCount = pFunction[i + 3];
+            DWORD dwShader = i + 2;
+            for (DWORD i = 0; i < dwShaderCount; ++i)
+            {
+                DWORD& dwOpcode = pFunction[dwShader++];
+                if ((dwOpcode & 0x7FFFF003) != 0x00208002)
+                    continue;
+                if (dwOpcode & 0x80000000)
+                {
+                    DWORD dwExtOpcode = pFunction[dwShader++];
+                    i++;
+                }
+                DWORD dwBuffer = pFunction[dwShader++];
+                DWORD& dwRegister = pFunction[dwShader++];
+                i += 2;
+                if (dwBuffer != 0)
+                    continue;
+
+                for (DWORD i = 0; i < dwMoveRegisterCount; ++i)
+                {
+                    const MoveRegister& kMoveRegister = kMoveRegisters[dwMoveRegisterCount - i - 1];
+                    if (kMoveRegister.dwBefore == dwRegister)
+                    {
+                        DWORD dwBeforeOffset = kMoveRegister.dwBeforeOffset;
+                        DWORD dwBefore = kMoveRegister.dwBefore;
+                        DWORD dwAfter = kMoveRegister.dwAfter;
+                        DWORD dwSize = kMoveRegister.dwSize;
+                        switch (dwOpcode & 0x7FFFFFFF)
+                        {
+                        case 0x0020800A:    // cb[].x
+                            if (dwBeforeOffset > 0)
+                                break;
+                            dwRegister = dwAfter;
+                            break;
+                        case 0x0020801A:    // cb[].y
+                            if (dwBeforeOffset > 4)
+                                break;
+                            dwRegister = dwAfter;
+                            if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                            break;
+                        case 0x0020802A:    // cb[].z
+                            if (dwBeforeOffset > 8)
+                                break;
+                            dwRegister = dwAfter;
+                            if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                            break;
+                        case 0x0020803A:    // cb[].w
+                            if (dwBeforeOffset > 12)
+                                break;
+                            dwRegister = dwAfter;
+                            if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020801A;    // cb[].y
+                            break;
+                        case 0x00208006:    // cb[].xxxx
+                            if (dwBeforeOffset > 0)
+                                break;
+                            dwRegister = dwAfter;
+                            break;
+                        case 0x00208556:    // cb[].yyyy
+                            if (dwBeforeOffset > 4)
+                                break;
+                            dwRegister = dwAfter;
+                            if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                            break;
+                        case 0x00208AA6:    // cb[].zzzz
+                            if (dwBeforeOffset > 8)
+                                break;
+                            dwRegister = dwAfter;
+                            if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                            break;
+                        case 0x00208FF6:    // cb[].wwww
+                            if (dwBeforeOffset > 12)
+                                break;
+                            dwRegister = dwAfter;
+                            if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208556;    // cb[].yyyy
+                            break;
+                        case 0x00208246:    // cb[].xyzx
+                            if (dwBeforeOffset > 0)
+                                break;
+                            dwRegister = dwAfter;
+                            break;
+                        case 0x00208E46:    // cb[].xyzw
+                            if (dwBeforeOffset > 0)
+                                break;
+                            dwRegister = dwAfter;
+                            break;
+                        default:
+#if defined(_DEBUG)
+                            char temp[256];
+                            snprintf(temp, 256, "%d : %08x Unfinished\n", dwShader, dwOpcode);
+                            OutputDebugStringA(temp);
+#endif
+                            break;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        CalculateDXBCChecksum(pFunction, pFunction[6], &pFunction[1]);
+    }
+
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
 extern "C" __declspec(dllexport)
-HRESULT D3DXGetShaderConstantTable(const DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
+HRESULT D3DXGetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
 {
     if (!pFunction)
         return D3DERR_INVALIDCALL;
@@ -411,6 +541,9 @@ HRESULT D3DXGetShaderConstantTable(const DWORD* pFunction, LPD3DXCONSTANTTABLE* 
     ComPtr<CConstantTable> pTable = new CConstantTable;
     if (!pTable)
         return E_OUTOFMEMORY;
+
+    if (FAILED(pTable->AutoAllocation(pFunction)))
+        return D3DERR_INVALIDCALL;
 
     if (FAILED(pTable->Initialize(pFunction)))
         return D3DERR_INVALIDCALL;

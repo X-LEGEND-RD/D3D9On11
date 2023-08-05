@@ -240,4 +240,5 @@ public:
 
     // ID3DXConstantTable Initialize
     HRESULT Initialize(const DWORD* pFunction);
+    HRESULT AutoAllocation(DWORD* pFunction);
 };
