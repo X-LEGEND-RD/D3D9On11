@@ -373,7 +373,9 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     if (sourceSurface->d3d11TextureDesc.Width == destinationSurface->d3d11TextureDesc.Width &&
         sourceSurface->d3d11TextureDesc.Height == destinationSurface->d3d11TextureDesc.Height)
     {
-        d3d11DeviceContext->CopyResource(destinationSurface->d3d11Texture, sourceSurface->d3d11Texture);
+        UINT sourceSubresource = D3D11CalcSubresource(sourceSurface->mipSlice, 0, sourceSurface->mipLevels);
+        UINT destinationSubresource = D3D11CalcSubresource(destinationSurface->mipSlice, 0, destinationSurface->mipLevels);
+        d3d11DeviceContext->CopySubresourceRegion(destinationSurface->d3d11Texture, destinationSubresource, 0, 0, 0, sourceSurface->d3d11Texture, sourceSubresource, nullptr);
         return D3D_OK;
     }
 
