@@ -410,7 +410,6 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     d3d11DeviceContext->Draw(4, 0);
 
     SetRenderTarget(0, renderTarget);
-    SetDepthStencilSurface(depthStencil);
     d3d11DeviceContext->VSSetShader(d3d11VertexShader, nullptr, 0);
     d3d11DeviceContext->PSSetShader(d3d11PixelShader, nullptr, 0);
 

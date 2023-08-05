@@ -27,7 +27,14 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
     }
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_DEPTH_STENCIL)
     {
-        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, nullptr, &d3d11DepthStencilView.ref());
+        D3D11_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc = {};
+        depthStencilViewDesc.Format = d3d11TextureDesc.Format;
+        depthStencilViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+
+        if (depthStencilViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
+            depthStencilViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &depthStencilViewDesc, &d3d11DepthStencilView.ref());
     }
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
     {
@@ -40,6 +47,10 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
                 .MipLevels = d3d11TextureDesc.MipLevels,
             },
         };
+
+        if (shaderResourceViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
+            shaderResourceViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+
         device->d3d11Device->CreateShaderResourceView(d3d11Texture, &shaderResourceViewDesc, &d3d11ShaderResourceView.ref());
     }
 }
