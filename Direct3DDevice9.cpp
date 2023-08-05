@@ -384,8 +384,8 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     d3d11DeviceContext->OMSetRenderTargets(1, &destinationSurface->d3d11RenderTargetView.ref(), nullptr);
 
     D3D11_VIEWPORT viewport = {};
-    viewport.TopLeftX = 0.0f;
-    viewport.TopLeftY = 0.0f;
+    viewport.TopLeftX = 0.5f;
+    viewport.TopLeftY = 0.5f;
     viewport.Width = FLOAT(destinationSurface->d3d11TextureDesc.Width);
     viewport.Height = FLOAT(destinationSurface->d3d11TextureDesc.Height);
     viewport.MinDepth = 0.0f;
@@ -455,8 +455,8 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
             d3d11DeviceContext->OMSetRenderTargets(1, &renderTarget->d3d11RenderTargetView.ref(), nullptr);
         }
 
-        viewport.TopLeftX = 0.0f;
-        viewport.TopLeftY = 0.0f;
+        viewport.TopLeftX = 0.5f;
+        viewport.TopLeftY = 0.5f;
         viewport.Width = FLOAT(renderTarget->d3d11TextureDesc.Width);
         viewport.Height = FLOAT(renderTarget->d3d11TextureDesc.Height);
         viewport.MinDepth = 0.0f;
@@ -569,8 +569,8 @@ HRESULT Direct3DDevice9::MultiplyTransform(D3DTRANSFORMSTATETYPE, CONST D3DMATRI
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
 {
-    viewport.TopLeftX = FLOAT(pViewport->X);
-    viewport.TopLeftY = FLOAT(pViewport->Y);
+    viewport.TopLeftX = FLOAT(pViewport->X) + 0.5f;
+    viewport.TopLeftY = FLOAT(pViewport->Y) + 0.5f;
     viewport.Width = FLOAT(pViewport->Width);
     viewport.Height = FLOAT(pViewport->Height);
     viewport.MinDepth = pViewport->MinZ;
@@ -581,8 +581,8 @@ HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::GetViewport(D3DVIEWPORT9* pViewport)
 {
-    pViewport->X = DWORD(viewport.TopLeftX);
-    pViewport->Y = DWORD(viewport.TopLeftY);
+    pViewport->X = DWORD(viewport.TopLeftX - 0.5f);
+    pViewport->Y = DWORD(viewport.TopLeftY - 0.5f);
     pViewport->Width = DWORD(viewport.Width);
     pViewport->Height = DWORD(viewport.Height);
     pViewport->MinZ = viewport.MinDepth;
