@@ -77,7 +77,7 @@ HRESULT Direct3DVolumeTexture9::GetVolumeLevel(UINT Level, IDirect3DVolume9** pp
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags)
 {
-    UINT subresource = D3D11CalcSubresource(Level, 0, 0);
+    UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_VOLUMETEXTURE), 0, &mappedSubresource) != S_OK)
         return D3DERR_NOTAVAILABLE;
@@ -90,7 +90,7 @@ HRESULT Direct3DVolumeTexture9::LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::UnlockBox(UINT Level)
 {
-    UINT subresource = D3D11CalcSubresource(Level, 0, 0);
+    UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
     device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
     return D3D_OK;
 }

@@ -79,7 +79,7 @@ HRESULT Direct3DTexture9::GetSurfaceLevel(UINT Level, IDirect3DSurface9** ppSurf
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::LockRect(UINT Level, D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags)
 {
-    UINT subresource = D3D11CalcSubresource(Level, 0, 0);
+    UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_TEXTURE), 0, &mappedSubresource) != S_OK)
         return D3DERR_NOTAVAILABLE;
@@ -91,7 +91,7 @@ HRESULT Direct3DTexture9::LockRect(UINT Level, D3DLOCKED_RECT* pLockedRect, CONS
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::UnlockRect(UINT Level)
 {
-    UINT subresource = D3D11CalcSubresource(Level, 0, 0);
+    UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
     device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
     return D3D_OK;
 }
