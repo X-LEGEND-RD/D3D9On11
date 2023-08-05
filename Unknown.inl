@@ -15,7 +15,7 @@ HRESULT Unknown<T>::QueryInterface(REFIID riid, void** ppvObj)
     if (riid == __uuidof(IUnknown))
     {
         this->AddRef();
-        *ppvObj = this;
+        (*ppvObj) = this;
         return S_OK;
     }
 

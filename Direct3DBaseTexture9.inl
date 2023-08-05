@@ -24,7 +24,7 @@ HRESULT Direct3DBaseTexture9<T>::QueryInterface(REFIID riid, void** ppvObj)
         riid == __uuidof(IUnknown))
     {
         this->AddRef();
-        *ppvObj = this;
+        (*ppvObj) = this;
         return S_OK;
     }
 

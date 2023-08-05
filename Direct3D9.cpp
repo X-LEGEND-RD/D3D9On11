@@ -61,8 +61,8 @@ HRESULT Direct3D9::QueryInterface(REFIID riid, void** ppvObj)
         riid == __uuidof(IDirect3D9) ||
         riid == __uuidof(IUnknown))
     {
-        AddRef();
-        *ppvObj = this;
+        this->AddRef();
+        (*ppvObj) = this;
         return S_OK;
     }
 
