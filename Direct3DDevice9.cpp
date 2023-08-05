@@ -15,6 +15,8 @@
 #include "Direct3DTexture9.h"
 #include "Direct3DVertexBuffer9.h"
 #include "Direct3DVertexDeclaration9.h"
+#include "Direct3DVolume9.h"
+#include "Direct3DVolumeTexture9.h"
 
 //------------------------------------------------------------------------------
 Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode)
@@ -236,7 +238,32 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DVolumeTexture9** ppVolumeTexture, HANDLE* pSharedHandle)
 {
-    return D3DERR_NOTAVAILABLE;
+    D3D11_TEXTURE3D_DESC desc =
+    {
+        .Width = Width,
+        .Height = Height,
+        .Depth = Depth,
+        .MipLevels = Levels,
+        .Format = to<DXGI_FORMAT>(Format),
+        .Usage = to<D3D11_USAGE>(Usage, Pool),
+        .BindFlags = (UINT)to<D3D11_BIND_FLAG>(Usage, Pool),
+        .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
+    };
+
+    if (desc.Format == DXGI_FORMAT_UNKNOWN)
+        return D3DERR_WRONGTEXTUREFORMAT;
+
+    ComPtr<ID3D11Texture3D> d3d11Texture;
+    if (d3d11Device->CreateTexture3D(&desc, nullptr, &d3d11Texture.ref()) != D3D_OK)
+        return D3DERR_OUTOFVIDEOMEMORY;
+
+    ComPtr<Direct3DVolumeTexture9> texture = new Direct3DVolumeTexture9(this, d3d11Texture);
+    if (texture == nullptr)
+        return D3DERR_OUTOFVIDEOMEMORY;
+
+    texture->AddRef();
+    (*ppVolumeTexture) = texture;
+    return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DCubeTexture9** ppCubeTexture, HANDLE* pSharedHandle)

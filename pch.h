@@ -48,6 +48,8 @@ struct Direct3DSwapChain9;
 struct Direct3DTexture9;
 struct Direct3DVertexBuffer9;
 struct Direct3DVertexDeclaration9;
+struct Direct3DVolume9;
+struct Direct3DVolumeTexture9;
 
 #define D3DFMT_INTZ D3DFORMAT(MAKEFOURCC('I','N','T','Z'))
 
