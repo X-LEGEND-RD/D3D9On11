@@ -13,9 +13,9 @@ interface DECLSPEC_UUID("8D536CA1-0CCA-4956-A837-786963755584") ID3D11ShaderRefl
 
 //------------------------------------------------------------------------------
 CConstantTable::CConstantTable()
-    :m_lpBufferPointer(NULL)
+    :m_lpBufferPointer(nullptr)
     ,m_dwBufferSize(0)
-    ,m_pShaderReflection(NULL)
+    ,m_pShaderReflection(nullptr)
 {
     ZeroMemory(&m_ConstantTableDesc, sizeof(D3DXCONSTANTTABLE_DESC));
 }
@@ -226,7 +226,7 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
     if (D3DReflect == nullptr)
     {
         static HRESULT(WINAPI* D3D10ReflectShader)(LPCVOID, SIZE_T, void**);
-        (void*&)D3D10ReflectShader = GetProcAddress(LoadLibraryA("D3D10.dll"), "D3D10ReflectShader");
+        (void*&)D3D10ReflectShader = GetProcAddress(LoadLibraryA("D3D10.DLL"), "D3D10ReflectShader");
         D3DReflect = [](LPCVOID pSrcData, SIZE_T SrcDataSize, REFIID pInterface, void** ppReflector) -> HRESULT
         {
             if (D3D10ReflectShader == nullptr)
@@ -236,14 +236,14 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
         };
     }
 
-    if (m_pShaderReflection == NULL)
+    if (m_pShaderReflection == nullptr)
         D3DReflect(pFunction, pFunction[6], __uuidof(ID3D11ShaderReflection), (void**)&m_pShaderReflection);
-    if (m_pShaderReflection == NULL)
+    if (m_pShaderReflection == nullptr)
         D3DReflect(pFunction, pFunction[6], __uuidof(ID3D10ShaderReflection), (void**)&m_pShaderReflection);
-    if (m_pShaderReflection == NULL)
+    if (m_pShaderReflection == nullptr)
         return D3DERR_INVALIDCALL;
     ID3D10ShaderReflectionConstantBuffer* pShaderReflectionConstantBuffer = m_pShaderReflection->GetConstantBufferByIndex(0);
-    if (pShaderReflectionConstantBuffer == NULL)
+    if (pShaderReflectionConstantBuffer == nullptr)
         return D3DERR_INVALIDCALL;
 
     D3D10_SHADER_DESC kShaderDesc[2] = {};
@@ -263,10 +263,10 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
     for (UINT i = 0; i < kShaderBufferDesc[0].Variables; ++i)
     {
         ID3D10ShaderReflectionVariable* pkShaderReflectionVariable = pShaderReflectionConstantBuffer->GetVariableByIndex(i);
-        if (pkShaderReflectionVariable == NULL)
+        if (pkShaderReflectionVariable == nullptr)
             continue;
         ID3D10ShaderReflectionType* pkShaderReflectionType = pkShaderReflectionVariable->GetType();
-        if (pkShaderReflectionType == NULL)
+        if (pkShaderReflectionType == nullptr)
             continue;
 
         D3D10_SHADER_VARIABLE_DESC kShaderVariableDesc[2] = {};
@@ -415,116 +415,116 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
         }
         break;
     }
-    if (dwMoveRegisterCount)
-    {
-        for (DWORD i = 0; i < dwLength; ++i)
-        {
-            if (pFunction[i] != MAKEFOURCC('S','H','D','R'))
-                continue;
-            DWORD dwShaderCount = pFunction[i + 3];
-            DWORD dwShader = i + 2;
-            for (DWORD i = 0; i < dwShaderCount; ++i)
-            {
-                DWORD& dwOpcode = pFunction[dwShader++];
-                if ((dwOpcode & 0x7FFFF003) != 0x00208002)
-                    continue;
-                if (dwOpcode & 0x80000000)
-                {
-                    DWORD dwExtOpcode = pFunction[dwShader++];
-                    i++;
-                }
-                DWORD dwBuffer = pFunction[dwShader++];
-                DWORD& dwRegister = pFunction[dwShader++];
-                i += 2;
-                if (dwBuffer != 0)
-                    continue;
 
-                for (DWORD i = 0; i < dwMoveRegisterCount; ++i)
+    if (dwMoveRegisterCount == 0)
+        return D3D_OK;
+
+    for (DWORD i = 0; i < dwLength; ++i)
+    {
+        if (pFunction[i] != MAKEFOURCC('S','H','D','R'))
+            continue;
+        DWORD dwShaderCount = pFunction[i + 3];
+        DWORD dwShader = i + 2;
+        for (DWORD i = 0; i < dwShaderCount; ++i)
+        {
+            DWORD& dwOpcode = pFunction[dwShader++];
+            if ((dwOpcode & 0x7FFFF003) != 0x00208002)
+                continue;
+            if (dwOpcode & 0x80000000)
+            {
+                DWORD dwExtOpcode = pFunction[dwShader++];
+                i += 1;
+            }
+            DWORD dwBuffer = pFunction[dwShader++];
+            DWORD& dwRegister = pFunction[dwShader++];
+            i += 2;
+            if (dwBuffer != 0)
+                continue;
+
+            for (DWORD i = 0; i < dwMoveRegisterCount; ++i)
+            {
+                const MoveRegister& kMoveRegister = kMoveRegisters[dwMoveRegisterCount - i - 1];
+                if (kMoveRegister.dwBefore != dwRegister)
+                    continue;
+                DWORD dwBeforeOffset = kMoveRegister.dwBeforeOffset;
+                DWORD dwBefore = kMoveRegister.dwBefore;
+                DWORD dwAfter = kMoveRegister.dwAfter;
+                DWORD dwSize = kMoveRegister.dwSize;
+                switch (dwOpcode & 0x7FFFFFFF)
                 {
-                    const MoveRegister& kMoveRegister = kMoveRegisters[dwMoveRegisterCount - i - 1];
-                    if (kMoveRegister.dwBefore == dwRegister)
-                    {
-                        DWORD dwBeforeOffset = kMoveRegister.dwBeforeOffset;
-                        DWORD dwBefore = kMoveRegister.dwBefore;
-                        DWORD dwAfter = kMoveRegister.dwAfter;
-                        DWORD dwSize = kMoveRegister.dwSize;
-                        switch (dwOpcode & 0x7FFFFFFF)
-                        {
-                        case 0x0020800A:    // cb[].x
-                            if (dwBeforeOffset > 0)
-                                break;
-                            dwRegister = dwAfter;
-                            break;
-                        case 0x0020801A:    // cb[].y
-                            if (dwBeforeOffset > 4)
-                                break;
-                            dwRegister = dwAfter;
-                            if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
-                            break;
-                        case 0x0020802A:    // cb[].z
-                            if (dwBeforeOffset > 8)
-                                break;
-                            dwRegister = dwAfter;
-                            if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
-                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
-                            break;
-                        case 0x0020803A:    // cb[].w
-                            if (dwBeforeOffset > 12)
-                                break;
-                            dwRegister = dwAfter;
-                            if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
-                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020801A;    // cb[].y
-                            break;
-                        case 0x00208006:    // cb[].xxxx
-                            if (dwBeforeOffset > 0)
-                                break;
-                            dwRegister = dwAfter;
-                            break;
-                        case 0x00208556:    // cb[].yyyy
-                            if (dwBeforeOffset > 4)
-                                break;
-                            dwRegister = dwAfter;
-                            if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
-                            break;
-                        case 0x00208AA6:    // cb[].zzzz
-                            if (dwBeforeOffset > 8)
-                                break;
-                            dwRegister = dwAfter;
-                            if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
-                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
-                            break;
-                        case 0x00208FF6:    // cb[].wwww
-                            if (dwBeforeOffset > 12)
-                                break;
-                            dwRegister = dwAfter;
-                            if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
-                            if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208556;    // cb[].yyyy
-                            break;
-                        case 0x00208246:    // cb[].xyzx
-                            if (dwBeforeOffset > 0)
-                                break;
-                            dwRegister = dwAfter;
-                            break;
-                        case 0x00208E46:    // cb[].xyzw
-                            if (dwBeforeOffset > 0)
-                                break;
-                            dwRegister = dwAfter;
-                            break;
-                        default:
-#if defined(_DEBUG)
-                            char temp[256];
-                            snprintf(temp, 256, "%d : %08x Unfinished\n", dwShader, dwOpcode);
-                            OutputDebugStringA(temp);
-#endif
-                            break;
-                        }
+                case 0x0020800A:    // cb[].x
+                    if (dwBeforeOffset > 0)
                         break;
-                    }
+                    dwRegister = dwAfter;
+                    break;
+                case 0x0020801A:    // cb[].y
+                    if (dwBeforeOffset > 4)
+                        break;
+                    dwRegister = dwAfter;
+                    if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                    break;
+                case 0x0020802A:    // cb[].z
+                    if (dwBeforeOffset > 8)
+                        break;
+                    dwRegister = dwAfter;
+                    if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                    if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                    break;
+                case 0x0020803A:    // cb[].w
+                    if (dwBeforeOffset > 12)
+                        break;
+                    dwRegister = dwAfter;
+                    if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode = (dwOpcode & 0x80000000) | 0x0020800A;    // cb[].x
+                    if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x0020801A;    // cb[].y
+                    break;
+                case 0x00208006:    // cb[].xxxx
+                    if (dwBeforeOffset > 0)
+                        break;
+                    dwRegister = dwAfter;
+                    break;
+                case 0x00208556:    // cb[].yyyy
+                    if (dwBeforeOffset > 4)
+                        break;
+                    dwRegister = dwAfter;
+                    if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                    break;
+                case 0x00208AA6:    // cb[].zzzz
+                    if (dwBeforeOffset > 8)
+                        break;
+                    dwRegister = dwAfter;
+                    if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                    if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                    break;
+                case 0x00208FF6:    // cb[].wwww
+                    if (dwBeforeOffset > 12)
+                        break;
+                    dwRegister = dwAfter;
+                    if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode = (dwOpcode & 0x80000000) | 0x00208006;    // cb[].xxxx
+                    if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode = (dwOpcode & 0x80000000) | 0x00208556;    // cb[].yyyy
+                    break;
+                case 0x00208246:    // cb[].xyzx
+                    if (dwBeforeOffset > 0)
+                        break;
+                    dwRegister = dwAfter;
+                    break;
+                case 0x00208E46:    // cb[].xyzw
+                    if (dwBeforeOffset > 0)
+                        break;
+                    dwRegister = dwAfter;
+                    break;
+                default:
+#if defined(_DEBUG)
+                    char temp[256];
+                    snprintf(temp, 256, "%d : %08x Unfinished\n", dwShader, dwOpcode);
+                    OutputDebugStringA(temp);
+#endif
+                    break;
                 }
+                break;
             }
         }
-        CalculateDXBCChecksum(pFunction, pFunction[6], &pFunction[1]);
     }
+    CalculateDXBCChecksum(pFunction, pFunction[6], &pFunction[1]);
 
     return D3D_OK;
 }

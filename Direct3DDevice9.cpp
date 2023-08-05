@@ -1345,7 +1345,7 @@ HRESULT Direct3DDevice9::ResetEx(D3DPRESENT_PARAMETERS* pPresentationParameters,
 
     D3DSURFACE_DESC desc = {};
     swapChain->backBuffer->GetDesc(&desc);
-    CreateDepthStencilSurfaceEx(desc.Width, desc.Height, D3DFMT_D24S8, D3DMULTISAMPLE_NONMASKABLE, 0, TRUE, (IDirect3DSurface9**)&swapChain->depthStencil.ref(), nullptr, 0);
+    CreateDepthStencilSurfaceEx(desc.Width, desc.Height, D3DFMT_D24S8, D3DMULTISAMPLE_NONMASKABLE, 0, FALSE, (IDirect3DSurface9**)&swapChain->depthStencil.ref(), nullptr, 0);
 
     SetRenderTarget(0, swapChain->backBuffer);
     SetDepthStencilSurface(swapChain->depthStencil);

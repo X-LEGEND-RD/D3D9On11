@@ -83,6 +83,22 @@ template<> D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
     return D3D11_USAGE(5);
 }
 //------------------------------------------------------------------------------
+template<> D3DPOOL Direct3DEnum9::to(D3D11_USAGE Usage, int)
+{
+    if (Usage == D3D11_USAGE_DEFAULT)   return D3DPOOL_DEFAULT;
+    if (Usage == D3D11_USAGE_STAGING)   return D3DPOOL_SYSTEMMEM;
+    return D3DPOOL_DEFAULT;
+}
+//------------------------------------------------------------------------------
+template<> DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage)
+{
+    DWORD usage = 0;
+    if (BindFlags & D3D11_BIND_RENDER_TARGET)   usage |= D3DUSAGE_RENDERTARGET;
+    if (BindFlags & D3D11_BIND_DEPTH_STENCIL)   usage |= D3DUSAGE_DEPTHSTENCIL;
+    if (Usage == D3D11_USAGE_DYNAMIC)           usage |= D3DUSAGE_DYNAMIC;
+    return usage;
+}
+//------------------------------------------------------------------------------
 template<> D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 {
     if (Usage & D3DUSAGE_DEPTHSTENCIL)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_DEPTH_STENCIL);

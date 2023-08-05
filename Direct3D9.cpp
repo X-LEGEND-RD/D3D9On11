@@ -12,7 +12,7 @@
 //------------------------------------------------------------------------------
 Direct3D9::Direct3D9()
 {
-    d3d11 = LoadLibraryA("d3d11.dll");
+    d3d11 = LoadLibraryA("D3D11.DLL");
     if (d3d11 == nullptr)
         return;
 

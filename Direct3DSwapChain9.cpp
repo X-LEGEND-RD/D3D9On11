@@ -26,7 +26,6 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
             .Height = presentationParameters.BackBufferHeight,
             .RefreshRate =
             {
-                .Numerator = 0,
                 .Denominator = 1,
             },
             .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -36,7 +35,6 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
         .SampleDesc =
         {
             .Count = 1,
-            .Quality = 0,
         },
         .BufferUsage = DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_RENDER_TARGET_OUTPUT,
         .BufferCount = presentationParameters.BackBufferCount,

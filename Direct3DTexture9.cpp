@@ -52,8 +52,8 @@ HRESULT Direct3DTexture9::GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc)
 {
     pDesc->Format = to<D3DFORMAT>(d3d11TextureDesc.Format);
     pDesc->Type = D3DRTYPE_TEXTURE;
-    pDesc->Usage = 0;
-    pDesc->Pool = D3DPOOL_DEFAULT;
+    pDesc->Usage = to<DWORD>(d3d11TextureDesc.BindFlags, d3d11TextureDesc.Usage);
+    pDesc->Pool = to<D3DPOOL>(d3d11TextureDesc.Usage);
     pDesc->MultiSampleType = D3DMULTISAMPLE_TYPE(d3d11TextureDesc.SampleDesc.Count);
     pDesc->MultiSampleQuality = d3d11TextureDesc.SampleDesc.Quality;
     pDesc->Width = d3d11TextureDesc.Width >> Level;
@@ -63,12 +63,6 @@ HRESULT Direct3DTexture9::GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc)
         pDesc->Width = 1;
     if (pDesc->Height == 0)
         pDesc->Height = 1;
-
-    if (d3d11TextureDesc.BindFlags & D3D11_BIND_RENDER_TARGET)  pDesc->Usage |= D3DUSAGE_RENDERTARGET;
-    if (d3d11TextureDesc.BindFlags & D3D11_BIND_DEPTH_STENCIL)  pDesc->Usage |= D3DUSAGE_DEPTHSTENCIL;
-    if (d3d11TextureDesc.Usage == D3D11_USAGE_DYNAMIC)          pDesc->Usage |= D3DUSAGE_DYNAMIC;
-    if (d3d11TextureDesc.Usage == D3D11_USAGE_DEFAULT)          pDesc->Pool = D3DPOOL_DEFAULT;
-    if (d3d11TextureDesc.Usage == D3D11_USAGE_STAGING)          pDesc->Pool = D3DPOOL_SYSTEMMEM;
 
     return D3D_OK;
 }
