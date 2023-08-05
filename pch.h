@@ -7,6 +7,10 @@
 //------------------------------------------------------------------------------
 #pragma once
 
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wswitch"
+#endif
+
 #define _CRT_SECURE_NO_WARNINGS
 #define WIN32_LEAN_AND_MEAN
 #define Direct3DCreate9 Direct3DCreate9_unused
@@ -47,6 +51,6 @@ struct Direct3DVertexDeclaration9;
 
 #define D3DFMT_INTZ D3DFORMAT(MAKEFOURCC('I','N','T','Z'))
 
-extern "C" BOOL CalculateDXBCChecksum(const DWORD* pData, DWORD dwSize, DWORD dwHash[4]);
+extern "C" void CalculateDXBCChecksum(const DWORD* pData, DWORD dwSize, DWORD dwHash[4]);
 extern "C" const DWORD copyVertexShader[];
 extern "C" const DWORD copyPixelShader[];

@@ -259,7 +259,7 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
     m_lpBufferPointer = new D3DXCONSTANT_DESC[kShaderDesc[0].BoundResources + kShaderBufferDesc[0].Variables];
     m_dwBufferSize = 0;
 
-    D3DXCONSTANT_DESC* pConstantDesc = (D3DXCONSTANT_DESC*)m_lpBufferPointer;
+    D3DXCONSTANT_DESC* pConstantDesc = m_lpBufferPointer;
     for (UINT i = 0; i < kShaderBufferDesc[0].Variables; ++i)
     {
         ID3D10ShaderReflectionVariable* pkShaderReflectionVariable = pShaderReflectionConstantBuffer->GetVariableByIndex(i);

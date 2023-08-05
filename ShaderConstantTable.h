@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // Copyright © 2023 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
 //
 // Use of this source code is governed by an MIT-style
@@ -192,7 +192,7 @@ class CConstantTable : public Unknown<ID3DXConstantTable>
 {
 protected:
     // ID3DXBuffer Member
-    LPVOID m_lpBufferPointer;
+    D3DXCONSTANT_DESC* m_lpBufferPointer;
     DWORD m_dwBufferSize;
 
     // ID3DXConstantTable Member

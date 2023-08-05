@@ -8,10 +8,12 @@
 **********************************************************************
 */
 
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+#include <string.h>
 
 #include "md5.h"
+
+typedef unsigned char BYTE;
+typedef unsigned long DWORD;
 
 /* Padding */
 static unsigned char MD5_PADDING[64] =
@@ -28,7 +30,7 @@ static unsigned char MD5_PADDING[64] =
 
 static const DWORD dwHashOffset = 0x14;
 
-BOOL CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4])
+void CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4])
 {
     MD5_CTX md5Ctx;
     MD5Init(&md5Ctx);
@@ -89,6 +91,4 @@ BOOL CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4])
     }
 
     memcpy(dwHash, md5Ctx.buf, 4 * sizeof(DWORD));
-
-    return TRUE;
 }
