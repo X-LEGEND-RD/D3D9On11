@@ -9,7 +9,8 @@
 #include "Direct3DEnum9.h"
 
 //------------------------------------------------------------------------------
-template<> DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int)
+template<> inline
+DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int)
 {
     switch (Format)
     {
@@ -29,7 +30,8 @@ template<> DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int)
     }
 }
 //------------------------------------------------------------------------------
-template<> D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int)
+template<> inline
+D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int)
 {
     switch (Format)
     {
@@ -49,7 +51,8 @@ template<> D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int)
     }
 }
 //------------------------------------------------------------------------------
-template<> D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int)
+template<> inline
+D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int)
 {
     switch (Type)
     {
@@ -63,7 +66,8 @@ template<> D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int)
     }
 }
 //------------------------------------------------------------------------------
-template<> D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type)
+template<> inline
+D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type)
 {
     if (Flags & D3DLOCK_READONLY)       return D3D11_MAP_READ;
     if (Flags & D3DLOCK_NOOVERWRITE)    return D3D11_MAP_WRITE_NO_OVERWRITE;
@@ -73,7 +77,8 @@ template<> D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type)
     return D3D11_MAP_WRITE;
 }
 //------------------------------------------------------------------------------
-template<> D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+template<> inline
+D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 {
     if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_USAGE_DYNAMIC;
     if (Pool == D3DPOOL_DEFAULT)    return D3D11_USAGE_DEFAULT;
@@ -83,14 +88,16 @@ template<> D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
     return D3D11_USAGE(5);
 }
 //------------------------------------------------------------------------------
-template<> D3DPOOL Direct3DEnum9::to(D3D11_USAGE Usage, int)
+template<> inline
+D3DPOOL Direct3DEnum9::to(D3D11_USAGE Usage, int)
 {
     if (Usage == D3D11_USAGE_DEFAULT)   return D3DPOOL_DEFAULT;
     if (Usage == D3D11_USAGE_STAGING)   return D3DPOOL_SYSTEMMEM;
     return D3DPOOL_DEFAULT;
 }
 //------------------------------------------------------------------------------
-template<> DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage)
+template<> inline
+DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage)
 {
     DWORD usage = 0;
     if (BindFlags & D3D11_BIND_RENDER_TARGET)   usage |= D3DUSAGE_RENDERTARGET;
@@ -99,7 +106,8 @@ template<> DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage)
     return usage;
 }
 //------------------------------------------------------------------------------
-template<> D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+template<> inline
+D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 {
     if (Usage & D3DUSAGE_DEPTHSTENCIL)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_DEPTH_STENCIL);
     if (Usage & D3DUSAGE_RENDERTARGET)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
@@ -107,7 +115,8 @@ template<> D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
     return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE);
 }
 //------------------------------------------------------------------------------
-template<> D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+template<> inline
+D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 {
     if (Usage & D3DUSAGE_WRITEONLY) return D3D11_CPU_ACCESS_WRITE;
     if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_CPU_ACCESS_WRITE;
@@ -115,7 +124,8 @@ template<> D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
     return D3D11_CPU_ACCESS_FLAG(0);
 }
 //------------------------------------------------------------------------------
-template<> UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount)
+template<> inline
+UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount)
 {
     switch (Type)
     {
