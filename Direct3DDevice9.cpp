@@ -892,9 +892,32 @@ HRESULT Direct3DDevice9::ProcessVertices(UINT SrcStartIndex, UINT DestIndex, UIN
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexDeclaration(CONST D3DVERTEXELEMENT9* pVertexElements, IDirect3DVertexDeclaration9** ppDecl)
 {
+    for (UINT i = 0; i < vertexDeclarationPoolSize; ++i)
+    {
+        Direct3DVertexDeclaration9* vertexDeclaration = (Direct3DVertexDeclaration9*)vertexDeclarationPool[i].ref();
+        if (memcmp(pVertexElements, vertexDeclaration->elements, sizeof(D3DVERTEXELEMENT9) * (vertexDeclaration->numElements + 1)) == 0)
+        {
+            vertexDeclaration->AddRef();
+            (*ppDecl) = vertexDeclaration;
+            return D3D_OK;
+        }
+    }
+
     ComPtr<Direct3DVertexDeclaration9> vertexDeclaration = new Direct3DVertexDeclaration9(this, pVertexElements);
     if (vertexDeclaration == nullptr || vertexDeclaration->d3d11InputLayout == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
+
+    if (vertexDeclarationPoolCapcity == vertexDeclarationPoolSize)
+    {
+        vertexDeclarationPoolCapcity = vertexDeclarationPoolCapcity ? vertexDeclarationPoolCapcity * 2 : 8;
+
+        ComPtr<Direct3DVertexDeclaration9>* pool = new ComPtr<Direct3DVertexDeclaration9>[vertexDeclarationPoolCapcity];
+        for (UINT i = 0; i < vertexDeclarationPoolSize; ++i)
+            pool[i] = std::move(vertexDeclarationPool[i]);
+        delete[] vertexDeclarationPool;
+        vertexDeclarationPool = pool;
+    }
+    vertexDeclarationPool[vertexDeclarationPoolSize++] = vertexDeclaration;
 
     vertexDeclaration->AddRef();
     (*ppDecl) = vertexDeclaration;
@@ -903,13 +926,13 @@ HRESULT Direct3DDevice9::CreateVertexDeclaration(CONST D3DVERTEXELEMENT9* pVerte
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetVertexDeclaration(IDirect3DVertexDeclaration9* pDecl)
 {
-    vertexDeclaration = pDecl;
+    vertexDeclaration = (Direct3DVertexDeclaration9*)pDecl;
 
-    Direct3DVertexDeclaration9* vertexDeclaration = (Direct3DVertexDeclaration9*)pDecl;
     if (vertexDeclaration)
     {
         d3d11DeviceContext->IASetInputLayout(vertexDeclaration->d3d11InputLayout);
     }
+
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
