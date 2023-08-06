@@ -56,11 +56,14 @@ HRESULT Direct3DVolumeTexture9::GetLevelDesc(UINT Level, D3DVOLUME_DESC* pDesc)
     pDesc->Pool = to<D3DPOOL>(d3d11TextureDesc.Usage);
     pDesc->Width = d3d11TextureDesc.Width >> Level;
     pDesc->Height = d3d11TextureDesc.Height >> Level;
+    pDesc->Depth = d3d11TextureDesc.Depth >> Level;
 
     if (pDesc->Width == 0)
         pDesc->Width = 1;
     if (pDesc->Height == 0)
         pDesc->Height = 1;
+    if (pDesc->Depth == 0)
+        pDesc->Depth = 1;
 
     return D3D_OK;
 }

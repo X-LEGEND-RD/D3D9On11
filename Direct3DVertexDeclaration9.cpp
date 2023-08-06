@@ -117,7 +117,7 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
         for (int i = 0; i < 16; ++i)
         {
             char c = inputElement.SemanticName[i];
-            *inputSignatureName++ = c;
+            (*inputSignatureName++) = c;
             if (c == 0)
                 break;
         }

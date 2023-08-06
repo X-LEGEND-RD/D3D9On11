@@ -46,7 +46,6 @@ Direct3DVolume9::~Direct3DVolume9()
 HRESULT Direct3DVolume9::QueryInterface(REFIID riid, void** ppvObj)
 {
     if (riid == __uuidof(IDirect3DVolume9) ||
-        riid == __uuidof(IDirect3DResource9) ||
         riid == __uuidof(IUnknown))
     {
         this->AddRef();
