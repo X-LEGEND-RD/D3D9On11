@@ -13,6 +13,7 @@
 struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
                             , public Direct3DEnum9
 {
+    D3D11_BUFFER_DESC d3d11BufferDesc = {};
     ComPtr<ID3D11Buffer> d3d11Buffer;
 
     Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D11Buffer* pD3D11Buffer);

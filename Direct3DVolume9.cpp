@@ -23,6 +23,9 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D
 
     d3d11Texture = pD3D11Texture;
 
+    if (mipSlice != 0 || arraySlice != 0)
+        return;
+
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
     {
         D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc =

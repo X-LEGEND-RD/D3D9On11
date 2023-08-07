@@ -11,6 +11,8 @@
 //------------------------------------------------------------------------------
 Direct3DVertexBuffer9::Direct3DVertexBuffer9(Direct3DDevice9* pDevice, ID3D11Buffer* pD3D11Buffer) : Direct3DResource9<IDirect3DVertexBuffer9>(pDevice)
 {
+    pD3D11Buffer->GetDesc(&d3d11BufferDesc);
+
     d3d11Buffer = pD3D11Buffer;
 }
 //------------------------------------------------------------------------------
@@ -55,14 +57,11 @@ HRESULT Direct3DVertexBuffer9::Unlock()
 //------------------------------------------------------------------------------
 HRESULT Direct3DVertexBuffer9::GetDesc(D3DVERTEXBUFFER_DESC* pDesc)
 {
-    D3D11_BUFFER_DESC desc = {};
-    d3d11Buffer->GetDesc(&desc);
-
     pDesc->Format = D3DFMT_VERTEXDATA;
     pDesc->Type = D3DRTYPE_VERTEXBUFFER;
     pDesc->Usage = D3DUSAGE_DYNAMIC;
     pDesc->Pool = D3DPOOL_DEFAULT;
-    pDesc->Size = desc.ByteWidth;
+    pDesc->Size = d3d11BufferDesc.ByteWidth;
     pDesc->FVF = 0;
 
     return D3D_OK;

@@ -21,6 +21,9 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
 
     d3d11Texture = pD3D11Texture;
 
+    if (mipSlice != 0 || arraySlice != 0)
+        return;
+
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_RENDER_TARGET)
     {
         device->d3d11Device->CreateRenderTargetView(pD3D11Texture, nullptr, &d3d11RenderTargetView.ref());
