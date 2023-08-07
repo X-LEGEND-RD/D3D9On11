@@ -533,6 +533,13 @@ HRESULT Direct3DDevice9::GetDepthStencilSurface(IDirect3DSurface9** ppZStencilSu
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::BeginScene()
 {
+#if defined(_DEBUG)
+    blendStateDirty = TRUE;
+    depthStencilStateDirty = TRUE;
+    rasterizerStateDirty = TRUE;
+    textureDirty = TRUE;
+    samplerDirty = TRUE;
+#endif
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -674,6 +681,7 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
         break;
     case D3DRS_ZENABLE:
     case D3DRS_ZWRITEENABLE:
+    case D3DRS_ZFUNC:
     case D3DRS_STENCILENABLE:
     case D3DRS_STENCILPASS:
     case D3DRS_STENCILFUNC:
@@ -736,19 +744,12 @@ HRESULT Direct3DDevice9::GetTexture(DWORD Stage, IDirect3DBaseTexture9** ppTextu
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture)
 {
+    auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pTexture;
+    ID3D11ShaderResourceView* d3d11ShaderResourceView = texture ? texture->d3d11ShaderResourceView : nullptr;
+
     Stage = DWORD(Stage & 0xF);
     pixelTextures[Stage] = pTexture;
-
-    if (pTexture)
-    {
-        auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pTexture;
-        d3d11Textures[Stage] = texture->d3d11ShaderResourceView;
-    }
-    else
-    {
-        d3d11Textures[Stage] = nullptr;
-    }
-
+    d3d11Textures[Stage] = d3d11ShaderResourceView;
     textureDirty = TRUE;
     return D3D_OK;
 }
@@ -928,11 +929,8 @@ HRESULT Direct3DDevice9::SetVertexDeclaration(IDirect3DVertexDeclaration9* pDecl
 {
     vertexDeclaration = (Direct3DVertexDeclaration9*)pDecl;
 
-    if (vertexDeclaration)
-    {
-        d3d11DeviceContext->IASetInputLayout(vertexDeclaration->d3d11InputLayout);
-    }
-
+    ID3D11InputLayout* inputLayout = vertexDeclaration ? vertexDeclaration->d3d11InputLayout : nullptr;
+    d3d11DeviceContext->IASetInputLayout(inputLayout);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -963,12 +961,8 @@ HRESULT Direct3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVer
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetVertexShader(IDirect3DVertexShader9* pShader)
 {
-    if (d3d11VertexShader != (ID3D11VertexShader*)pShader)
-    {
-        d3d11VertexShader = (ID3D11VertexShader*)pShader;
-        d3d11DeviceContext->VSSetShader(d3d11VertexShader, nullptr, 0);
-        d3d11VertexConstantWrite = 0;
-    }
+    d3d11VertexShader = (ID3D11VertexShader*)pShader;
+    d3d11DeviceContext->VSSetShader(d3d11VertexShader, nullptr, 0);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1069,15 +1063,12 @@ HRESULT Direct3DDevice9::GetVertexShaderConstantB(UINT StartRegister, BOOL* pCon
 HRESULT Direct3DDevice9::SetStreamSource(UINT StreamNumber, IDirect3DVertexBuffer9* pStreamData, UINT OffsetInBytes, UINT Stride)
 {
     StreamNumber = UINT(StreamNumber & 0x7);
-    vertexBuffers[StreamNumber] = pStreamData;
+    vertexBuffers[StreamNumber] = (Direct3DVertexBuffer9*)pStreamData;
     vertexBufferOffsets[StreamNumber] = OffsetInBytes;
     vertexBufferStrides[StreamNumber] = Stride;
 
-    Direct3DVertexBuffer9* vertexBuffer = (Direct3DVertexBuffer9*)pStreamData;
-    if (vertexBuffer)
-    {
-        d3d11DeviceContext->IASetVertexBuffers(StreamNumber, 1, &vertexBuffer->d3d11Buffer.ref(), &Stride, &OffsetInBytes);
-    }
+    ID3D11Buffer* d3d11Buffers[1] = { vertexBuffers[StreamNumber] ? vertexBuffers[StreamNumber]->d3d11Buffer.ref() : nullptr };
+    d3d11DeviceContext->IASetVertexBuffers(StreamNumber, 1, d3d11Buffers, &Stride, &OffsetInBytes);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1110,13 +1101,10 @@ HRESULT Direct3DDevice9::GetStreamSourceFreq(UINT StreamNumber, UINT* pSetting)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetIndices(IDirect3DIndexBuffer9* pIndexData)
 {
-    indexBuffer = pIndexData;
+    indexBuffer = (Direct3DIndexBuffer9*)pIndexData;
 
-    Direct3DIndexBuffer9* indexBuffer = (Direct3DIndexBuffer9*)pIndexData;
-    if (indexBuffer)
-    {
-        d3d11DeviceContext->IASetIndexBuffer(indexBuffer->d3d11Buffer, DXGI_FORMAT_R16_UINT, 0);
-    }
+    ID3D11Buffer* d3d11Buffer = indexBuffer ? indexBuffer->d3d11Buffer : nullptr;
+    d3d11DeviceContext->IASetIndexBuffer(d3d11Buffer, DXGI_FORMAT_R16_UINT, 0);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1137,12 +1125,8 @@ HRESULT Direct3DDevice9::CreatePixelShader(CONST DWORD* pFunction, IDirect3DPixe
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetPixelShader(IDirect3DPixelShader9* pShader)
 {
-    if (d3d11PixelShader != (ID3D11PixelShader*)pShader)
-    {
-        d3d11PixelShader = (ID3D11PixelShader*)pShader;
-        d3d11DeviceContext->PSSetShader(d3d11PixelShader, nullptr, 0);
-        d3d11PixelConstantWrite = 0;
-    }
+    d3d11PixelShader = (ID3D11PixelShader*)pShader;
+    d3d11DeviceContext->PSSetShader(d3d11PixelShader, nullptr, 0);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1424,8 +1408,8 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
 #endif
         d3d11DeviceContext->VSSetConstantBuffers1(0, 1, &d3d11VertexConstants[constantIndex].ref(), &d3d11VertexConstantOffset, &block);
-        d3d11VertexConstantWrite = (d3d11VertexConstantWrite + 15) & ~15;
-        d3d11VertexConstantOffset += d3d11VertexConstantWrite;
+        d3d11VertexConstantOffset += (d3d11VertexConstantWrite + 15) & ~15;
+        d3d11VertexConstantWrite = 0;
     }
     if (d3d11PixelConstantCurrent)
     {
@@ -1435,8 +1419,8 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
 #endif
         d3d11DeviceContext->PSSetConstantBuffers1(0, 1, &d3d11PixelConstants[constantIndex].ref(), &d3d11PixelConstantOffset, &block);
-        d3d11PixelConstantWrite = (d3d11PixelConstantWrite + 15) & ~15;
-        d3d11PixelConstantOffset += d3d11PixelConstantWrite;
+        d3d11PixelConstantOffset += (d3d11PixelConstantWrite + 15) & ~15;
+        d3d11PixelConstantWrite = 0;
     }
 
     if (textureDirty)
@@ -1594,11 +1578,6 @@ HRESULT Direct3DDevice9::SetupRenderState()
             desc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
             desc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 
-            if (key == 0b0001000001)
-            {
-                desc.RenderTarget[0].BlendEnable = FALSE;
-            }
-
             switch (key & 0b0000000111)
             {
             case 0b0000000000: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_ZERO;                break;
@@ -1636,6 +1615,11 @@ HRESULT Direct3DDevice9::SetupRenderState()
             case 0b1100000000: desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_DEST_ALPHA;break;
             }
 
+            if (key == 0b0001000001)
+            {
+                desc.RenderTarget[0].BlendEnable = FALSE;
+            }
+
             d3d11Device->CreateBlendState(&desc, &d3d11BlendStatePool[key].ref());
         }
 
@@ -1647,26 +1631,47 @@ HRESULT Direct3DDevice9::SetupRenderState()
         depthStencilStateDirty = FALSE;
 
         unsigned char key = 0;
-        if (renderStates[D3DRS_ZENABLE] == D3DZB_TRUE)  key |= 0b00001;
-        if (renderStates[D3DRS_ZWRITEENABLE] == TRUE)   key |= 0b00010;
-        if (renderStates[D3DRS_STENCILENABLE] == TRUE)
+        if (renderStates[D3DRS_ZENABLE] == D3DZB_TRUE)
         {
-            switch (renderStates[D3DRS_STENCILPASS])
+            switch (renderStates[D3DRS_ZFUNC])
             {
-            case D3DSTENCILOP_KEEP:                     key |= 0b00000; break;
-            case D3DSTENCILOP_REPLACE:                  key |= 0b00100; break;
-            }
-            switch (renderStates[D3DRS_STENCILFUNC])
-            {
-            case D3DCMP_NEVER:                          key |= 0b00000; break;
-            case D3DCMP_EQUAL:                          key |= 0b01000; break;
-            case D3DCMP_NOTEQUAL:                       key |= 0b10000; break;
-            case D3DCMP_ALWAYS:                         key |= 0b11000; break;
+            case D3DCMP_NEVER:                              key |= 0b00000000;  break;
+            case D3DCMP_LESS:                               key |= 0b00000001;  break;
+            case D3DCMP_EQUAL:                              key |= 0b00000010;  break;
+            case D3DCMP_LESSEQUAL:                          key |= 0b00000011;  break;
+            case D3DCMP_GREATER:                            key |= 0b00000100;  break;
+            case D3DCMP_NOTEQUAL:                           key |= 0b00000101;  break;
+            case D3DCMP_GREATEREQUAL:                       key |= 0b00000110;  break;
+            case D3DCMP_ALWAYS:                             key |= 0b00000111;  break;
             }
         }
         else
         {
-                                                        key |= 0b11000;
+                                                            key |= 0b00000111;
+        }
+        if (renderStates[D3DRS_ZWRITEENABLE] == TRUE)       key |= 0b00001000;
+        if (renderStates[D3DRS_STENCILENABLE] == TRUE)
+        {
+            switch (renderStates[D3DRS_STENCILPASS])
+            {
+            case D3DSTENCILOP_KEEP:                         key |= 0b00000000;  break;
+            case D3DSTENCILOP_REPLACE:                      key |= 0b00010000;  break;
+            }
+            switch (renderStates[D3DRS_STENCILFUNC])
+            {
+            case D3DCMP_NEVER:                              key |= 0b00000000;  break;
+            case D3DCMP_LESS:                               key |= 0b00100000;  break;
+            case D3DCMP_EQUAL:                              key |= 0b01000000;  break;
+            case D3DCMP_LESSEQUAL:                          key |= 0b01100000;  break;
+            case D3DCMP_GREATER:                            key |= 0b10000000;  break;
+            case D3DCMP_NOTEQUAL:                           key |= 0b10100000;  break;
+            case D3DCMP_GREATEREQUAL:                       key |= 0b11000000;  break;
+            case D3DCMP_ALWAYS:                             key |= 0b11100000;  break;
+            }
+        }
+        else
+        {
+                                                            key |= 0b11100000;
         }
 
         if (d3d11DepthStencilPool[key] == nullptr)
@@ -1674,32 +1679,50 @@ HRESULT Direct3DDevice9::SetupRenderState()
             D3D11_DEPTH_STENCIL_DESC desc = {};
             desc.DepthEnable = FALSE;
             desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
-            desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+            desc.DepthFunc = D3D11_COMPARISON_ALWAYS;
             desc.StencilEnable = FALSE;
             desc.StencilReadMask = 0xFF;
             desc.StencilWriteMask = 0xFF;
             desc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
             desc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;
             desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
-            desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+            desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS; 
 
-            if (key & 0b00001)  desc.DepthEnable = TRUE;
-            if (key & 0b00010)  desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
-            switch (key & 0b00100)
+            switch (key & 0b00000111)
             {
-            case 0b00000:       desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;       break;
-            case 0b00100:       desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;    break;
+            case 0b00000000:    desc.DepthFunc = D3D11_COMPARISON_NEVER;                    break;
+            case 0b00000001:    desc.DepthFunc = D3D11_COMPARISON_LESS;                     break;
+            case 0b00000010:    desc.DepthFunc = D3D11_COMPARISON_EQUAL;                    break;
+            case 0b00000011:    desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;               break;
+            case 0b00000100:    desc.DepthFunc = D3D11_COMPARISON_GREATER;                  break;
+            case 0b00000101:    desc.DepthFunc = D3D11_COMPARISON_NOT_EQUAL;                break;
+            case 0b00000110:    desc.DepthFunc = D3D11_COMPARISON_GREATER_EQUAL;            break;
+            case 0b00000111:    desc.DepthFunc = D3D11_COMPARISON_ALWAYS;                   break;
             }
-            switch (key & 0b11000)
+            if (key & 0b00001000) desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+            switch (key & 0b00010000)
             {
-            case 0b00000:       desc.FrontFace.StencilFunc = D3D11_COMPARISON_NEVER;        break;
-            case 0b01000:       desc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;        break;
-            case 0b10000:       desc.FrontFace.StencilFunc = D3D11_COMPARISON_NOT_EQUAL;    break;
-            case 0b11000:       desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;       break;
+            case 0b00000000:    desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;       break;
+            case 0b00010000:    desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;    break;
+            }
+            switch (key & 0b11100000)
+            {
+            case 0b00000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_NEVER;        break;
+            case 0b00100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_LESS;         break;
+            case 0b01000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;        break;
+            case 0b01100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_LESS_EQUAL;   break;
+            case 0b10000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_GREATER;      break;
+            case 0b10100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_NOT_EQUAL;    break;
+            case 0b11000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_GREATER_EQUAL;break;
+            case 0b11100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;       break;
             }
             desc.BackFace = desc.FrontFace;
 
-            if ((key & 0b11100) != 0b11000)
+            if ((key & 0b00001111) != 0b00000111)
+            {
+                desc.DepthEnable = TRUE;
+            }
+            if ((key & 0b11110000) != 0b11100000)
             {
                 desc.StencilEnable = TRUE;
             }

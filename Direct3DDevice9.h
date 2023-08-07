@@ -26,8 +26,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     UINT frame = 0;
     UINT constantIndex = 0;
 
-    ComPtr<IDirect3DIndexBuffer9> indexBuffer;
-    ComPtr<IDirect3DVertexBuffer9> vertexBuffers[8] = {};
+    ComPtr<Direct3DIndexBuffer9> indexBuffer;
+    ComPtr<Direct3DVertexBuffer9> vertexBuffers[8] = {};
     UINT vertexBufferOffsets[8] = {};
     UINT vertexBufferStrides[8] = {};
     UINT vertexBufferSettings[8] = {};
@@ -75,7 +75,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<ID3D11PixelShader> d3d11CopyPixelShader;
 
     ComPtr<ID3D11BlendState> d3d11BlendStatePool[1024];
-    ComPtr<ID3D11DepthStencilState> d3d11DepthStencilPool[32];
+    ComPtr<ID3D11DepthStencilState> d3d11DepthStencilPool[256];
     ComPtr<ID3D11RasterizerState> d3d11RasterizerStatePool[16];
     ComPtr<ID3D11SamplerState> d3d11SamplerPool[128];
 
