@@ -19,10 +19,11 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
     for (UINT i = 0; i < MAXD3DDECLLENGTH; ++i)
     {
         CONST D3DVERTEXELEMENT9& vertexElement = pElement[i];
+        elements[numElements] = vertexElement;
         if (vertexElement.Stream == 0xFF)
             break;
 
-        elements[numElements++] = vertexElement;
+        numElements++;
     }
 
     qsort(elements, numElements, sizeof(D3DVERTEXELEMENT9), [](const void* a, const void* b) -> int
@@ -125,6 +126,12 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
     CalculateDXBCChecksum(dxbc, dxbcSize, &dxbc[1]);
 
     device->d3d11Device->CreateInputLayout(inputElements, numElements, dxbc, dxbcSize, &d3d11InputLayout.ref());
+
+    for (UINT i = 0; i < numElements; ++i)
+    {
+        CONST D3DVERTEXELEMENT9& vertexElement = pElement[i];
+        elements[i] = vertexElement;
+    }
 }
 //------------------------------------------------------------------------------
 Direct3DVertexDeclaration9::~Direct3DVertexDeclaration9()
