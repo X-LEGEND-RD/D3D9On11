@@ -452,41 +452,62 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
                 switch (dwOpcode & 0x7FFFFFFF)
                 {
                 case 0x00208006:    // cb[].xxxx
+                case 0x00208906:    // cb[].xxyz
                 case 0x00208246:    // cb[].xyzx
                 case 0x00208E46:    // cb[].xyzw
                 case 0x0020800A:    // cb[].x
                     if (dwBeforeOffset > 0)
-                        break;
+                        continue;
                     dwRegister = dwAfter;
                     break;
                 case 0x00208556:    // cb[].yyyy
                 case 0x0020801A:    // cb[].y
                     if (dwBeforeOffset > 4)
-                        break;
+                        continue;
                     dwRegister = dwAfter;
-                    if (dwSize == 4 && dwBeforeOffset == 4)     dwOpcode &= 0xFFFFF00F; // cb[].x
+                    if (dwBeforeOffset == 4 && dwSize == 4)     dwOpcode &= 0xFFFFF00F; // cb[].x
+                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode &= 0xFFFFF00F; // cb[].x
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode &= 0xFFFFF00F; // cb[].x
+                    break;
+                case 0x00208E56:    // cb[].yyzw
+                    if (dwBeforeOffset > 4)
+                        continue;
+                    dwRegister = dwAfter;
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000900; // cb[].xxyz
                     break;
                 case 0x00208AA6:    // cb[].zzzz
+                    if (dwBeforeOffset > 8)
+                        continue;
+                    dwRegister = dwAfter;
+                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000550; // cb[].yyyy
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000550; // cb[].yyyy
+                    if (dwBeforeOffset == 8 && dwSize == 4)     dwOpcode &= 0xFFFFF00F; // cb[].xxxx
+                    if (dwBeforeOffset == 8 && dwSize == 8)     dwOpcode &= 0xFFFFF00F; // cb[].xxxx
+                    break;
                 case 0x0020802A:    // cb[].z
                     if (dwBeforeOffset > 8)
-                        break;
+                        continue;
                     dwRegister = dwAfter;
-                    if (dwSize == 4 && dwBeforeOffset == 8)     dwOpcode &= 0xFFFFF00F; // cb[].x
-                    if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode &= 0xFFFFF00F; // cb[].x
+                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000050; // cb[].y
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000050; // cb[].y
+                    if (dwBeforeOffset == 8 && dwSize == 4)     dwOpcode &= 0xFFFFF00F; // cb[].x
+                    if (dwBeforeOffset == 8 && dwSize == 8)     dwOpcode &= 0xFFFFF00F; // cb[].x
                     break;
                 case 0x00208FF6:    // cb[].wwww
                 case 0x0020803A:    // cb[].w
                     if (dwBeforeOffset > 12)
-                        break;
+                        continue;
                     dwRegister = dwAfter;
-                    if (dwSize == 4 && dwBeforeOffset == 12)    dwOpcode &= 0xFFFFF00F; // cb[].x
-                    if (dwSize == 8 && dwBeforeOffset == 8)     dwOpcode &= 0xFFFFF55F; // cb[].y
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode &= 0xFFFFFAAF; // cb[].z
+                    if (dwBeforeOffset == 8 && dwSize == 8)     dwOpcode &= 0xFFFFF55F; // cb[].y
+                    if (dwBeforeOffset == 8 && dwSize == 12)    dwOpcode &= 0xFFFFF55F; // cb[].y
+                    if (dwBeforeOffset == 12 && dwSize == 4)    dwOpcode &= 0xFFFFF00F; // cb[].x
                     break;
                 default:
 #if defined(_DEBUG)
-                    char temp[256];
-                    snprintf(temp, 256, "%d : %08x Unfinished\n", dwShader, dwOpcode);
-                    OutputDebugStringA(temp);
+                    char debug[256];
+                    snprintf(debug, 256, "%d : %08x Unfinished\n", dwShader, dwOpcode);
+                    OutputDebugStringA(debug);
 #endif
                     break;
                 }
