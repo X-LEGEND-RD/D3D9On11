@@ -395,19 +395,23 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
         DWORD dwOffset = 0;
         for (DWORD i = 0; i < dwVariableCount; ++i)
         {
-            D3D10_SHADER_VARIABLE_DESC& kDesc = *(D3D10_SHADER_VARIABLE_DESC*)&pFunction[dwVariable];
-            dwVariable += 6;
+            DWORD dwName = pFunction[dwVariable++];
+            DWORD& dwStartOffset = pFunction[dwVariable++];
+            DWORD dwSize = pFunction[dwVariable++];
+            DWORD dwFlags = pFunction[dwVariable++];
+            DWORD dwDefaultValue = pFunction[dwVariable++];
+            DWORD dwUnknown = pFunction[dwVariable++];
 
-            if (kDesc.StartOffset != dwOffset)
+            if (dwStartOffset != dwOffset)
             {
-                kMoveRegisters[dwMoveRegisterCount].dwBeforeOffset = kDesc.StartOffset % 16;
-                kMoveRegisters[dwMoveRegisterCount].dwBefore = kDesc.StartOffset / 16;
+                kMoveRegisters[dwMoveRegisterCount].dwBeforeOffset = dwStartOffset % 16;
+                kMoveRegisters[dwMoveRegisterCount].dwBefore = dwStartOffset / 16;
                 kMoveRegisters[dwMoveRegisterCount].dwAfter = dwOffset / 16;
-                kMoveRegisters[dwMoveRegisterCount].dwSize = kDesc.Size;
+                kMoveRegisters[dwMoveRegisterCount].dwSize = dwSize;
                 dwMoveRegisterCount++;
-                kDesc.StartOffset = dwOffset;
+                dwStartOffset = dwOffset;
             }
-            dwOffset += (kDesc.Size + 15) & ~15;
+            dwOffset += (dwSize + 15) & ~15;
         }
         break;
     }
