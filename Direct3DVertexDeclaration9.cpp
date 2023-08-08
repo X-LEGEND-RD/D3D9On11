@@ -6,6 +6,7 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <algorithm>
 #include "Direct3DDevice9.h"
 #include "Direct3DVertexDeclaration9.h"
 
@@ -26,13 +27,11 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
         numElements++;
     }
 
-    qsort(elements, numElements, sizeof(D3DVERTEXELEMENT9), [](const void* a, const void* b) -> int
+    std::sort(elements, elements + numElements, [](const D3DVERTEXELEMENT9& left, const D3DVERTEXELEMENT9& right) -> bool
     {
-        CONST D3DVERTEXELEMENT9* left = (D3DVERTEXELEMENT9*)a;
-        CONST D3DVERTEXELEMENT9* right = (D3DVERTEXELEMENT9*)b;
-        if (left->Usage != right->Usage)
-            return left->Usage - right->Usage;
-        return left->UsageIndex - right->UsageIndex;
+        if (left.Usage != right.Usage)
+            return left.Usage < right.Usage;
+        return left.UsageIndex < right.UsageIndex;
     });
 
     for (UINT i = 0; i < numElements; ++i)
