@@ -144,20 +144,17 @@ UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount, int, int)
 union SamplerKey
 {
     unsigned char key;
-    union
+    struct
     {
-        struct
-        {
-            unsigned char MINFILTER:1;
-            unsigned char MIPFILTER:1;
-            unsigned char MAGFILTER:1;
-            unsigned char ANISOTROPY:1;
-            unsigned char ADDRESSU:1;
-            unsigned char ADDRESSV:1;
-            unsigned char ADDRESSW:1;
-        };
-        unsigned char MAXANISOTROPY:2;
+        unsigned char MINFILTER:1;
+        unsigned char MIPFILTER:1;
+        unsigned char MAGFILTER:1;
+        unsigned char ANISOTROPY:1;
+        unsigned char ADDRESSU:1;
+        unsigned char ADDRESSV:1;
+        unsigned char ADDRESSW:1;
     };
+    unsigned char MAXANISOTROPY:2;
 };
 static_assert(sizeof(SamplerKey) == 1, "");
 //------------------------------------------------------------------------------
@@ -192,7 +189,9 @@ void Direct3DEnum9::to(BYTE* Key, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWOR
         break;
     case D3DSAMP_MIPFILTER:
         if (key.ANISOTROPY == 0)
+        {
             key.MIPFILTER = Value > D3DTEXF_POINT;
+        }
         break;
     case D3DSAMP_MAXANISOTROPY:
         if (key.ANISOTROPY == 1)
@@ -230,10 +229,10 @@ D3D11_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
                                   | (D3D11_ANISOTROPIC_FILTERING_BIT) );
         switch (key.MAXANISOTROPY)
         {
-        case 3: desc.MaxAnisotropy = 2;     break;
-        case 2: desc.MaxAnisotropy = 4;     break;
-        case 1: desc.MaxAnisotropy = 8;     break;
-        case 0: desc.MaxAnisotropy = 16;    break;
+        case 0: desc.MaxAnisotropy = 2;     break;
+        case 1: desc.MaxAnisotropy = 4;     break;
+        case 2: desc.MaxAnisotropy = 8;     break;
+        case 3: desc.MaxAnisotropy = 16;    break;
         }
     }
     return desc;

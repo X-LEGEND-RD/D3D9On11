@@ -782,8 +782,7 @@ HRESULT Direct3DDevice9::SetSamplerState(DWORD Sampler, D3DSAMPLERSTATETYPE Type
     Type = D3DSAMPLERSTATETYPE(Type & 0xF);
     samplers[Sampler][Type] = Value;
     to<void>(&samplerKeys[Sampler], samplers[Sampler], Type, Value);
-    samplerDirty = TRUE;
-    samplersDirty[Sampler] = TRUE;
+    samplerDirty |= (1 << Sampler);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1459,13 +1458,11 @@ HRESULT Direct3DDevice9::SetupRenderState()
 
     if (samplerDirty)
     {
-        samplerDirty = FALSE;
-
-        for (UINT i = 0; i < 16; ++i)
+        do
         {
-            if (samplersDirty[i] == FALSE)
-                continue;
-            samplersDirty[i] = FALSE;
+            DWORD i = 0;
+            BitScanForward(&i, samplerDirty);
+            samplerDirty &= ~(1 << i);
 
             BYTE key = samplerKeys[i];
             if (d3d11SamplerPool[key] == nullptr)
@@ -1475,7 +1472,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
             }
 
             d3d11Samplers[i] = d3d11SamplerPool[key];
-        }
+        } while (samplerDirty);
 
         d3d11DeviceContext->PSSetSamplers(0, 16, &d3d11Samplers[0].ref());
     }
