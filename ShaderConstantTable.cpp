@@ -473,14 +473,14 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
                     if (dwBeforeOffset > 4)
                         continue;
                     dwRegister = dwAfter;
-                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000900; // cb[].xxyz
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = (0xFFFFF00F & dwOpcode) | 0x00000900; // cb[].xxyz
                     break;
                 case 0x00208AA6:    // cb[].zzzz
                     if (dwBeforeOffset > 8)
                         continue;
                     dwRegister = dwAfter;
-                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000550; // cb[].yyyy
-                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000550; // cb[].yyyy
+                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode = (0xFFFFF00F & dwOpcode) | 0x00000550; // cb[].yyyy
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = (0xFFFFF00F & dwOpcode) | 0x00000550; // cb[].yyyy
                     if (dwBeforeOffset == 8 && dwSize == 4)     dwOpcode &= 0xFFFFF00F; // cb[].xxxx
                     if (dwBeforeOffset == 8 && dwSize == 8)     dwOpcode &= 0xFFFFF00F; // cb[].xxxx
                     break;
@@ -488,8 +488,8 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
                     if (dwBeforeOffset > 8)
                         continue;
                     dwRegister = dwAfter;
-                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000050; // cb[].y
-                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = dwOpcode & 0xFFFFF00F | 0x00000050; // cb[].y
+                    if (dwBeforeOffset == 4 && dwSize == 8)     dwOpcode = (0xFFFFF00F & dwOpcode) | 0x00000050; // cb[].y
+                    if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = (0xFFFFF00F & dwOpcode) | 0x00000050; // cb[].y
                     if (dwBeforeOffset == 8 && dwSize == 4)     dwOpcode &= 0xFFFFF00F; // cb[].x
                     if (dwBeforeOffset == 8 && dwSize == 8)     dwOpcode &= 0xFFFFF00F; // cb[].x
                     break;

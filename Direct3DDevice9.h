@@ -27,7 +27,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     UINT constantIndex = 0;
 
     ComPtr<Direct3DIndexBuffer9> indexBuffer;
-    ComPtr<Direct3DVertexBuffer9> vertexBuffers[8] = {};
+    ComPtr<Direct3DVertexBuffer9> vertexBuffers[8];
     UINT vertexBufferOffsets[8] = {};
     UINT vertexBufferStrides[8] = {};
     UINT vertexBufferSettings[8] = {};
@@ -37,7 +37,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     UINT vertexDeclarationPoolSize = 0;
     UINT vertexDeclarationPoolCapcity = 0;
 
-    ComPtr<IDirect3DBaseTexture9> pixelTextures[16] = {};
+    ComPtr<IDirect3DBaseTexture9> pixelTextures[16];
     DWORD samplers[16][16] = {};
     DWORD renderStates[256] = {};
 
