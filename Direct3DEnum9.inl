@@ -139,7 +139,322 @@ UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount, int, int)
     }
 }
 //------------------------------------------------------------------------------
-// SamplerKey
+// BlendState
+//------------------------------------------------------------------------------
+union BlendStateKey
+{
+    unsigned short key;
+    struct
+    {
+        unsigned short SRCBLEND:4;
+        unsigned short DESTBLEND:4;
+        unsigned short SRCBLENDALPHA:3;
+        unsigned short DESTBLENDALPHA:3;
+    };
+};
+static_assert(sizeof(BlendStateKey) == 2, "");
+//------------------------------------------------------------------------------
+template<> inline
+void Direct3DEnum9::to(WORD* pKey, DWORD* RenderState, D3DRENDERSTATETYPE State, DWORD Value)
+{
+    BlendStateKey& key = *(BlendStateKey*)pKey;
+    switch (State)
+    {
+    case D3DRS_SRCBLEND:
+        if (RenderState[D3DRS_ALPHABLENDENABLE])
+            key.SRCBLEND = Value - D3DBLEND_ZERO;
+        else
+            key.SRCBLEND = D3DBLEND_ONE - D3DBLEND_ZERO;
+        break;
+    case D3DRS_DESTBLEND:
+        if (RenderState[D3DRS_ALPHABLENDENABLE])
+            key.DESTBLEND = Value - D3DBLEND_ZERO;
+        else
+            key.DESTBLEND = D3DBLEND_ZERO - D3DBLEND_ZERO;
+        break;
+    case D3DRS_ALPHABLENDENABLE:
+        to<void>(pKey, RenderState, D3DRS_SRCBLEND, RenderState[D3DRS_SRCBLEND]);
+        to<void>(pKey, RenderState, D3DRS_DESTBLEND, RenderState[D3DRS_DESTBLEND]);
+        to<void>(pKey, RenderState, D3DRS_SRCBLENDALPHA, RenderState[D3DRS_SRCBLENDALPHA]);
+        to<void>(pKey, RenderState, D3DRS_DESTBLENDALPHA, RenderState[D3DRS_DESTBLENDALPHA]);
+        break;
+    case D3DRS_SEPARATEALPHABLENDENABLE:
+        to<void>(pKey, RenderState, D3DRS_SRCBLENDALPHA, RenderState[D3DRS_SRCBLENDALPHA]);
+        to<void>(pKey, RenderState, D3DRS_DESTBLENDALPHA, RenderState[D3DRS_DESTBLENDALPHA]);
+        break;
+    case D3DRS_SRCBLENDALPHA:
+        if (RenderState[D3DRS_ALPHABLENDENABLE] && RenderState[D3DRS_SEPARATEALPHABLENDENABLE])
+            key.SRCBLENDALPHA = Value - D3DBLEND_ZERO;
+        else
+            key.SRCBLENDALPHA = D3DBLEND_ONE - D3DBLEND_ZERO;
+        break;
+    case D3DRS_DESTBLENDALPHA:
+        if (RenderState[D3DRS_ALPHABLENDENABLE] && RenderState[D3DRS_SEPARATEALPHABLENDENABLE])
+            key.DESTBLENDALPHA = Value - D3DBLEND_ZERO;
+        else
+            key.DESTBLENDALPHA = D3DBLEND_ZERO - D3DBLEND_ZERO;
+        break;
+    }
+}
+//------------------------------------------------------------------------------
+template<> inline
+D3D11_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
+{
+    BlendStateKey key = *(BlendStateKey*)&Key;
+    D3D11_BLEND_DESC desc =
+    {
+        .RenderTarget =
+        {
+            {
+                .BlendEnable = FALSE,
+                .SrcBlend = D3D11_BLEND_ONE,
+                .DestBlend = D3D11_BLEND_ZERO,
+                .BlendOp = D3D11_BLEND_OP_ADD,
+                .SrcBlendAlpha = D3D11_BLEND_ONE,
+                .DestBlendAlpha = D3D11_BLEND_ZERO,
+                .BlendOpAlpha = D3D11_BLEND_OP_ADD,
+                .RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL,
+            },
+        },
+    };
+    switch (key.SRCBLEND + D3DBLEND_ZERO)
+    {
+    case D3DBLEND_ZERO:             desc.RenderTarget[0].SrcBlend = D3D11_BLEND_ZERO;                   break;
+    case D3DBLEND_ONE:              desc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;                    break;
+    case D3DBLEND_SRCCOLOR:         desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_COLOR;              break;
+    case D3DBLEND_INVSRCCOLOR:      desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_SRC_COLOR;          break;
+    case D3DBLEND_SRCALPHA:         desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;              break;
+    case D3DBLEND_INVSRCALPHA:      desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_SRC_ALPHA;          break;
+    case D3DBLEND_DESTALPHA:        desc.RenderTarget[0].SrcBlend = D3D11_BLEND_DEST_ALPHA;             break;
+    case D3DBLEND_INVDESTALPHA:     desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_DEST_ALPHA;         break;
+    case D3DBLEND_DESTCOLOR:        desc.RenderTarget[0].SrcBlend = D3D11_BLEND_DEST_COLOR;             break;
+    case D3DBLEND_INVDESTCOLOR:     desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_DEST_COLOR;         break;
+    case D3DBLEND_SRCALPHASAT:      desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA_SAT;          break;
+    case D3DBLEND_BLENDFACTOR:      desc.RenderTarget[0].SrcBlend = D3D11_BLEND_BLEND_FACTOR;           break;
+    case D3DBLEND_INVBLENDFACTOR:   desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_BLEND_FACTOR;       break;
+    }
+    switch (key.DESTBLEND + D3DBLEND_ZERO)
+    {
+    case D3DBLEND_ZERO:             desc.RenderTarget[0].DestBlend = D3D11_BLEND_ZERO;                  break;
+    case D3DBLEND_ONE:              desc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;                   break;
+    case D3DBLEND_SRCCOLOR:         desc.RenderTarget[0].DestBlend = D3D11_BLEND_SRC_COLOR;             break;
+    case D3DBLEND_INVSRCCOLOR:      desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_COLOR;         break;
+    case D3DBLEND_SRCALPHA:         desc.RenderTarget[0].DestBlend = D3D11_BLEND_SRC_ALPHA;             break;
+    case D3DBLEND_INVSRCALPHA:      desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;         break;
+    case D3DBLEND_DESTALPHA:        desc.RenderTarget[0].DestBlend = D3D11_BLEND_DEST_ALPHA;            break;
+    case D3DBLEND_INVDESTALPHA:     desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_DEST_ALPHA;        break;
+    case D3DBLEND_DESTCOLOR:        desc.RenderTarget[0].DestBlend = D3D11_BLEND_DEST_COLOR;            break;
+    case D3DBLEND_INVDESTCOLOR:     desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_DEST_COLOR;        break;
+    case D3DBLEND_SRCALPHASAT:      desc.RenderTarget[0].DestBlend = D3D11_BLEND_SRC_ALPHA_SAT;         break;
+    case D3DBLEND_BLENDFACTOR:      desc.RenderTarget[0].DestBlend = D3D11_BLEND_BLEND_FACTOR;          break;
+    case D3DBLEND_INVBLENDFACTOR:   desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_BLEND_FACTOR;      break;
+    }
+    switch (key.SRCBLENDALPHA + D3DBLEND_ZERO)
+    {
+    case D3DBLEND_ZERO:             desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;              break;
+    case D3DBLEND_ONE:              desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;               break;
+    case D3DBLEND_SRCALPHA:         desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_SRC_ALPHA;         break;
+    case D3DBLEND_INVSRCALPHA:      desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;     break;
+    case D3DBLEND_DESTALPHA:        desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_DEST_ALPHA;        break;
+    case D3DBLEND_INVDESTALPHA:     desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_INV_DEST_ALPHA;    break;
+    }
+    switch (key.DESTBLENDALPHA + D3DBLEND_ZERO)
+    {
+    case D3DBLEND_ZERO:             desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;             break;
+    case D3DBLEND_ONE:              desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;              break;
+    case D3DBLEND_SRCALPHA:         desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_SRC_ALPHA;        break;
+    case D3DBLEND_INVSRCALPHA:      desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;    break;
+    case D3DBLEND_DESTALPHA:        desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_DEST_ALPHA;       break;
+    case D3DBLEND_INVDESTALPHA:     desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_DEST_ALPHA;   break;
+    }
+    if ((key.SRCBLEND + D3DBLEND_ZERO) != D3DBLEND_ONE ||
+        (key.DESTBLEND + D3DBLEND_ZERO) != D3DBLEND_ZERO ||
+        (key.SRCBLENDALPHA + D3DBLEND_ZERO) != D3DBLEND_ONE ||
+        (key.DESTBLENDALPHA + D3DBLEND_ZERO) != D3DBLEND_ZERO)
+    {
+        desc.RenderTarget[0].BlendEnable = TRUE;
+    }
+    return desc;
+}
+//------------------------------------------------------------------------------
+// DepthStencilState
+//------------------------------------------------------------------------------
+union DepthStencilStateKey
+{
+    unsigned char key;
+    struct
+    {
+        unsigned char ZFUNC:3;
+        unsigned char ZWRITEENABLE:1;
+        unsigned char STENCILPASS:1;
+        unsigned char STENCILFUNC:3;
+    };
+};
+static_assert(sizeof(DepthStencilStateKey) == 1, "");
+//------------------------------------------------------------------------------
+template<> inline
+void Direct3DEnum9::to(BYTE* pKey, DWORD* RenderState, D3DRENDERSTATETYPE State, DWORD Value)
+{
+    DepthStencilStateKey& key = *(DepthStencilStateKey*)pKey;
+    switch (State)
+    {
+    case D3DRS_ZENABLE:
+        to<void>(pKey, RenderState, D3DRS_ZFUNC, RenderState[D3DRS_ZFUNC]);
+        break;
+    case D3DRS_ZFUNC:
+        if (RenderState[D3DRS_ZENABLE] == D3DZB_TRUE)
+        {
+            key.ZFUNC = Value - D3DCMP_NEVER;
+        }
+        else
+        {
+            key.ZFUNC = D3DCMP_ALWAYS - D3DCMP_NEVER;
+        }
+        break;
+    case D3DRS_ZWRITEENABLE:
+        key.ZWRITEENABLE = Value;
+        break;
+    case D3DRS_STENCILENABLE:
+        to<void>(pKey, RenderState, D3DRS_STENCILPASS, RenderState[D3DRS_STENCILPASS]);
+        to<void>(pKey, RenderState, D3DRS_STENCILFUNC, RenderState[D3DRS_STENCILFUNC]);
+        break;
+    case D3DRS_STENCILPASS:
+        if (RenderState[D3DRS_STENCILENABLE] == TRUE)
+        {
+            if (Value == D3DSTENCILOP_KEEP)         key.STENCILPASS = 0;
+            else if (Value == D3DSTENCILOP_REPLACE) key.STENCILPASS = 1;
+        }
+        else
+        {
+            key.STENCILPASS = 0;
+        }
+        break;
+    case D3DRS_STENCILFUNC:
+        if (RenderState[D3DRS_STENCILENABLE] == TRUE)
+        {
+            key.STENCILFUNC = Value - D3DCMP_NEVER;
+        }
+        else
+        {
+            key.STENCILFUNC = D3DCMP_ALWAYS - D3DCMP_NEVER;
+        }
+        break;
+    }
+}
+//------------------------------------------------------------------------------
+template<> inline
+D3D11_DEPTH_STENCIL_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
+{
+    DepthStencilStateKey key = *(DepthStencilStateKey*)&Key;
+    D3D11_DEPTH_STENCIL_DESC desc =
+    {
+        .DepthEnable = FALSE,
+        .DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO,
+        .DepthFunc = D3D11_COMPARISON_ALWAYS,
+        .StencilEnable = FALSE,
+        .StencilReadMask = 0xFF,
+        .StencilWriteMask = 0xFF,
+        .FrontFace =
+        {
+            .StencilFailOp = D3D11_STENCIL_OP_KEEP,
+            .StencilDepthFailOp = D3D11_STENCIL_OP_KEEP,
+            .StencilPassOp = D3D11_STENCIL_OP_KEEP,
+            .StencilFunc = D3D11_COMPARISON_ALWAYS,
+        },
+    };
+    switch (key.ZFUNC + D3DCMP_NEVER)
+    {
+    case D3DCMP_NEVER:          desc.DepthFunc = D3D11_COMPARISON_NEVER;                    break;
+    case D3DCMP_LESS:           desc.DepthFunc = D3D11_COMPARISON_LESS;                     break;
+    case D3DCMP_EQUAL:          desc.DepthFunc = D3D11_COMPARISON_EQUAL;                    break;
+    case D3DCMP_LESSEQUAL:      desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;               break;
+    case D3DCMP_GREATER:        desc.DepthFunc = D3D11_COMPARISON_GREATER;                  break;
+    case D3DCMP_NOTEQUAL:       desc.DepthFunc = D3D11_COMPARISON_NOT_EQUAL;                break;
+    case D3DCMP_GREATEREQUAL:   desc.DepthFunc = D3D11_COMPARISON_GREATER_EQUAL;            break;
+    case D3DCMP_ALWAYS:         desc.DepthFunc = D3D11_COMPARISON_ALWAYS;                   break;
+    }
+    if (key.ZWRITEENABLE)       desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+    switch (key.STENCILPASS)
+    {
+    case 0:                     desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;       break;
+    case 1:                     desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;    break;
+    }
+    switch (key.STENCILFUNC + D3DCMP_NEVER)
+    {
+    case D3DCMP_NEVER:          desc.FrontFace.StencilFunc = D3D11_COMPARISON_NEVER;        break;
+    case D3DCMP_LESS:           desc.FrontFace.StencilFunc = D3D11_COMPARISON_LESS;         break;
+    case D3DCMP_EQUAL:          desc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;        break;
+    case D3DCMP_LESSEQUAL:      desc.FrontFace.StencilFunc = D3D11_COMPARISON_LESS_EQUAL;   break;
+    case D3DCMP_GREATER:        desc.FrontFace.StencilFunc = D3D11_COMPARISON_GREATER;      break;
+    case D3DCMP_NOTEQUAL:       desc.FrontFace.StencilFunc = D3D11_COMPARISON_NOT_EQUAL;    break;
+    case D3DCMP_GREATEREQUAL:   desc.FrontFace.StencilFunc = D3D11_COMPARISON_GREATER_EQUAL;break;
+    case D3DCMP_ALWAYS:         desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;       break;
+    }
+    desc.BackFace = desc.FrontFace;
+    if ((key.ZFUNC + D3DCMP_NEVER) != D3DCMP_ALWAYS)
+    {
+        desc.DepthEnable = TRUE;
+    }
+    if ((key.STENCILFUNC + D3DCMP_NEVER) != D3DCMP_ALWAYS)
+    {
+        desc.StencilEnable = TRUE;
+    }
+    return desc;
+}
+//------------------------------------------------------------------------------
+// RasterizerState
+//------------------------------------------------------------------------------
+union RasterizerStateKey
+{
+    unsigned char key;
+    struct
+    {
+        unsigned char FILLMODE:1;
+        unsigned char CULLMODE:2;
+        unsigned char SCISSORTESTENABLE:1;
+    };
+};
+static_assert(sizeof(RasterizerStateKey) == 1, "");
+//------------------------------------------------------------------------------
+template<> inline
+void Direct3DEnum9::to(char* pKey, DWORD* RenderState, D3DRENDERSTATETYPE State, DWORD Value)
+{
+    RasterizerStateKey& key = *(RasterizerStateKey*)pKey;
+    switch (State)
+    {
+    case D3DRS_FILLMODE:            key.FILLMODE = Value - D3DFILL_WIREFRAME;   break;
+    case D3DRS_CULLMODE:            key.CULLMODE = Value - D3DCULL_NONE;        break;
+    case D3DRS_SCISSORTESTENABLE:   key.SCISSORTESTENABLE = Value;              break;
+    }
+}
+//------------------------------------------------------------------------------
+template<> inline
+D3D11_RASTERIZER_DESC Direct3DEnum9::to(char Key, int, int, int)
+{
+    RasterizerStateKey key = *(RasterizerStateKey*)&Key;
+    D3D11_RASTERIZER_DESC desc =
+    {
+        .FillMode = D3D11_FILL_WIREFRAME,
+        .CullMode = D3D11_CULL_NONE,
+        .DepthClipEnable = TRUE,
+        .ScissorEnable = FALSE,
+    };
+    switch (key.FILLMODE + D3DFILL_WIREFRAME)
+    {
+    case D3DFILL_WIREFRAME:     desc.FillMode = D3D11_FILL_WIREFRAME;  break;
+    case D3DFILL_SOLID:         desc.FillMode = D3D11_FILL_SOLID;      break;
+    }
+    switch (key.CULLMODE + D3DCULL_NONE)
+    {
+    case D3DCULL_NONE:          desc.CullMode = D3D11_CULL_NONE;       break;
+    case D3DCULL_CW:            desc.CullMode = D3D11_CULL_FRONT;      break;
+    case D3DCULL_CCW:           desc.CullMode = D3D11_CULL_BACK;       break;
+    }
+    if (key.SCISSORTESTENABLE)  desc.ScissorEnable = TRUE;
+    return desc;
+}
+//------------------------------------------------------------------------------
+// Sampler
 //------------------------------------------------------------------------------
 union SamplerKey
 {
@@ -159,9 +474,9 @@ union SamplerKey
 static_assert(sizeof(SamplerKey) == 1, "");
 //------------------------------------------------------------------------------
 template<> inline
-void Direct3DEnum9::to(BYTE* Key, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWORD Value)
+void Direct3DEnum9::to(BYTE* pKey, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWORD Value)
 {
-    SamplerKey& key = *(SamplerKey*)Key;
+    SamplerKey& key = *(SamplerKey*)pKey;
     switch (Type)
     {
     case D3DSAMP_ADDRESSU:  key.ADDRESSU = Value > D3DTADDRESS_WRAP;    break;
@@ -175,7 +490,7 @@ void Direct3DEnum9::to(BYTE* Key, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWOR
             if (key.ANISOTROPY != 0)
             {
                 key.ANISOTROPY = 0;
-                to<void>(Key, Sampler, D3DSAMP_MIPFILTER, Sampler[D3DSAMP_MIPFILTER]);
+                to<void>(pKey, Sampler, D3DSAMP_MIPFILTER, Sampler[D3DSAMP_MIPFILTER]);
             }
         }
         else
@@ -183,7 +498,7 @@ void Direct3DEnum9::to(BYTE* Key, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWOR
             if (key.ANISOTROPY != 1)
             {
                 key.ANISOTROPY = 1;
-                to<void>(Key, Sampler, D3DSAMP_MAXANISOTROPY, Sampler[D3DSAMP_MAXANISOTROPY]);
+                to<void>(pKey, Sampler, D3DSAMP_MAXANISOTROPY, Sampler[D3DSAMP_MAXANISOTROPY]);
             }
         }
         break;

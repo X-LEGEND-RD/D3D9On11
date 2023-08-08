@@ -42,6 +42,9 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BYTE samplerKeys[16] = {};
 
     DWORD renderStates[256] = {};
+    WORD blendStateKey = 0;
+    BYTE depthStencilStateKey = 0;
+    char rasterizerStateKey = 0;
 
     BOOL blendStateDirty = FALSE;
     BOOL depthStencilStateDirty = FALSE;
@@ -76,7 +79,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<ID3D11VertexShader> d3d11CopyVertexShader;
     ComPtr<ID3D11PixelShader> d3d11CopyPixelShader;
 
-    ComPtr<ID3D11BlendState> d3d11BlendStatePool[1024];
+    ComPtr<ID3D11BlendState> d3d11BlendStatePool[4096];
     ComPtr<ID3D11DepthStencilState> d3d11DepthStencilPool[256];
     ComPtr<ID3D11RasterizerState> d3d11RasterizerStatePool[16];
     ComPtr<ID3D11SamplerState> d3d11SamplerPool[128];

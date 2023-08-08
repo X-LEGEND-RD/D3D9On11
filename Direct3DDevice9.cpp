@@ -681,6 +681,7 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     case D3DRS_SEPARATEALPHABLENDENABLE:
     case D3DRS_SRCBLENDALPHA:
     case D3DRS_DESTBLENDALPHA:
+        to<void>(&blendStateKey, renderStates, State, Value);
         blendStateDirty = TRUE;
         break;
     case D3DRS_ZENABLE:
@@ -690,11 +691,13 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     case D3DRS_STENCILPASS:
     case D3DRS_STENCILFUNC:
     case D3DRS_STENCILREF:
+        to<void>(&depthStencilStateKey, renderStates, State, Value);
         depthStencilStateDirty = TRUE;
         break;
     case D3DRS_FILLMODE:
     case D3DRS_CULLMODE:
     case D3DRS_SCISSORTESTENABLE:
+        to<void>(&rasterizerStateKey, renderStates, State, Value);
         rasterizerStateDirty = TRUE;
         break;
     default:
@@ -1481,119 +1484,10 @@ HRESULT Direct3DDevice9::SetupRenderState()
     {
         blendStateDirty = FALSE;
 
-        unsigned short key = 0;
-        if (renderStates[D3DRS_ALPHABLENDENABLE])
-        {
-            switch (renderStates[D3DRS_SRCBLEND])
-            {
-            case D3DBLEND_ZERO:             key |= 0b0000000000;    break;
-            case D3DBLEND_ONE:              key |= 0b0000000001;    break;
-            case D3DBLEND_SRCCOLOR:         key |= 0b0000000010;    break;
-            case D3DBLEND_INVSRCCOLOR:      key |= 0b0000000011;    break;
-            case D3DBLEND_SRCALPHA:         key |= 0b0000000100;    break;
-            case D3DBLEND_INVSRCALPHA:      key |= 0b0000000101;    break;
-            case D3DBLEND_DESTCOLOR:        key |= 0b0000000110;    break;
-            case D3DBLEND_INVDESTCOLOR:     key |= 0b0000000111;    break;
-            }
-            switch (renderStates[D3DRS_DESTBLEND])
-            {
-            case D3DBLEND_ZERO:             key |= 0b0000000000;    break;
-            case D3DBLEND_ONE:              key |= 0b0000001000;    break;
-            case D3DBLEND_SRCCOLOR:         key |= 0b0000010000;    break;
-            case D3DBLEND_INVSRCCOLOR:      key |= 0b0000011000;    break;
-            case D3DBLEND_SRCALPHA:         key |= 0b0000100000;    break;
-            case D3DBLEND_INVSRCALPHA:      key |= 0b0000101000;    break;
-            case D3DBLEND_DESTCOLOR:        key |= 0b0000110000;    break;
-            case D3DBLEND_INVDESTCOLOR:     key |= 0b0000111000;    break;
-            }
-            if (renderStates[D3DRS_SEPARATEALPHABLENDENABLE])
-            {
-                switch (renderStates[D3DRS_SRCBLENDALPHA])
-                {
-                case D3DBLEND_ZERO:         key |= 0b0000000000;    break;
-                case D3DBLEND_ONE:          key |= 0b0001000000;    break;
-                case D3DBLEND_DESTALPHA:    key |= 0b0010000000;    break;
-                case D3DBLEND_INVDESTALPHA: key |= 0b0011000000;    break;
-                }
-                switch (renderStates[D3DRS_DESTBLENDALPHA])
-                {
-                case D3DBLEND_ZERO:         key |= 0b0000000000;    break;
-                case D3DBLEND_ONE:          key |= 0b0100000000;    break;
-                case D3DBLEND_DESTALPHA:    key |= 0b1000000000;    break;
-                case D3DBLEND_INVDESTALPHA: key |= 0b1100000000;    break;
-                }
-            }
-            else
-            {
-                                            key |= 0b0001000000;
-            }
-        }
-        else
-        {
-            key = 0b0001000001;
-        }
-
+        WORD key = blendStateKey;
         if (d3d11BlendStatePool[key] == nullptr)
         {
-            D3D11_BLEND_DESC desc =
-            {
-                .RenderTarget =
-                {
-                    {
-                        .BlendEnable = FALSE,
-                        .SrcBlend = D3D11_BLEND_ONE,
-                        .DestBlend = D3D11_BLEND_ZERO,
-                        .BlendOp = D3D11_BLEND_OP_ADD,
-                        .SrcBlendAlpha = D3D11_BLEND_ONE,
-                        .DestBlendAlpha = D3D11_BLEND_ZERO,
-                        .BlendOpAlpha = D3D11_BLEND_OP_ADD,
-                        .RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL,
-                    },
-                },
-            };
-
-            switch (key & 0b0000000111)
-            {
-            case 0b0000000000: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_ZERO;                break;
-            case 0b0000000001: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;                 break;
-            case 0b0000000010: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_COLOR;           break;
-            case 0b0000000011: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_SRC_COLOR;       break;
-            case 0b0000000100: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;           break;
-            case 0b0000000101: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_SRC_ALPHA;       break;
-            case 0b0000000110: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_DEST_COLOR;          break;
-            case 0b0000000111: desc.RenderTarget[0].SrcBlend = D3D11_BLEND_INV_DEST_COLOR;      break;
-            }
-            switch (key & 0b0000111000)
-            {
-            case 0b0000000000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_ZERO;               break;
-            case 0b0000001000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;                break;
-            case 0b0000010000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_SRC_COLOR;          break;
-            case 0b0000011000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_COLOR;      break;
-            case 0b0000100000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_SRC_ALPHA;          break;
-            case 0b0000101000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;      break;
-            case 0b0000110000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_DEST_COLOR;         break;
-            case 0b0000111000: desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_DEST_COLOR;     break;
-            }
-            switch (key & 0b0011000000)
-            {
-            case 0b0000000000: desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;           break;
-            case 0b0001000000: desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;            break;
-            case 0b0010000000: desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_DEST_ALPHA;     break;
-            case 0b0011000000: desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_INV_DEST_ALPHA; break;
-            }
-            switch (key & 0b1100000000)
-            {
-            case 0b0000000000: desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;          break;
-            case 0b0100000000: desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;           break;
-            case 0b1000000000: desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_DEST_ALPHA;    break;
-            case 0b1100000000: desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_DEST_ALPHA;break;
-            }
-
-            if (key != 0b0001000001)
-            {
-                desc.RenderTarget[0].BlendEnable = TRUE;
-            }
-
+            D3D11_BLEND_DESC desc = to<D3D11_BLEND_DESC>(key);
             d3d11Device->CreateBlendState(&desc, &d3d11BlendStatePool[key].ref());
         }
 
@@ -1604,108 +1498,10 @@ HRESULT Direct3DDevice9::SetupRenderState()
     {
         depthStencilStateDirty = FALSE;
 
-        unsigned char key = 0;
-        if (renderStates[D3DRS_ZENABLE] == D3DZB_TRUE)
-        {
-            switch (renderStates[D3DRS_ZFUNC])
-            {
-            case D3DCMP_NEVER:                          key |= 0b00000000;  break;
-            case D3DCMP_LESS:                           key |= 0b00000001;  break;
-            case D3DCMP_EQUAL:                          key |= 0b00000010;  break;
-            case D3DCMP_LESSEQUAL:                      key |= 0b00000011;  break;
-            case D3DCMP_GREATER:                        key |= 0b00000100;  break;
-            case D3DCMP_NOTEQUAL:                       key |= 0b00000101;  break;
-            case D3DCMP_GREATEREQUAL:                   key |= 0b00000110;  break;
-            case D3DCMP_ALWAYS:                         key |= 0b00000111;  break;
-            }
-        }
-        else
-        {
-                                                        key |= 0b00000111;
-        }
-        if (renderStates[D3DRS_ZWRITEENABLE] == TRUE)   key |= 0b00001000;
-        if (renderStates[D3DRS_STENCILENABLE] == TRUE)
-        {
-            switch (renderStates[D3DRS_STENCILPASS])
-            {
-            case D3DSTENCILOP_KEEP:                     key |= 0b00000000;  break;
-            case D3DSTENCILOP_REPLACE:                  key |= 0b00010000;  break;
-            }
-            switch (renderStates[D3DRS_STENCILFUNC])
-            {
-            case D3DCMP_NEVER:                          key |= 0b00000000;  break;
-            case D3DCMP_LESS:                           key |= 0b00100000;  break;
-            case D3DCMP_EQUAL:                          key |= 0b01000000;  break;
-            case D3DCMP_LESSEQUAL:                      key |= 0b01100000;  break;
-            case D3DCMP_GREATER:                        key |= 0b10000000;  break;
-            case D3DCMP_NOTEQUAL:                       key |= 0b10100000;  break;
-            case D3DCMP_GREATEREQUAL:                   key |= 0b11000000;  break;
-            case D3DCMP_ALWAYS:                         key |= 0b11100000;  break;
-            }
-        }
-        else
-        {
-                                                        key |= 0b11100000;
-        }
-
+        BYTE key = depthStencilStateKey;
         if (d3d11DepthStencilPool[key] == nullptr)
         {
-            D3D11_DEPTH_STENCIL_DESC desc =
-            {
-                .DepthEnable = FALSE,
-                .DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO,
-                .DepthFunc = D3D11_COMPARISON_ALWAYS,
-                .StencilEnable = FALSE,
-                .StencilReadMask = 0xFF,
-                .StencilWriteMask = 0xFF,
-                .FrontFace = 
-                {
-                    .StencilFailOp = D3D11_STENCIL_OP_KEEP,
-                    .StencilDepthFailOp = D3D11_STENCIL_OP_KEEP,
-                    .StencilPassOp = D3D11_STENCIL_OP_KEEP,
-                    .StencilFunc = D3D11_COMPARISON_ALWAYS,
-                },
-            };
-
-            switch (key & 0b00000111)
-            {
-            case 0b00000000:    desc.DepthFunc = D3D11_COMPARISON_NEVER;                    break;
-            case 0b00000001:    desc.DepthFunc = D3D11_COMPARISON_LESS;                     break;
-            case 0b00000010:    desc.DepthFunc = D3D11_COMPARISON_EQUAL;                    break;
-            case 0b00000011:    desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;               break;
-            case 0b00000100:    desc.DepthFunc = D3D11_COMPARISON_GREATER;                  break;
-            case 0b00000101:    desc.DepthFunc = D3D11_COMPARISON_NOT_EQUAL;                break;
-            case 0b00000110:    desc.DepthFunc = D3D11_COMPARISON_GREATER_EQUAL;            break;
-            case 0b00000111:    desc.DepthFunc = D3D11_COMPARISON_ALWAYS;                   break;
-            }
-            if (key & 0b00001000) desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
-            switch (key & 0b00010000)
-            {
-            case 0b00000000:    desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;       break;
-            case 0b00010000:    desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;    break;
-            }
-            switch (key & 0b11100000)
-            {
-            case 0b00000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_NEVER;        break;
-            case 0b00100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_LESS;         break;
-            case 0b01000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;        break;
-            case 0b01100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_LESS_EQUAL;   break;
-            case 0b10000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_GREATER;      break;
-            case 0b10100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_NOT_EQUAL;    break;
-            case 0b11000000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_GREATER_EQUAL;break;
-            case 0b11100000:    desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;       break;
-            }
-            desc.BackFace = desc.FrontFace;
-
-            if ((key & 0b00001111) != 0b00000111)
-            {
-                desc.DepthEnable = TRUE;
-            }
-            if ((key & 0b11110000) != 0b11100000)
-            {
-                desc.StencilEnable = TRUE;
-            }
-
+            D3D11_DEPTH_STENCIL_DESC desc = to<D3D11_DEPTH_STENCIL_DESC>(key);
             d3d11Device->CreateDepthStencilState(&desc, &d3d11DepthStencilPool[key].ref());
         }
 
@@ -1716,43 +1512,10 @@ HRESULT Direct3DDevice9::SetupRenderState()
     {
         rasterizerStateDirty = FALSE;
 
-        unsigned char key = 0;
-        switch (renderStates[D3DRS_FILLMODE])
-        {
-        case D3DFILL_WIREFRAME: key |= 0b0000;  break;
-        case D3DFILL_SOLID:     key |= 0b0001;  break;
-        }
-        switch (renderStates[D3DRS_CULLMODE])
-        {
-        case D3DCULL_NONE:      key |= 0b0000;  break;
-        case D3DCULL_CW:        key |= 0b0010;  break;
-        case D3DCULL_CCW:       key |= 0b0100;  break;
-        }
-        if (renderStates[D3DRS_SCISSORTESTENABLE])  key |= 0b1000;
-
+        char key = rasterizerStateKey;
         if (d3d11RasterizerStatePool[key] == nullptr)
         {
-            D3D11_RASTERIZER_DESC desc =
-            {
-                .FillMode = D3D11_FILL_WIREFRAME,
-                .CullMode = D3D11_CULL_NONE,
-                .DepthClipEnable = TRUE,
-                .ScissorEnable = FALSE,
-            };
-
-            switch (key & 0b0001)
-            {
-            case 0b0000: desc.FillMode = D3D11_FILL_WIREFRAME;  break;
-            case 0b0001: desc.FillMode = D3D11_FILL_SOLID;      break;
-            }
-            switch (key & 0b0110)
-            {
-            case 0b0000: desc.CullMode = D3D11_CULL_NONE;       break;
-            case 0b0010: desc.CullMode = D3D11_CULL_FRONT;      break;
-            case 0b0100: desc.CullMode = D3D11_CULL_BACK;       break;
-            }
-            if (key & 0b1000) desc.ScissorEnable = TRUE;
-
+            D3D11_RASTERIZER_DESC desc = to<D3D11_RASTERIZER_DESC>(key);
             d3d11Device->CreateRasterizerState(&desc, &d3d11RasterizerStatePool[key].ref());
         }
 
