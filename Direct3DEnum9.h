@@ -9,8 +9,8 @@
 
 struct Direct3DEnum9
 {
-    template<typename R, typename A = int, typename B = int>
-    static R to(A = 0, B = 0);
+    template<typename R, typename A = int, typename B = int, typename C = int, typename D = int>
+    static R to(A = 0, B = 0, C = 0, D = 0);
 };
 
 #include "Direct3DEnum9.inl"

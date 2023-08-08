@@ -780,9 +780,10 @@ HRESULT Direct3DDevice9::SetSamplerState(DWORD Sampler, D3DSAMPLERSTATETYPE Type
 {
     Sampler = DWORD(Sampler & 0xF);
     Type = D3DSAMPLERSTATETYPE(Type & 0xF);
-    samplers[Sampler][0] = TRUE;
     samplers[Sampler][Type] = Value;
+    to<void>(&samplerKeys[Sampler], samplers[Sampler], Type, Value);
     samplerDirty = TRUE;
+    samplersDirty[Sampler] = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1462,56 +1463,14 @@ HRESULT Direct3DDevice9::SetupRenderState()
 
         for (UINT i = 0; i < 16; ++i)
         {
-            if (samplers[0][0] == FALSE)
+            if (samplersDirty[i] == FALSE)
                 continue;
+            samplersDirty[i] = FALSE;
 
-            unsigned char key = 0;
-            if (samplers[i][D3DSAMP_ADDRESSU] > D3DTADDRESS_WRAP)       key |= 0b0000001;
-            if (samplers[i][D3DSAMP_ADDRESSV] > D3DTADDRESS_WRAP)       key |= 0b0000010;
-            if (samplers[i][D3DSAMP_ADDRESSW] > D3DTADDRESS_WRAP)       key |= 0b0000100;
-            if (samplers[i][D3DSAMP_MAGFILTER] > D3DTEXF_POINT)         key |= 0b0001000;
-            if (samplers[i][D3DSAMP_MINFILTER] != D3DTEXF_ANISOTROPIC || samplers[i][D3DSAMP_MAXANISOTROPY] <= 1)
-            {
-                if (samplers[i][D3DSAMP_MINFILTER] > D3DTEXF_POINT)     key |= 0b0010000;
-                if (samplers[i][D3DSAMP_MIPFILTER] > D3DTEXF_POINT)     key |= 0b0100000;
-            }
-            else
-            {
-                if (samplers[i][D3DSAMP_MAXANISOTROPY] >= 16)           key |= 0b1110000;
-                else if (samplers[i][D3DSAMP_MAXANISOTROPY] >= 8)       key |= 0b1100000;
-                else if (samplers[i][D3DSAMP_MAXANISOTROPY] >= 4)       key |= 0b1010000;
-                else if (samplers[i][D3DSAMP_MAXANISOTROPY] >= 2)       key |= 0b1000000;
-            }
-
+            BYTE key = samplerKeys[i];
             if (d3d11SamplerPool[key] == nullptr)
             {
-                D3D11_SAMPLER_DESC desc =
-                {
-                    .Filter = D3D11_FILTER( (((key & 0b0001000) ? D3D11_FILTER_TYPE_LINEAR : D3D11_FILTER_TYPE_POINT) << D3D11_MAG_FILTER_SHIFT)
-                                          | (((key & 0b0010000) ? D3D11_FILTER_TYPE_LINEAR : D3D11_FILTER_TYPE_POINT) << D3D11_MIN_FILTER_SHIFT)
-                                          | (((key & 0b0100000) ? D3D11_FILTER_TYPE_LINEAR : D3D11_FILTER_TYPE_POINT) << D3D11_MIP_FILTER_SHIFT) ),
-                    .AddressU = (key & 0b0000001) ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP,
-                    .AddressV = (key & 0b0000010) ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP,
-                    .AddressW = (key & 0b0000100) ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP,
-                    .ComparisonFunc = D3D11_COMPARISON_NEVER,
-                    .MinLOD = 0.0f,
-                    .MaxLOD = D3D11_FLOAT32_MAX,
-                };
-                if (key & 0b1000000)
-                {
-                    desc.Filter = D3D11_FILTER( (D3D11_FILTER_TYPE_LINEAR << D3D11_MAG_FILTER_SHIFT)
-                                              | (D3D11_FILTER_TYPE_LINEAR << D3D11_MIN_FILTER_SHIFT)
-                                              | (D3D11_FILTER_TYPE_LINEAR << D3D11_MIP_FILTER_SHIFT)
-                                              | (D3D11_ANISOTROPIC_FILTERING_BIT) );
-                    switch (key & 0b0110000)
-                    {
-                    case 0b0000000: desc.MaxAnisotropy = 2;     break;
-                    case 0b0010000: desc.MaxAnisotropy = 4;     break;
-                    case 0b0100000: desc.MaxAnisotropy = 8;     break;
-                    case 0b0110000: desc.MaxAnisotropy = 16;    break;
-                    }
-                }
-
+                D3D11_SAMPLER_DESC desc = to<D3D11_SAMPLER_DESC>(key);
                 d3d11Device->CreateSamplerState(&desc, &d3d11SamplerPool[key].ref());
             }
 

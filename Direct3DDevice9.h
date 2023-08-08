@@ -39,6 +39,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     ComPtr<IDirect3DBaseTexture9> pixelTextures[16];
     DWORD samplers[16][16] = {};
+    BYTE samplerKeys[16] = {};
+
     DWORD renderStates[256] = {};
 
     BOOL blendStateDirty = FALSE;
@@ -46,6 +48,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BOOL rasterizerStateDirty = FALSE;
     BOOL textureDirty = FALSE;
     BOOL samplerDirty = FALSE;
+    BOOL samplersDirty[16] = {};
 
     ComPtr<Direct3DSurface9> renderTarget;
     ComPtr<Direct3DSurface9> depthStencil;

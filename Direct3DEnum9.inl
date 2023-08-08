@@ -10,7 +10,7 @@
 
 //------------------------------------------------------------------------------
 template<> inline
-DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int)
+DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int, int, int)
 {
     switch (Format)
     {
@@ -31,7 +31,7 @@ DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int)
+D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int, int, int)
 {
     switch (Format)
     {
@@ -52,7 +52,7 @@ D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int)
+D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int, int, int)
 {
     switch (Type)
     {
@@ -67,7 +67,7 @@ D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type)
+D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type, int, int)
 {
     if (Flags & D3DLOCK_READONLY)       return D3D11_MAP_READ;
     if (Flags & D3DLOCK_NOOVERWRITE)    return D3D11_MAP_WRITE_NO_OVERWRITE;
@@ -78,7 +78,7 @@ D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
     if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_USAGE_DYNAMIC;
     if (Pool == D3DPOOL_DEFAULT)    return D3D11_USAGE_DEFAULT;
@@ -89,7 +89,7 @@ D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3DPOOL Direct3DEnum9::to(D3D11_USAGE Usage, int)
+D3DPOOL Direct3DEnum9::to(D3D11_USAGE Usage, int, int, int)
 {
     if (Usage == D3D11_USAGE_DEFAULT)   return D3DPOOL_DEFAULT;
     if (Usage == D3D11_USAGE_STAGING)   return D3DPOOL_SYSTEMMEM;
@@ -97,7 +97,7 @@ D3DPOOL Direct3DEnum9::to(D3D11_USAGE Usage, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage)
+DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage, int, int)
 {
     DWORD usage = 0;
     if (BindFlags & D3D11_BIND_RENDER_TARGET)   usage |= D3DUSAGE_RENDERTARGET;
@@ -107,7 +107,7 @@ DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
     if (Usage & D3DUSAGE_DEPTHSTENCIL)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_DEPTH_STENCIL);
     if (Usage & D3DUSAGE_RENDERTARGET)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
@@ -116,7 +116,7 @@ D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
+D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
     if (Usage & D3DUSAGE_WRITEONLY) return D3D11_CPU_ACCESS_WRITE;
     if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_CPU_ACCESS_WRITE;
@@ -125,7 +125,7 @@ D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool)
 }
 //------------------------------------------------------------------------------
 template<> inline
-UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount)
+UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount, int, int)
 {
     switch (Type)
     {
@@ -137,5 +137,105 @@ UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount)
     case D3DPT_TRIANGLEFAN:     return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
     default:                    return 0;
     }
+}
+//------------------------------------------------------------------------------
+// SamplerKey
+//------------------------------------------------------------------------------
+union SamplerKey
+{
+    unsigned char key;
+    union
+    {
+        struct
+        {
+            unsigned char MINFILTER:1;
+            unsigned char MIPFILTER:1;
+            unsigned char MAGFILTER:1;
+            unsigned char ANISOTROPY:1;
+            unsigned char ADDRESSU:1;
+            unsigned char ADDRESSV:1;
+            unsigned char ADDRESSW:1;
+        };
+        unsigned char MAXANISOTROPY:2;
+    };
+};
+static_assert(sizeof(SamplerKey) == 1, "");
+//------------------------------------------------------------------------------
+template<> inline
+void Direct3DEnum9::to(BYTE* Key, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWORD Value)
+{
+    SamplerKey& key = *(SamplerKey*)Key;
+    switch (Type)
+    {
+    case D3DSAMP_ADDRESSU:  key.ADDRESSU = Value > D3DTADDRESS_WRAP;    break;
+    case D3DSAMP_ADDRESSV:  key.ADDRESSV = Value > D3DTADDRESS_WRAP;    break;
+    case D3DSAMP_ADDRESSW:  key.ADDRESSW = Value > D3DTADDRESS_WRAP;    break;
+    case D3DSAMP_MAGFILTER: key.MAGFILTER = Value > D3DTEXF_POINT;      break;
+    case D3DSAMP_MINFILTER:
+        if (Value != D3DTEXF_ANISOTROPIC)
+        {
+            key.MINFILTER = Value > D3DTEXF_POINT;
+            if (key.ANISOTROPY != 0)
+            {
+                key.ANISOTROPY = 0;
+                to<void>(Key, Sampler, D3DSAMP_MIPFILTER, Sampler[D3DSAMP_MIPFILTER]);
+            }
+        }
+        else
+        {
+            if (key.ANISOTROPY != 1)
+            {
+                key.ANISOTROPY = 1;
+                to<void>(Key, Sampler, D3DSAMP_MAXANISOTROPY, Sampler[D3DSAMP_MAXANISOTROPY]);
+            }
+        }
+        break;
+    case D3DSAMP_MIPFILTER:
+        if (key.ANISOTROPY == 0)
+            key.MIPFILTER = Value > D3DTEXF_POINT;
+        break;
+    case D3DSAMP_MAXANISOTROPY:
+        if (key.ANISOTROPY == 1)
+        {
+            if (Value >= 16)        key.MAXANISOTROPY = 3;
+            else if (Value >= 8)    key.MAXANISOTROPY = 2;
+            else if (Value >= 4)    key.MAXANISOTROPY = 1;
+            else                    key.MAXANISOTROPY = 0;
+        }
+        break;
+    }
+}
+//------------------------------------------------------------------------------
+template<> inline
+D3D11_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
+{
+    SamplerKey key = *(SamplerKey*)&Key;
+    D3D11_SAMPLER_DESC desc =
+    {
+        .Filter = D3D11_FILTER( ((key.MAGFILTER ? D3D11_FILTER_TYPE_LINEAR : D3D11_FILTER_TYPE_POINT) << D3D11_MAG_FILTER_SHIFT)
+                              | ((key.MINFILTER ? D3D11_FILTER_TYPE_LINEAR : D3D11_FILTER_TYPE_POINT) << D3D11_MIN_FILTER_SHIFT)
+                              | ((key.MIPFILTER ? D3D11_FILTER_TYPE_LINEAR : D3D11_FILTER_TYPE_POINT) << D3D11_MIP_FILTER_SHIFT) ),
+        .AddressU = key.ADDRESSU ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP,
+        .AddressV = key.ADDRESSV ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP,
+        .AddressW = key.ADDRESSW ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP,
+        .ComparisonFunc = D3D11_COMPARISON_NEVER,
+        .MinLOD = 0.0f,
+        .MaxLOD = D3D11_FLOAT32_MAX,
+    };
+    if (key.ANISOTROPY == 1)
+    {
+        desc.Filter = D3D11_FILTER( (D3D11_FILTER_TYPE_LINEAR << D3D11_MAG_FILTER_SHIFT)
+                                  | (D3D11_FILTER_TYPE_LINEAR << D3D11_MIN_FILTER_SHIFT)
+                                  | (D3D11_FILTER_TYPE_LINEAR << D3D11_MIP_FILTER_SHIFT)
+                                  | (D3D11_ANISOTROPIC_FILTERING_BIT) );
+        switch (key.MAXANISOTROPY)
+        {
+        case 3: desc.MaxAnisotropy = 2;     break;
+        case 2: desc.MaxAnisotropy = 4;     break;
+        case 1: desc.MaxAnisotropy = 8;     break;
+        case 0: desc.MaxAnisotropy = 16;    break;
+        }
+    }
+    return desc;
 }
 //------------------------------------------------------------------------------
