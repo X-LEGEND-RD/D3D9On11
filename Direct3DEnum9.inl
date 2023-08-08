@@ -395,7 +395,7 @@ D3D11_DEPTH_STENCIL_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
     {
         desc.DepthEnable = TRUE;
     }
-    if ((key.STENCILFUNC + D3DCMP_NEVER) != D3DCMP_ALWAYS)
+    if ((key.STENCILFUNC + D3DCMP_NEVER) != D3DCMP_ALWAYS || key.STENCILPASS != 0)
     {
         desc.StencilEnable = TRUE;
     }
