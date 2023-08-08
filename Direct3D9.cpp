@@ -205,7 +205,8 @@ HRESULT Direct3D9::GetDeviceCaps(UINT Adapter, D3DDEVTYPE DeviceType, D3DCAPS9* 
     pCaps->Caps;
     pCaps->Caps2 |= D3DCAPS2_FULLSCREENGAMMA;
     pCaps->Caps2 |= D3DCAPS2_DYNAMICTEXTURES;
-    pCaps->Caps3;
+    pCaps->Caps3 |= D3DCAPS3_COPY_TO_VIDMEM;
+    pCaps->Caps3 |= D3DCAPS3_COPY_TO_SYSTEMMEM;
     pCaps->PresentationIntervals |= D3DPRESENT_INTERVAL_ONE;
     pCaps->PresentationIntervals |= D3DPRESENT_INTERVAL_IMMEDIATE;
 
@@ -213,7 +214,11 @@ HRESULT Direct3D9::GetDeviceCaps(UINT Adapter, D3DDEVTYPE DeviceType, D3DCAPS9* 
     pCaps->CursorCaps;
 
     /* 3D Device Caps */
-    pCaps->DevCaps |= D3DDEVCAPS2_VERTEXELEMENTSCANSHARESTREAMOFFSET;
+    pCaps->DevCaps |= D3DDEVCAPS_TEXTURESYSTEMMEMORY;
+    pCaps->DevCaps |= D3DDEVCAPS_TEXTUREVIDEOMEMORY;
+    pCaps->DevCaps |= D3DDEVCAPS_HWTRANSFORMANDLIGHT;
+    pCaps->DevCaps |= D3DDEVCAPS_HWRASTERIZATION;
+    pCaps->DevCaps |= D3DDEVCAPS_PUREDEVICE;
 
     pCaps->PrimitiveMiscCaps |= D3DPMISCCAPS_MASKZ;
     pCaps->PrimitiveMiscCaps |= D3DPMISCCAPS_CULLNONE;
@@ -364,6 +369,8 @@ HRESULT Direct3D9::GetDeviceCaps(UINT Adapter, D3DDEVTYPE DeviceType, D3DCAPS9* 
     pCaps->PixelShader1xMaxValue;
 
     // Here are the DX9 specific ones
+    pCaps->DevCaps2 |= D3DDEVCAPS2_STREAMOFFSET;
+    pCaps->DevCaps2 |= D3DDEVCAPS2_CAN_STRETCHRECT_FROM_TEXTURES;
     pCaps->DevCaps2 |= D3DDEVCAPS2_VERTEXELEMENTSCANSHARESTREAMOFFSET;
 
     pCaps->MaxNpatchTessellationLevel;
