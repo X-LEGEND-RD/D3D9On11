@@ -522,7 +522,7 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
 }
 //------------------------------------------------------------------------------
 extern "C" __declspec(dllexport)
-HRESULT D3DXGetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
+HRESULT D3D9On11GetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
 {
     if (!pFunction)
         return D3DERR_INVALIDCALL;

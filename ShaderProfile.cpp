@@ -9,7 +9,7 @@
 
 //------------------------------------------------------------------------------
 extern "C" __declspec(dllexport)
-const char* D3DXGetVertexShaderProfile(LPDIRECT3DDEVICE9 pDevice)
+const char* D3D9On11GetVertexShaderProfile(LPDIRECT3DDEVICE9 pDevice)
 {
     if (!pDevice)
         return "";
@@ -43,7 +43,7 @@ const char* D3DXGetVertexShaderProfile(LPDIRECT3DDEVICE9 pDevice)
 }
 //------------------------------------------------------------------------------
 extern "C" __declspec(dllexport)
-const char* D3DXGetPixelShaderProfile(LPDIRECT3DDEVICE9 pDevice)
+const char* D3D9On11GetPixelShaderProfile(LPDIRECT3DDEVICE9 pDevice)
 {
     if (!pDevice)
         return "";
