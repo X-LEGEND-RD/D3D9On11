@@ -407,7 +407,7 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     }
 
 #if defined(_DEBUG)
-    static ID3D11ShaderResourceView* const view[16];
+    static ID3D11ShaderResourceView* const view[16] = {};
     d3d11DeviceContext->PSSetShaderResources(0, 16, view);
 #endif
     d3d11DeviceContext->OMSetRenderTargets(1, &destinationSurface->d3d11RenderTargetView.ref(), nullptr);
@@ -472,7 +472,7 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     if (renderTarget)
     {
 #if defined(_DEBUG)
-        static ID3D11ShaderResourceView* const view[16];
+        static ID3D11ShaderResourceView* const view[16] = {};
         d3d11DeviceContext->PSSetShaderResources(0, 16, view);
         textureDirty = TRUE;
 #endif
@@ -494,6 +494,12 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
         viewport.MinDepth = 0.0f;
         viewport.MaxDepth = 1.0f;
         d3d11DeviceContext->RSSetViewports(1, &viewport);
+
+        scissorRect.left = 0;
+        scissorRect.top = 0;
+        scissorRect.right = renderTarget->d3d11TextureDesc.Width;
+        scissorRect.bottom = renderTarget->d3d11TextureDesc.Height;
+        d3d11DeviceContext->RSSetScissorRects(1, &scissorRect);
     }
 
     return D3D_OK;
@@ -549,24 +555,6 @@ HRESULT Direct3DDevice9::BeginScene()
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::EndScene()
 {
-    if (d3d11VertexConstant)
-    {
-        d3d11VertexConstant = nullptr;
-        d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
-    }
-    if (d3d11PixelConstant)
-    {
-        d3d11PixelConstant = nullptr;
-        d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
-    }
-    d3d11VertexConstantCurrent = nullptr;
-    d3d11PixelConstantCurrent = nullptr;
-    d3d11VertexConstantOffset = 0;
-    d3d11PixelConstantOffset = 0;
-    d3d11VertexConstantWrite = 0;
-    d3d11PixelConstantWrite = 0;
-    frame++;
-    constantIndex = frame & 0x3;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1522,6 +1510,29 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->RSSetState(d3d11RasterizerStatePool[key]);
     }
 
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DDevice9::FlushShaderConstant()
+{
+    if (d3d11VertexConstant)
+    {
+        d3d11VertexConstant = nullptr;
+        d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
+    }
+    if (d3d11PixelConstant)
+    {
+        d3d11PixelConstant = nullptr;
+        d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
+    }
+    d3d11VertexConstantCurrent = nullptr;
+    d3d11PixelConstantCurrent = nullptr;
+    d3d11VertexConstantOffset = 0;
+    d3d11PixelConstantOffset = 0;
+    d3d11VertexConstantWrite = 0;
+    d3d11PixelConstantWrite = 0;
+    frame++;
+    constantIndex = frame & 0x3;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

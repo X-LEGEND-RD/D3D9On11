@@ -228,4 +228,5 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     /*** Utility ***/
     HRESULT SetupRenderState();
+    HRESULT FlushShaderConstant();
 };
