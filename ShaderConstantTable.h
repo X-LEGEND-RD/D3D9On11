@@ -240,5 +240,6 @@ public:
 
     // ID3DXConstantTable Initialize
     HRESULT Initialize(const DWORD* pFunction);
-    HRESULT AutoAllocation(DWORD* pFunction);
+    HRESULT ConstantAutoAllocation(DWORD* pFunction);
+    HRESULT TextureReorderFromSampler(DWORD* pFunction);
 };

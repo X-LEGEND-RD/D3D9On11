@@ -365,7 +365,7 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
     return S_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
+HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
 {
     if (!pFunction)
         return D3DERR_INVALIDCALL;
@@ -388,31 +388,34 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
     {
         if (pFunction[i] != MAKEFOURCC('R','D','E','F'))
             continue;
-        DWORD dwConstantBuffer = i + 2 + pFunction[i + 3] / sizeof(DWORD);
-        if (dwConstantBuffer >= dwLength)
+        DWORD dwConstantBuffers = pFunction[i + 2];
+        DWORD dwConstBufferOffset = pFunction[i + 3];
+        DWORD dwBinaryConstBufferOffset = i + 2 + dwConstBufferOffset / sizeof(DWORD);
+        if (dwBinaryConstBufferOffset >= dwLength)
             break;
-        DWORD dwVariableCount = pFunction[dwConstantBuffer + 1];
-        DWORD dwVariable = i + 2 + pFunction[dwConstantBuffer + 2] / sizeof(DWORD);
-        DWORD dwOffset = 0;
-        for (DWORD i = 0; i < dwVariableCount; ++i)
+        DWORD dwVariables = pFunction[dwBinaryConstBufferOffset + 1];
+        DWORD dwOffset = pFunction[dwBinaryConstBufferOffset + 2];
+        DWORD dwBinaryOffset = i + 2 + dwOffset / sizeof(DWORD);
+        DWORD dwRegisterOffset = 0;
+        for (DWORD i = 0; i < dwVariables; ++i)
         {
-            DWORD dwName = pFunction[dwVariable++];
-            DWORD& dwStartOffset = pFunction[dwVariable++];
-            DWORD dwSize = pFunction[dwVariable++];
-            DWORD dwFlags = pFunction[dwVariable++];
-            DWORD dwDefaultValue = pFunction[dwVariable++];
-            DWORD dwUnknown = pFunction[dwVariable++];
+            DWORD dwName = pFunction[dwBinaryOffset++];
+            DWORD& dwStartOffset = pFunction[dwBinaryOffset++];
+            DWORD dwSize = pFunction[dwBinaryOffset++];
+            DWORD dwFlags = pFunction[dwBinaryOffset++];
+            DWORD dwDefaultValue = pFunction[dwBinaryOffset++];
+            DWORD dwUnknown = pFunction[dwBinaryOffset++];
 
-            if (dwStartOffset != dwOffset)
+            if (dwStartOffset != dwRegisterOffset)
             {
                 kMoveRegisters[dwMoveRegisterCount].dwBeforeOffset = dwStartOffset % 16;
                 kMoveRegisters[dwMoveRegisterCount].dwBefore = dwStartOffset / 16;
-                kMoveRegisters[dwMoveRegisterCount].dwAfter = dwOffset / 16;
+                kMoveRegisters[dwMoveRegisterCount].dwAfter = dwRegisterOffset / 16;
                 kMoveRegisters[dwMoveRegisterCount].dwSize = dwSize;
                 dwMoveRegisterCount++;
-                dwStartOffset = dwOffset;
+                dwStartOffset = dwRegisterOffset;
             }
-            dwOffset += (dwSize + 15) & ~15;
+            dwRegisterOffset += (dwSize + 15) & ~15;
         }
         break;
     }
@@ -522,6 +525,122 @@ HRESULT CConstantTable::AutoAllocation(DWORD* pFunction)
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
+HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
+{
+    if (!pFunction)
+        return D3DERR_INVALIDCALL;
+
+    if (pFunction[0] != MAKEFOURCC('D', 'X', 'B', 'C'))
+        return D3DERR_INVALIDCALL;
+
+    const char* apcSamplers[16] = {};
+    DWORD adwReorder[16] = {};
+    bool bReorder = false;
+
+    DWORD dwLength = pFunction[6] / sizeof(DWORD);
+    for (DWORD i = 0; i < dwLength; ++i)
+    {
+        if (pFunction[i] != MAKEFOURCC('R', 'D', 'E', 'F'))
+            continue;
+        DWORD dwBoundResources = pFunction[i + 4];
+        DWORD dwBoundResourceOffset = pFunction[i + 5];
+        DWORD dwBinaryBoundResourceOffset = i + 2 + dwBoundResourceOffset / sizeof(DWORD);
+        if (dwBinaryBoundResourceOffset >= dwLength)
+            break;
+
+        // Sampler
+        dwBinaryBoundResourceOffset = i + 2 + dwBoundResourceOffset / sizeof(DWORD);
+        for (DWORD j = 0; j < dwBoundResources; ++j)
+        {
+            DWORD dwNameOffset = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwType = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwReturnType = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwDimension = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwNumSamples = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwBindPoint = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwBindCount = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwFlags = pFunction[dwBinaryBoundResourceOffset++];
+
+            if (dwType != D3D10_SIT_SAMPLER)
+                continue;
+            if (dwBindPoint >= 16)
+                continue;
+            const char* pcName = (char*)&pFunction[i + 2] + dwNameOffset;
+            apcSamplers[dwBindPoint] = pcName;
+        }
+
+        // Texture
+        dwBinaryBoundResourceOffset = i + 2 + dwBoundResourceOffset / sizeof(DWORD);
+        for (DWORD j = 0; j < dwBoundResources; ++j)
+        {
+            DWORD dwNameOffset = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwType = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwReturnType = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwDimension = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwNumSamples = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwBindPoint = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwBindCount = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD dwFlags = pFunction[dwBinaryBoundResourceOffset++];
+
+            if (dwType != D3D10_SIT_TEXTURE)
+                continue;
+            if (dwBindPoint >= 16)
+                continue;
+            const char* pcName = (char*)&pFunction[i + 2] + dwNameOffset;
+            for (DWORD i = 0; i < 16; ++i)
+            {
+                if (apcSamplers[i] == nullptr)
+                    continue;
+                if (strcmp(apcSamplers[i], pcName) != 0)
+                    continue;
+                if (dwBindPoint != i)
+                    bReorder = true;
+                adwReorder[dwBindPoint] = i;
+                break;
+            }
+        }
+    }
+
+    if (bReorder == false)
+        return D3D_OK;
+
+    for (DWORD i = 0; i < dwLength; ++i)
+    {
+        if (pFunction[i] != MAKEFOURCC('S', 'H', 'D', 'R'))
+            continue;
+        DWORD dwShaderCount = pFunction[i + 3];
+        DWORD dwShader = i + 2;
+        for (DWORD i = 0; i < dwShaderCount; ++i)
+        {
+            DWORD dwOpcode = pFunction[dwShader++];
+            if (dwOpcode == 0x00107000)
+            {
+                DWORD& dwBindPount = pFunction[dwShader++];
+                if (dwBindPount < 16)
+                {
+                    dwBindPount = adwReorder[dwBindPount];
+                }
+                ++i;
+                continue;
+            }
+            if (dwOpcode == 0x00107E46)
+            {
+                DWORD& dwBindPount = pFunction[dwShader++];
+                if (dwBindPount < 16)
+                {
+                    dwBindPount = adwReorder[dwBindPount];
+                }
+                ++i;
+                continue;
+            }
+        }
+        break;
+    }
+    CalculateDXBCChecksum(pFunction, pFunction[6], &pFunction[1]);
+
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
 extern "C" __declspec(dllexport)
 HRESULT D3D9On11GetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
 {
@@ -535,7 +654,10 @@ HRESULT D3D9On11GetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* pp
     if (!pTable)
         return E_OUTOFMEMORY;
 
-    if (FAILED(pTable->AutoAllocation(pFunction)))
+    if (FAILED(pTable->ConstantAutoAllocation(pFunction)))
+        return D3DERR_INVALIDCALL;
+
+    if (FAILED(pTable->TextureReorderFromSampler(pFunction)))
         return D3DERR_INVALIDCALL;
 
     if (FAILED(pTable->Initialize(pFunction)))
