@@ -82,6 +82,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
 {
+    delete[] vertexDeclarationPool;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::QueryInterface(REFIID riid, void** ppvObj)
