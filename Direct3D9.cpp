@@ -46,7 +46,19 @@ Direct3D9::~Direct3D9()
     dxgiDevice = nullptr;
     dxgiAdapter = nullptr;
 
-    d3d11Device = nullptr;
+    if (d3d11Device)
+    {
+#if defined(_DEBUG)
+        ComPtr<ID3D11Debug> debug;
+        d3d11Device->QueryInterface(IID_PPV_ARGS(&debug.ref()));
+        if (debug)
+        {
+            debug->ReportLiveDeviceObjects(D3D11_RLDO_DETAIL);
+            debug = nullptr;
+        }
+#endif
+        d3d11Device = nullptr;
+    }
 
     if (d3d11)
     {
