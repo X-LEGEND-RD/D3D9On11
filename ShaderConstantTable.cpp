@@ -578,7 +578,7 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
             DWORD dwReturnType = pFunction[dwBinaryBoundResourceOffset++];
             DWORD dwDimension = pFunction[dwBinaryBoundResourceOffset++];
             DWORD dwNumSamples = pFunction[dwBinaryBoundResourceOffset++];
-            DWORD dwBindPoint = pFunction[dwBinaryBoundResourceOffset++];
+            DWORD& dwBindPoint = pFunction[dwBinaryBoundResourceOffset++];
             DWORD dwBindCount = pFunction[dwBinaryBoundResourceOffset++];
             DWORD dwFlags = pFunction[dwBinaryBoundResourceOffset++];
 
