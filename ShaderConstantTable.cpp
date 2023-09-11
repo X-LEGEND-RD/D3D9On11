@@ -530,7 +530,7 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
     if (!pFunction)
         return D3DERR_INVALIDCALL;
 
-    if (pFunction[0] != MAKEFOURCC('D', 'X', 'B', 'C'))
+    if (pFunction[0] != MAKEFOURCC('D','X','B','C'))
         return D3DERR_INVALIDCALL;
 
     const char* apcSamplers[16] = {};
@@ -540,7 +540,7 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
     DWORD dwLength = pFunction[6] / sizeof(DWORD);
     for (DWORD i = 0; i < dwLength; ++i)
     {
-        if (pFunction[i] != MAKEFOURCC('R', 'D', 'E', 'F'))
+        if (pFunction[i] != MAKEFOURCC('R','D','E','F'))
             continue;
         DWORD dwBoundResources = pFunction[i + 4];
         DWORD dwBoundResourceOffset = pFunction[i + 5];
@@ -596,6 +596,7 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
                 if (dwBindPoint != i)
                     bReorder = true;
                 adwReorder[dwBindPoint] = i;
+                dwBindPoint = i;
                 break;
             }
         }
@@ -606,7 +607,7 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
 
     for (DWORD i = 0; i < dwLength; ++i)
     {
-        if (pFunction[i] != MAKEFOURCC('S', 'H', 'D', 'R'))
+        if (pFunction[i] != MAKEFOURCC('S','H','D','R'))
             continue;
         DWORD dwShaderCount = pFunction[i + 3];
         DWORD dwShader = i + 2;

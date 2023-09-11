@@ -60,6 +60,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
     SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
     SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
+    SetRenderState(D3DRS_SLOPESCALEDEPTHBIAS, 0);
     SetRenderState(D3DRS_COLORWRITEENABLE1, 0xF);
     SetRenderState(D3DRS_COLORWRITEENABLE2, 0xF);
     SetRenderState(D3DRS_COLORWRITEENABLE3, 0xF);
@@ -78,11 +79,20 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         samplers[i][D3DSAMP_MINFILTER] = D3DTEXF_POINT;
         samplers[i][D3DSAMP_MIPFILTER] = D3DTEXF_NONE;
     }
+
+    d3d11BlendStatePool = new ComPtr<ID3D11BlendState>[32768];
+    d3d11DepthStencilPool = new ComPtr<ID3D11DepthStencilState>[256];
+    d3d11RasterizerStatePool = new ComPtr<ID3D11RasterizerState>[32];
+    d3d11SamplerPool = new ComPtr<ID3D11SamplerState>[128];
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
 {
     delete[] vertexDeclarationPool;
+    delete[] d3d11BlendStatePool;
+    delete[] d3d11DepthStencilPool;
+    delete[] d3d11RasterizerStatePool;
+    delete[] d3d11SamplerPool;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::QueryInterface(REFIID riid, void** ppvObj)
@@ -684,6 +694,8 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     case D3DRS_SRCBLEND:
     case D3DRS_DESTBLEND:
     case D3DRS_ALPHABLENDENABLE:
+    case D3DRS_COLORWRITEENABLE:
+    case D3DRS_BLENDOP:
     case D3DRS_SEPARATEALPHABLENDENABLE:
     case D3DRS_SRCBLENDALPHA:
     case D3DRS_DESTBLENDALPHA:
@@ -705,6 +717,10 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     case D3DRS_SCISSORTESTENABLE:
         to<void>(&rasterizerStateKey, renderStates, State, Value);
         rasterizerStateDirty = TRUE;
+        break;
+    case D3DRS_SLOPESCALEDEPTHBIAS:
+        to<void>(&rasterizerStateKey, renderStates, State, Value);
+        slopeScaledDepthBiasDirty = TRUE;
         break;
     default:
         break;
@@ -1519,9 +1535,23 @@ HRESULT Direct3DDevice9::SetupRenderState()
         rasterizerStateDirty = FALSE;
 
         char key = rasterizerStateKey;
+        if (slopeScaledDepthBiasDirty)
+        {
+            slopeScaledDepthBiasDirty = FALSE;
+            if (d3d11RasterizerStatePool[key])
+            {
+                D3D11_RASTERIZER_DESC desc;
+                d3d11RasterizerStatePool[key]->GetDesc(&desc);
+                if (desc.SlopeScaledDepthBias != *(FLOAT*)&renderStates[D3DRS_SLOPESCALEDEPTHBIAS])
+                {
+                    d3d11RasterizerStatePool[key] = nullptr;
+                }
+            }
+        }
         if (d3d11RasterizerStatePool[key] == nullptr)
         {
             D3D11_RASTERIZER_DESC desc = to<D3D11_RASTERIZER_DESC>(key);
+            desc.SlopeScaledDepthBias = *(FLOAT*)&renderStates[D3DRS_SLOPESCALEDEPTHBIAS];
             d3d11Device->CreateRasterizerState(&desc, &d3d11RasterizerStatePool[key].ref());
         }
 
