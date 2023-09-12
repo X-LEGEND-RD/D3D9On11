@@ -614,25 +614,17 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
         for (DWORD i = 0; i < dwShaderCount; ++i)
         {
             DWORD dwOpcode = pFunction[dwShader++];
-            if (dwOpcode == 0x00107000)
+            switch (dwOpcode)
             {
+            case 0x00107000:
+            case 0x00107E46:
                 DWORD& dwBindPount = pFunction[dwShader++];
                 if (dwBindPount < 16)
                 {
                     dwBindPount = adwReorder[dwBindPount];
                 }
                 ++i;
-                continue;
-            }
-            if (dwOpcode == 0x00107E46)
-            {
-                DWORD& dwBindPount = pFunction[dwShader++];
-                if (dwBindPount < 16)
-                {
-                    dwBindPount = adwReorder[dwBindPount];
-                }
-                ++i;
-                continue;
+                break;
             }
         }
         break;
