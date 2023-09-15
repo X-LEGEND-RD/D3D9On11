@@ -435,10 +435,11 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     }
 
 #if defined(_DEBUG)
-    static ID3D11ShaderResourceView* const view[16] = {};
-    d3d11DeviceContext->PSSetShaderResources(0, 16, view);
+    static ID3D11ShaderResourceView* const dummy[16] = {};
+    d3d11DeviceContext->PSSetShaderResources(0, 16, dummy);
 #endif
-    d3d11DeviceContext->OMSetRenderTargets(1, &destinationSurface->d3d11RenderTargetView.ref(), nullptr);
+    ID3D11RenderTargetView* views[8] = { destinationSurface->d3d11RenderTargetView.ref() };
+    d3d11DeviceContext->OMSetRenderTargets(8, views, nullptr);
 
     D3D11_VIEWPORT viewport =
     {
@@ -469,11 +470,10 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     d3d11DeviceContext->PSSetShaderResources(0, 1, &sourceSurface->d3d11ShaderResourceView.ref());
     d3d11DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
     d3d11DeviceContext->Draw(4, 0);
-
-    SetRenderTarget(0, renderTarget);
     d3d11DeviceContext->VSSetShader(d3d11VertexShader, nullptr, 0);
     d3d11DeviceContext->PSSetShader(d3d11PixelShader, nullptr, 0);
 
+    renderTargetDirty = TRUE;
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
@@ -495,67 +495,25 @@ HRESULT Direct3DDevice9::CreateOffscreenPlainSurface(UINT Width, UINT Height, D3
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurface9* pRenderTarget)
 {
-    renderTarget = (Direct3DSurface9*)pRenderTarget;
-
-    if (renderTarget)
-    {
-#if defined(_DEBUG)
-        static ID3D11ShaderResourceView* const view[16] = {};
-        d3d11DeviceContext->PSSetShaderResources(0, 16, view);
-        textureDirty = TRUE;
-#endif
-        if (depthStencil &&
-            depthStencil->d3d11TextureDesc.Width == renderTarget->d3d11TextureDesc.Width &&
-            depthStencil->d3d11TextureDesc.Height == renderTarget->d3d11TextureDesc.Height)
-        {
-            d3d11DeviceContext->OMSetRenderTargets(1, &renderTarget->d3d11RenderTargetView.ref(), depthStencil->d3d11DepthStencilView.ref());
-        }
-        else
-        {
-            d3d11DeviceContext->OMSetRenderTargets(1, &renderTarget->d3d11RenderTargetView.ref(), nullptr);
-        }
-
-        viewport.TopLeftX = 0.5f;
-        viewport.TopLeftY = 0.5f;
-        viewport.Width = FLOAT(renderTarget->d3d11TextureDesc.Width);
-        viewport.Height = FLOAT(renderTarget->d3d11TextureDesc.Height);
-        viewport.MinDepth = 0.0f;
-        viewport.MaxDepth = 1.0f;
-        d3d11DeviceContext->RSSetViewports(1, &viewport);
-
-        scissorRect.left = 0;
-        scissorRect.top = 0;
-        scissorRect.right = renderTarget->d3d11TextureDesc.Width;
-        scissorRect.bottom = renderTarget->d3d11TextureDesc.Height;
-        d3d11DeviceContext->RSSetScissorRects(1, &scissorRect);
-    }
-
+    renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
+    renderTargetDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::GetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurface9** ppRenderTarget)
 {
-    if (renderTarget == nullptr)
+    if (renderTargets[RenderTargetIndex] == nullptr)
         return D3DERR_NOTAVAILABLE;
 
-    renderTarget->AddRef();
-    (*ppRenderTarget) = renderTarget;
+    renderTargets[RenderTargetIndex]->AddRef();
+    (*ppRenderTarget) = renderTargets[RenderTargetIndex];
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
-
-    ID3D11RenderTargetView* d3d11RenderTargetView = nullptr;
-    ID3D11DepthStencilView* d3d11DepthStencilView = nullptr;
-    if (renderTarget)
-        d3d11RenderTargetView = renderTarget->d3d11RenderTargetView;
-    if (depthStencil)
-        d3d11DepthStencilView = depthStencil->d3d11DepthStencilView;
-    if (d3d11RenderTargetView || d3d11DepthStencilView)
-        d3d11DeviceContext->OMSetRenderTargets(1, &d3d11RenderTargetView, d3d11DepthStencilView);
-
+    renderTargetDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -572,6 +530,7 @@ HRESULT Direct3DDevice9::GetDepthStencilSurface(IDirect3DSurface9** ppZStencilSu
 HRESULT Direct3DDevice9::BeginScene()
 {
 #if defined(_DEBUG)
+    renderTargetDirty = TRUE;
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
@@ -588,14 +547,21 @@ HRESULT Direct3DDevice9::EndScene()
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil)
 {
-    if (renderTarget && (Flags & D3DCLEAR_TARGET))
+    if (Flags & D3DCLEAR_TARGET)
     {
         FLOAT colorRGBA[4];
         colorRGBA[0] = ((Color >> 16) & 255) / 255.0f;
-        colorRGBA[1] = ((Color >>  8) & 255) / 255.0f;
-        colorRGBA[2] = ((Color >>  0) & 255) / 255.0f;
+        colorRGBA[1] = ((Color >> 8) & 255) / 255.0f;
+        colorRGBA[2] = ((Color >> 0) & 255) / 255.0f;
         colorRGBA[3] = ((Color >> 24) & 255) / 255.0f;
-        d3d11DeviceContext->ClearRenderTargetView(renderTarget->d3d11RenderTargetView, colorRGBA);
+
+        for (DWORD i = 0; i < Count; ++i)
+        {
+            if (renderTargets[i])
+            {
+                d3d11DeviceContext->ClearRenderTargetView(renderTargets[i]->d3d11RenderTargetView, colorRGBA);
+            }
+        }
     }
     if (depthStencil && (Flags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)))
     {
@@ -630,7 +596,7 @@ HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
     viewport.Height = FLOAT(pViewport->Height);
     viewport.MinDepth = pViewport->MinZ;
     viewport.MaxDepth = pViewport->MaxZ;
-    d3d11DeviceContext->RSSetViewports(1, &viewport);
+    viewportDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -839,7 +805,7 @@ HRESULT Direct3DDevice9::GetCurrentTexturePalette(UINT* PaletteNumber)
 HRESULT Direct3DDevice9::SetScissorRect(CONST RECT* pRect)
 {
     scissorRect = (*pRect);
-    d3d11DeviceContext->RSSetScissorRects(1, &scissorRect);
+    scissorDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1431,6 +1397,74 @@ HRESULT Direct3DDevice9::GetDisplayModeEx(UINT iSwapChain, D3DDISPLAYMODEEX* pMo
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetupRenderState()
 {
+    if (renderTargetDirty)
+    {
+        renderTargetDirty = FALSE;
+
+#if defined(_DEBUG)
+        static ID3D11ShaderResourceView* const dummy[16] = {};
+        d3d11DeviceContext->PSSetShaderResources(0, 16, dummy);
+        textureDirty = TRUE;
+#endif
+        ID3D11RenderTargetView* views[8] = {};
+        for (DWORD i = 0; i < 8; ++i)
+        {
+            if (renderTargets[i] == nullptr)
+                break;
+            views[i] = renderTargets[i]->d3d11RenderTargetView.ref();
+        }
+
+        if (views[0] == nullptr)
+        {
+            d3d11DeviceContext->OMSetRenderTargets(8, views, nullptr);
+            return D3D_OK;
+        }
+        else if (depthStencil &&
+            depthStencil->d3d11TextureDesc.Width == renderTargets[0]->d3d11TextureDesc.Width &&
+            depthStencil->d3d11TextureDesc.Height == renderTargets[0]->d3d11TextureDesc.Height)
+        {
+            d3d11DeviceContext->OMSetRenderTargets(8, views, depthStencil->d3d11DepthStencilView.ref());
+        }
+        else
+        {
+            d3d11DeviceContext->OMSetRenderTargets(8, views, nullptr);
+        }
+
+        if (viewportDirty == FALSE)
+        {
+            viewport.TopLeftX = 0.5f;
+            viewport.TopLeftY = 0.5f;
+            viewport.Width = FLOAT(renderTargets[0]->d3d11TextureDesc.Width);
+            viewport.Height = FLOAT(renderTargets[0]->d3d11TextureDesc.Height);
+            viewport.MinDepth = 0.0f;
+            viewport.MaxDepth = 1.0f;
+            viewportDirty = TRUE;
+        }
+
+        if (scissorDirty == FALSE)
+        {
+            scissorRect.left = 0;
+            scissorRect.top = 0;
+            scissorRect.right = renderTargets[0]->d3d11TextureDesc.Width;
+            scissorRect.bottom = renderTargets[0]->d3d11TextureDesc.Height;
+            scissorDirty = TRUE;
+        }
+    }
+
+    if (viewportDirty)
+    {
+        viewportDirty = FALSE;
+
+        d3d11DeviceContext->RSSetViewports(1, &viewport);
+    }
+
+    if (scissorDirty)
+    {
+        scissorDirty = FALSE;
+
+        d3d11DeviceContext->RSSetScissorRects(1, &scissorRect);
+    }
+
     UINT block = 4096;
 
     if (d3d11VertexConstantCurrent)
