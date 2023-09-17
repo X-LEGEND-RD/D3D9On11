@@ -40,44 +40,58 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 
     Reset(&presentationParameters);
 
-    SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
-    SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
-    SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-    SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-    SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
-    SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
-    SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-    SetRenderState(D3DRS_STENCILENABLE, FALSE);
-    SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
-    SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
-    SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
-    SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
-    SetRenderState(D3DRS_STENCILREF, 0);
-    SetRenderState(D3DRS_STENCILMASK, 0xFFFFFFFF);
-    SetRenderState(D3DRS_STENCILWRITEMASK, 0xFFFFFFFF);
-    SetRenderState(D3DRS_CLIPPING, TRUE);
-    SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
-    SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-    SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
-    SetRenderState(D3DRS_SLOPESCALEDEPTHBIAS, 0);
-    SetRenderState(D3DRS_COLORWRITEENABLE1, 0xF);
-    SetRenderState(D3DRS_COLORWRITEENABLE2, 0xF);
-    SetRenderState(D3DRS_COLORWRITEENABLE3, 0xF);
-    SetRenderState(D3DRS_BLENDFACTOR, 0xFFFFFFFF);
-    SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
-    SetRenderState(D3DRS_SRCBLENDALPHA, D3DBLEND_ONE);
-    SetRenderState(D3DRS_DESTBLENDALPHA, D3DBLEND_ZERO);
-    SetRenderState(D3DRS_BLENDOPALPHA, D3DBLENDOP_ADD);
+    static const struct { D3DRENDERSTATETYPE type; DWORD value; } defaultRenderStates[] =
+    {
+        { D3DRS_ZENABLE,                    D3DZB_TRUE },
+        { D3DRS_FILLMODE,                   D3DFILL_SOLID },
+        { D3DRS_ZWRITEENABLE,               TRUE },
+        { D3DRS_SRCBLEND,                   D3DBLEND_ONE },
+        { D3DRS_DESTBLEND,                  D3DBLEND_ZERO },
+        { D3DRS_CULLMODE,                   D3DCULL_CCW },
+        { D3DRS_ZFUNC,                      D3DCMP_ALWAYS },
+        { D3DRS_ALPHABLENDENABLE,           FALSE },
+        { D3DRS_STENCILENABLE,              FALSE },
+        { D3DRS_STENCILFAIL,                D3DSTENCILOP_KEEP },
+        { D3DRS_STENCILZFAIL,               D3DSTENCILOP_KEEP },
+        { D3DRS_STENCILPASS,                D3DSTENCILOP_KEEP },
+        { D3DRS_STENCILFUNC,                D3DCMP_ALWAYS },
+        { D3DRS_STENCILREF,                 0 },
+        { D3DRS_STENCILMASK,                0xFFFFFFFF },
+        { D3DRS_STENCILWRITEMASK,           0xFFFFFFFF },
+        { D3DRS_CLIPPING,                   TRUE },
+        { D3DRS_COLORWRITEENABLE,           0xF },
+        { D3DRS_BLENDOP,                    D3DBLENDOP_ADD },
+        { D3DRS_SCISSORTESTENABLE,          FALSE },
+        { D3DRS_SLOPESCALEDEPTHBIAS,        0 },
+        { D3DRS_COLORWRITEENABLE1,          0xF },
+        { D3DRS_COLORWRITEENABLE2,          0xF },
+        { D3DRS_COLORWRITEENABLE3,          0xF },
+        { D3DRS_BLENDFACTOR,                0xFFFFFFFF },
+        { D3DRS_SEPARATEALPHABLENDENABLE,   FALSE },
+        { D3DRS_SRCBLENDALPHA,              D3DBLEND_ONE },
+        { D3DRS_DESTBLENDALPHA,             D3DBLEND_ZERO },
+        { D3DRS_BLENDOPALPHA,               D3DBLENDOP_ADD },
+    };
+    for (auto renderState : defaultRenderStates)
+    {
+        SetRenderState(renderState.type, renderState.value);
+    }
 
+    static const struct { D3DSAMPLERSTATETYPE type; DWORD value; } defaultSamplerStates[] =
+    {
+        { D3DSAMP_ADDRESSU,     D3DTADDRESS_WRAP },
+        { D3DSAMP_ADDRESSV,     D3DTADDRESS_WRAP },
+        { D3DSAMP_ADDRESSW,     D3DTADDRESS_WRAP },
+        { D3DSAMP_MAGFILTER,    D3DTEXF_POINT },
+        { D3DSAMP_MINFILTER,    D3DTEXF_POINT },
+        { D3DSAMP_MIPFILTER,    D3DTEXF_NONE },
+    };
     for (UINT i = 0; i < 16; ++i)
     {
-        samplers[i][D3DSAMP_ADDRESSU] = D3DTADDRESS_WRAP;
-        samplers[i][D3DSAMP_ADDRESSV] = D3DTADDRESS_WRAP;
-        samplers[i][D3DSAMP_ADDRESSW] = D3DTADDRESS_WRAP;
-        samplers[i][D3DSAMP_MAGFILTER] = D3DTEXF_POINT;
-        samplers[i][D3DSAMP_MINFILTER] = D3DTEXF_POINT;
-        samplers[i][D3DSAMP_MIPFILTER] = D3DTEXF_NONE;
+        for (auto samplerState : defaultSamplerStates)
+        {
+            SetSamplerState(i, samplerState.type, samplerState.value);
+        }
     }
 
     d3d11BlendStatePool = new ComPtr<ID3D11BlendState>[32768];
@@ -117,7 +131,9 @@ HRESULT Direct3DDevice9::TestCooperativeLevel()
 //------------------------------------------------------------------------------
 UINT Direct3DDevice9::GetAvailableTextureMem()
 {
-    return 0;
+    DXGI_ADAPTER_DESC desc = {};
+    d3d9->dxgiAdapter->GetDesc(&desc);
+    return UINT(desc.DedicatedVideoMemory);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::EvictManagedResources()
