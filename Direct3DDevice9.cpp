@@ -566,14 +566,29 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
     if (Flags & D3DCLEAR_TARGET)
     {
         FLOAT colorRGBA[4];
-        colorRGBA[0] = ((Color >> 16) & 255) / 255.0f;
-        colorRGBA[1] = ((Color >> 8) & 255) / 255.0f;
-        colorRGBA[2] = ((Color >> 0) & 255) / 255.0f;
-        colorRGBA[3] = ((Color >> 24) & 255) / 255.0f;
-
-        for (DWORD i = 0; i < Count; ++i)
+        bool discard;
+        if (Color == MAKEFOURCC('D','R','O','P'))
         {
-            if (renderTargets[i])
+            discard = true;
+        }
+        else
+        {
+            colorRGBA[0] = ((Color >> 16) & 255) / 255.0f;
+            colorRGBA[1] = ((Color >>  8) & 255) / 255.0f;
+            colorRGBA[2] = ((Color >>  0) & 255) / 255.0f;
+            colorRGBA[3] = ((Color >> 24) & 255) / 255.0f;
+            discard = false;
+        }
+
+        for (DWORD i = 0; i < 8; ++i)
+        {
+            if (renderTargets[i] == nullptr)
+                break;
+            if (discard)
+            {
+                d3d11DeviceContext->DiscardView(renderTargets[i]->d3d11RenderTargetView);
+            }
+            else
             {
                 d3d11DeviceContext->ClearRenderTargetView(renderTargets[i]->d3d11RenderTargetView, colorRGBA);
             }
