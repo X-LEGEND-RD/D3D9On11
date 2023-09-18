@@ -44,10 +44,14 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
         .Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
     };
 
-    if (swapChainDesc.BufferCount == 0)
+    swapChainDesc.BufferCount = 2;
+    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    if (device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref()) != S_OK)
+    {
         swapChainDesc.BufferCount = 1;
-
-    device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref());
+        swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+        device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref());
+    }
     device->d3d9->dxgiFactory->MakeWindowAssociation(presentationParameters.hDeviceWindow, DXGI_MWA_NO_ALT_ENTER);
 
     ComPtr<ID3D11Texture2D> texture;
