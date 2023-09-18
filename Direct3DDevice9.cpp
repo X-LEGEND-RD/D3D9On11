@@ -1437,36 +1437,40 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->PSSetShaderResources(0, 16, dummy);
         textureDirty = TRUE;
 #endif
-        ID3D11RenderTargetView* views[8] = {};
+        UINT width = 0;
+        UINT height = 0;
+        ID3D11RenderTargetView* rtv[8] = {};
+        ID3D11DepthStencilView* dsv = nullptr;
         for (DWORD i = 0; i < 8; ++i)
         {
             if (renderTargets[i] == nullptr)
                 break;
-            views[i] = renderTargets[i]->d3d11RenderTargetView.ref();
+            width = renderTargets[i]->d3d11TextureDesc.Width;
+            height = renderTargets[i]->d3d11TextureDesc.Height;
+            rtv[i] = renderTargets[i]->d3d11RenderTargetView.ref();
+        }
+        switch (NULL) case NULL:
+        {
+            if (depthStencil == nullptr)
+                break;
+            if (width != 0 && depthStencil->d3d11TextureDesc.Width != width)
+                break;
+            if (height != 0 && depthStencil->d3d11TextureDesc.Height != height)
+                break;
+            width = depthStencil->d3d11TextureDesc.Width;
+            height = depthStencil->d3d11TextureDesc.Height;
+            dsv = depthStencil->d3d11DepthStencilView.ref();
+            break;
         }
 
-        if (views[0] == nullptr)
-        {
-            d3d11DeviceContext->OMSetRenderTargets(8, views, nullptr);
-            return D3D_OK;
-        }
-        else if (depthStencil &&
-            depthStencil->d3d11TextureDesc.Width == renderTargets[0]->d3d11TextureDesc.Width &&
-            depthStencil->d3d11TextureDesc.Height == renderTargets[0]->d3d11TextureDesc.Height)
-        {
-            d3d11DeviceContext->OMSetRenderTargets(8, views, depthStencil->d3d11DepthStencilView.ref());
-        }
-        else
-        {
-            d3d11DeviceContext->OMSetRenderTargets(8, views, nullptr);
-        }
+        d3d11DeviceContext->OMSetRenderTargets(8, rtv, dsv);
 
         if (viewportDirty == FALSE)
         {
             viewport.TopLeftX = 0.5f;
             viewport.TopLeftY = 0.5f;
-            viewport.Width = FLOAT(renderTargets[0]->d3d11TextureDesc.Width);
-            viewport.Height = FLOAT(renderTargets[0]->d3d11TextureDesc.Height);
+            viewport.Width = FLOAT(width);
+            viewport.Height = FLOAT(height);
             viewport.MinDepth = 0.0f;
             viewport.MaxDepth = 1.0f;
             viewportDirty = TRUE;
@@ -1476,8 +1480,8 @@ HRESULT Direct3DDevice9::SetupRenderState()
         {
             scissorRect.left = 0;
             scissorRect.top = 0;
-            scissorRect.right = renderTargets[0]->d3d11TextureDesc.Width;
-            scissorRect.bottom = renderTargets[0]->d3d11TextureDesc.Height;
+            scissorRect.right = width;
+            scissorRect.bottom = height;
             scissorDirty = TRUE;
         }
     }

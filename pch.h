@@ -52,6 +52,7 @@ struct Direct3DVolume9;
 struct Direct3DVolumeTexture9;
 
 #define D3DFMT_INTZ D3DFORMAT(MAKEFOURCC('I','N','T','Z'))
+#define D3DFMT_NULL D3DFORMAT(MAKEFOURCC('N','U','L','L'))
 
 extern "C" void CalculateDXBCChecksum(const DWORD* pData, DWORD dwSize, DWORD dwHash[4]);
 extern "C" const DWORD copyVertexShader[];

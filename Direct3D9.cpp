@@ -184,6 +184,7 @@ HRESULT Direct3D9::CheckDeviceFormat(UINT Adapter, D3DDEVTYPE DeviceType, D3DFOR
     case D3DFMT_DXT5:
         return D3D_OK;
     case D3DFMT_INTZ:
+    case D3DFMT_NULL:
         return D3D_OK;
     default:
         return D3DERR_NOTAVAILABLE;

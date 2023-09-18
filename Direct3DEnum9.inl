@@ -26,6 +26,7 @@ DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int, int, int)
     case D3DFMT_DXT3:       return DXGI_FORMAT_BC2_UNORM;
     case D3DFMT_DXT5:       return DXGI_FORMAT_BC3_UNORM;
     case D3DFMT_INTZ:       return DXGI_FORMAT_R24G8_TYPELESS;
+    case D3DFMT_NULL:       return DXGI_FORMAT_R8_TYPELESS;
     default:                return DXGI_FORMAT_UNKNOWN;
     }
 }
@@ -47,6 +48,7 @@ D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int, int, int)
     case DXGI_FORMAT_BC2_UNORM:         return D3DFMT_DXT3;
     case DXGI_FORMAT_BC3_UNORM:         return D3DFMT_DXT5;
     case DXGI_FORMAT_R24G8_TYPELESS:    return D3DFMT_INTZ;
+    case DXGI_FORMAT_R8_TYPELESS:       return D3DFMT_NULL;
     default:                            return D3DFMT_UNKNOWN;
     }
 }
