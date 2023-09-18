@@ -44,9 +44,11 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
         .Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
     };
 
+#if 0
     swapChainDesc.BufferCount = 2;
     swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     if (device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref()) != S_OK)
+#endif
     {
         swapChainDesc.BufferCount = 1;
         swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
