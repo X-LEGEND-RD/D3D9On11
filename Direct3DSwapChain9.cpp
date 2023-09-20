@@ -40,14 +40,9 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
         .BufferCount = presentationParameters.BackBufferCount,
         .OutputWindow = presentationParameters.hDeviceWindow,
         .Windowed = presentationParameters.Windowed,
-        .SwapEffect = DXGI_SWAP_EFFECT_DISCARD,
+        .SwapEffect = to<DXGI_SWAP_EFFECT>(presentationParameters.SwapEffect),
         .Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
     };
-
-    if (presentationParameters.SwapEffect == D3DSWAPEFFECT_FLIPEX)
-    {
-        swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    }
 
     device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref());
     device->d3d9->dxgiFactory->MakeWindowAssociation(presentationParameters.hDeviceWindow, DXGI_MWA_NO_ALT_ENTER);

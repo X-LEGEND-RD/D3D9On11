@@ -10,6 +10,20 @@
 
 //------------------------------------------------------------------------------
 template<> inline
+DXGI_SWAP_EFFECT Direct3DEnum9::to(D3DSWAPEFFECT SwapEffect, int, int, int)
+{
+    switch (SwapEffect)
+    {
+    case D3DSWAPEFFECT_DISCARD: return DXGI_SWAP_EFFECT_DISCARD;
+    case D3DSWAPEFFECT_FLIP:    return DXGI_SWAP_EFFECT_SEQUENTIAL;
+    case D3DSWAPEFFECT_COPY:    return DXGI_SWAP_EFFECT_SEQUENTIAL;
+    case D3DSWAPEFFECT_OVERLAY: return DXGI_SWAP_EFFECT_DISCARD;
+    case D3DSWAPEFFECT_FLIPEX:  return DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+    default:                    return DXGI_SWAP_EFFECT_DISCARD;
+    }
+}
+//------------------------------------------------------------------------------
+template<> inline
 DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int, int, int)
 {
     switch (Format)
