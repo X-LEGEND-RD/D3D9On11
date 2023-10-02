@@ -10,6 +10,7 @@
 #include "Direct3DCubeTexture9.h"
 #include "Direct3DDevice9.h"
 #include "Direct3DIndexBuffer9.h"
+#include "Direct3DQuery9.h"
 #include "Direct3DSurface9.h"
 #include "Direct3DSwapChain9.h"
 #include "Direct3DTexture9.h"
@@ -1271,7 +1272,25 @@ HRESULT Direct3DDevice9::DeletePatch(UINT Handle)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateQuery(D3DQUERYTYPE Type, IDirect3DQuery9** ppQuery)
 {
-    return D3DERR_NOTAVAILABLE;
+    D3D11_QUERY_DESC desc =
+    {
+        .Query = to<D3D11_QUERY>(Type),
+    };
+
+    if (desc.Query == D3D11_QUERY(-1))
+        return D3DERR_NOTAVAILABLE;
+
+    ComPtr<ID3D11Query> d3d11Query;
+    if (d3d11Device->CreateQuery(&desc, &d3d11Query.ref()) != S_OK)
+        return D3DERR_OUTOFVIDEOMEMORY;
+
+    ComPtr<Direct3DQuery9> query = new Direct3DQuery9(this, d3d11Query, Type);
+    if (query == nullptr)
+        return D3DERR_OUTOFVIDEOMEMORY;
+
+    query->AddRef();
+    (*ppQuery) = query;
+    return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetConvolutionMonoKernel(UINT width, UINT height, float* rows, float* columns)

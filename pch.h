@@ -20,6 +20,11 @@
 #undef Direct3DCreate9
 #undef Direct3DCreate9Ex
 
+typedef struct D3D11_TIMESTAMP_DISJOINT {
+    UINT64 Frequency;
+    BOOL Disjoint;
+} D3D11_TIMESTAMP_DISJOINT;
+
 #include <xmmintrin.h>
 #define _mm_loadu_ps(a) _mm_loadu_ps((float*)a)
 #define _mm_storeu_ps(a, b) _mm_storeu_ps((float*)a, b)

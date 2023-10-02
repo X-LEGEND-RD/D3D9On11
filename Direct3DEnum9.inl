@@ -94,6 +94,20 @@ D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
+D3D11_QUERY Direct3DEnum9::to(D3DQUERYTYPE Type, int, int, int)
+{
+    switch (Type)
+    {
+    case D3DQUERYTYPE_EVENT:            return D3D11_QUERY_EVENT;
+    case D3DQUERYTYPE_OCCLUSION:        return D3D11_QUERY_OCCLUSION;
+    case D3DQUERYTYPE_TIMESTAMP:        return D3D11_QUERY_TIMESTAMP;
+    case D3DQUERYTYPE_TIMESTAMPDISJOINT:return D3D11_QUERY_TIMESTAMP_DISJOINT;
+    case D3DQUERYTYPE_TIMESTAMPFREQ:    return D3D11_QUERY_TIMESTAMP_DISJOINT;
+    default:                            return D3D11_QUERY(-1);
+    }
+}
+//------------------------------------------------------------------------------
+template<> inline
 D3D11_USAGE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
     if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_USAGE_DYNAMIC;
