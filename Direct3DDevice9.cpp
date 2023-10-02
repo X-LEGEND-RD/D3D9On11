@@ -707,6 +707,7 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     case D3DRS_STENCILPASS:
     case D3DRS_STENCILFUNC:
     case D3DRS_STENCILREF:
+    case D3DRS_STENCILWRITEMASK:
         to<void>(&depthStencilStateKey, renderStates, State, Value);
         depthStencilStateDirty = TRUE;
         break;

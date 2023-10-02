@@ -201,7 +201,7 @@ void Direct3DEnum9::to(WORD* pKey, DWORD* RenderState, D3DRENDERSTATETYPE State,
         break;
     case D3DRS_DESTBLEND:
         if (RenderState[D3DRS_COLORWRITEENABLE] == 0)
-            key.SRCBLEND = D3DBLEND_ONE - D3DBLEND_ZERO;
+            key.DESTBLEND = D3DBLEND_ONE - D3DBLEND_ZERO;
         else if (RenderState[D3DRS_ALPHABLENDENABLE])
             key.DESTBLEND = Value - D3DBLEND_ZERO;
         else
@@ -372,11 +372,12 @@ void Direct3DEnum9::to(BYTE* pKey, DWORD* RenderState, D3DRENDERSTATETYPE State,
         key.ZWRITEENABLE = Value;
         break;
     case D3DRS_STENCILENABLE:
+    case D3DRS_STENCILWRITEMASK:
         to<void>(pKey, RenderState, D3DRS_STENCILPASS, RenderState[D3DRS_STENCILPASS]);
         to<void>(pKey, RenderState, D3DRS_STENCILFUNC, RenderState[D3DRS_STENCILFUNC]);
         break;
     case D3DRS_STENCILPASS:
-        if (RenderState[D3DRS_STENCILENABLE] == TRUE)
+        if (RenderState[D3DRS_STENCILENABLE] == TRUE && RenderState[D3DRS_STENCILWRITEMASK] != 0)
         {
             if (Value == D3DSTENCILOP_KEEP)         key.STENCILPASS = 0;
             else if (Value == D3DSTENCILOP_REPLACE) key.STENCILPASS = 1;
@@ -387,7 +388,7 @@ void Direct3DEnum9::to(BYTE* pKey, DWORD* RenderState, D3DRENDERSTATETYPE State,
         }
         break;
     case D3DRS_STENCILFUNC:
-        if (RenderState[D3DRS_STENCILENABLE] == TRUE)
+        if (RenderState[D3DRS_STENCILENABLE] == TRUE && RenderState[D3DRS_STENCILWRITEMASK] != 0)
         {
             key.STENCILFUNC = Value - D3DCMP_NEVER;
         }
