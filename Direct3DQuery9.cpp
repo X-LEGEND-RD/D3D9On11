@@ -69,6 +69,8 @@ HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
         device->d3d11DeviceContext->Begin(d3d11Query);
         return D3D_OK;
     case D3DISSUE_END:
+        if (type == D3DQUERYTYPE_TIMESTAMPDISJOINT || type == D3DQUERYTYPE_TIMESTAMPFREQ)
+            device->d3d11DeviceContext->Begin(d3d11Query);
         device->d3d11DeviceContext->End(d3d11Query);
         return D3D_OK;
     default:
