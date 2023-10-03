@@ -80,41 +80,37 @@ HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
 //------------------------------------------------------------------------------
 HRESULT Direct3DQuery9::GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags)
 {
+    UINT64 value;
+    D3D11_TIMESTAMP_DISJOINT disjoint;
+    UINT flags = (dwGetDataFlags & D3DGETDATA_FLUSH) ? 0 : D3D11_ASYNC_GETDATA_DONOTFLUSH;
     switch (type)
     {
     case D3DQUERYTYPE_EVENT:
     case D3DQUERYTYPE_TIMESTAMP:
-        return device->d3d11DeviceContext->GetData(d3d11Query, pData, dwSize, 0);
+        return device->d3d11DeviceContext->GetData(d3d11Query, pData, dwSize, flags);
     case D3DQUERYTYPE_OCCLUSION:
-    {
-        UINT64 value = 0;
-        if (device->d3d11DeviceContext->GetData(d3d11Query, &value, sizeof(value), 0) == S_OK)
+        if (device->d3d11DeviceContext->GetData(d3d11Query, &value, sizeof(value), flags) == S_OK)
         {
             memcpy(pData, &value, dwSize);
             return S_OK;
         }
         return S_FALSE;
-    }
     case D3DQUERYTYPE_TIMESTAMPDISJOINT:
-    {
-        D3D11_TIMESTAMP_DISJOINT disjoint;
-        if (device->d3d11DeviceContext->GetData(d3d11Query, &disjoint, sizeof(disjoint), 0) == S_OK)
-        {
-            memcpy(pData, &disjoint.Disjoint, dwSize);
-            return S_OK;
-        }
-        return S_FALSE;
-    }
     case D3DQUERYTYPE_TIMESTAMPFREQ:
-    {
-        D3D11_TIMESTAMP_DISJOINT disjoint;
-        if (device->d3d11DeviceContext->GetData(d3d11Query, &disjoint, sizeof(disjoint), 0) == S_OK)
+        if (device->d3d11DeviceContext->GetData(d3d11Query, &disjoint, sizeof(disjoint), flags) == S_OK)
         {
-            memcpy(pData, &disjoint.Frequency, dwSize);
+            switch (type)
+            {
+            case D3DQUERYTYPE_TIMESTAMPDISJOINT:
+                memcpy(pData, &disjoint.Disjoint, dwSize);
+                break;
+            case D3DQUERYTYPE_TIMESTAMPFREQ:
+                memcpy(pData, &disjoint.Frequency, dwSize);
+                break;
+            }
             return S_OK;
         }
         return S_FALSE;
-    }
     default:
         return S_FALSE;
     }
