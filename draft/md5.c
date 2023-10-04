@@ -117,6 +117,7 @@ void MD5Update (MD5_CTX *mdContext, const unsigned char *inBuf, unsigned int inL
 
 void MD5Final (MD5_CTX *mdContext, char *buf)
 {
+  const unsigned char PADDING[64] = { 0x80 };
   UINT4 in[16];
   int mdi;
   unsigned int i, ii;
@@ -131,9 +132,7 @@ void MD5Final (MD5_CTX *mdContext, char *buf)
 
   /* pad out to 56 mod 64 */
   padLen = (mdi < 56) ? (56 - mdi) : (120 - mdi);
-  for (i = 0; i < padLen; i++) {
-    MD5Update (mdContext, i ? "\0" : "\x80", 1);
-  }
+  MD5Update (mdContext, PADDING, padLen);
 
   /* append length in bits and transform */
   for (i = 0, ii = 0; i < 14; i++, ii += 4)
@@ -163,23 +162,21 @@ void MD5Transform (UINT4 *buf, UINT4 *in)
   unsigned int i, ii;
 
   for (i = 0; i < 64; i++) {
-    switch (i / 16) {
-    case 0:
+    if (i < 16) {
       f = F(b, c, d);
       ii = i;
-      break;
-    case 1:
+    }
+    else if (i < 32) {
       f = G(b, c, d);
       ii = (i * 5) + 1;
-      break;
-    case 2:
+    }
+    else if (i < 48) {
       f = H(b, c, d);
       ii = (i * 3) + 5;
-      break;
-    default:
+    }
+    else {
       f = I(b, c, d);
       ii = i * 7;
-      break;
     }
 
     f = a + f + in[ii % 16] + T[i];
