@@ -162,21 +162,23 @@ void MD5Transform (UINT4 *buf, UINT4 *in)
   unsigned int i, ii;
 
   for (i = 0; i < 64; i++) {
-    if (i < 16) {
+    switch (i / 16) {
+    case 0:
       f = F(b, c, d);
       ii = i;
-    }
-    else if (i < 32) {
+      break;
+    case 1:
       f = G(b, c, d);
       ii = (i * 5) + 1;
-    }
-    else if (i < 48) {
+      break;
+    case 2:
       f = H(b, c, d);
       ii = (i * 3) + 5;
-    }
-    else {
+      break;
+    default:
       f = I(b, c, d);
       ii = i * 7;
+      break;
     }
 
     f = a + f + in[ii % 16] + T[i];
