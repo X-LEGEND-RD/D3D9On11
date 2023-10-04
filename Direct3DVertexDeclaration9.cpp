@@ -114,7 +114,7 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
         case DXGI_FORMAT_R8G8B8A8_SINT:         inputSignature[5] = 0x0F0F; inputSignature[3] = 2;  break;
         }
         inputSignature += 6;
-        for (int i = 0; i < 16; ++i)
+        for (UINT i = 0; i < 16; ++i)
         {
             char c = inputElement.SemanticName[i];
             (*inputSignatureName++) = c;

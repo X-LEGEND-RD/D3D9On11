@@ -62,3 +62,11 @@ struct Direct3DVolumeTexture9;
 extern "C" void CalculateDXBCChecksum(const DWORD* pData, DWORD dwSize, DWORD dwHash[4]);
 extern "C" const DWORD copyVertexShader[];
 extern "C" const DWORD copyPixelShader[];
+
+#undef IID_PPV_ARGS
+#define IID_PPV_ARGS(ppType) __uuidof(decltype(**ppType)), IID_PPV_ARGS_Helper(ppType)
+
+#pragma const_seg(".rdata$uuid")
+template<class T> inline REFIID ___uuidof() { return __uuidof(T); }
+#define __uuidof(v) ___uuidof<v>()
+#pragma const_seg()

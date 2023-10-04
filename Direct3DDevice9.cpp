@@ -41,7 +41,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 
     Reset(&presentationParameters);
 
-    static const struct { D3DRENDERSTATETYPE type; DWORD value; } defaultRenderStates[] =
+    static const struct { unsigned char type; char value; } defaultRenderStates[] =
     {
         { D3DRS_ZENABLE,                    D3DZB_TRUE },
         { D3DRS_FILLMODE,                   D3DFILL_SOLID },
@@ -57,8 +57,8 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         { D3DRS_STENCILPASS,                D3DSTENCILOP_KEEP },
         { D3DRS_STENCILFUNC,                D3DCMP_ALWAYS },
         { D3DRS_STENCILREF,                 0 },
-        { D3DRS_STENCILMASK,                0xFFFFFFFF },
-        { D3DRS_STENCILWRITEMASK,           0xFFFFFFFF },
+        { D3DRS_STENCILMASK,                -1 },
+        { D3DRS_STENCILWRITEMASK,           -1 },
         { D3DRS_CLIPPING,                   TRUE },
         { D3DRS_COLORWRITEENABLE,           0xF },
         { D3DRS_BLENDOP,                    D3DBLENDOP_ADD },
@@ -67,7 +67,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         { D3DRS_COLORWRITEENABLE1,          0xF },
         { D3DRS_COLORWRITEENABLE2,          0xF },
         { D3DRS_COLORWRITEENABLE3,          0xF },
-        { D3DRS_BLENDFACTOR,                0xFFFFFFFF },
+        { D3DRS_BLENDFACTOR,                -1 },
         { D3DRS_SEPARATEALPHABLENDENABLE,   FALSE },
         { D3DRS_SRCBLENDALPHA,              D3DBLEND_ONE },
         { D3DRS_DESTBLENDALPHA,             D3DBLEND_ZERO },
@@ -75,10 +75,10 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     };
     for (auto renderState : defaultRenderStates)
     {
-        SetRenderState(renderState.type, renderState.value);
+        SetRenderState(D3DRENDERSTATETYPE(renderState.type), renderState.value);
     }
 
-    static const struct { D3DSAMPLERSTATETYPE type; DWORD value; } defaultSamplerStates[] =
+    static const struct { unsigned char type; char value; } defaultSamplerStates[] =
     {
         { D3DSAMP_ADDRESSU,     D3DTADDRESS_WRAP },
         { D3DSAMP_ADDRESSV,     D3DTADDRESS_WRAP },
@@ -91,7 +91,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     {
         for (auto samplerState : defaultSamplerStates)
         {
-            SetSamplerState(i, samplerState.type, samplerState.value);
+            SetSamplerState(i, D3DSAMPLERSTATETYPE(samplerState.type), samplerState.value);
         }
     }
 
