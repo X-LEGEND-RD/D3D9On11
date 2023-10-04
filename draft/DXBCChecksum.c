@@ -15,19 +15,6 @@
 typedef unsigned char BYTE;
 typedef unsigned long DWORD;
 
-/* Padding */
-static unsigned char MD5_PADDING[64] =
-{
-    0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-};
-
 static const DWORD dwHashOffset = 0x14;
 
 void CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4])
@@ -54,7 +41,10 @@ void CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4])
         MD5Update(&md5Ctx, pLastChunkData, dwLastChunkSize);
 
         /* Pad out to 56 mod 64 */
-        MD5Update(&md5Ctx, MD5_PADDING, dwPaddingSize);
+        for (DWORD i = 0; i < dwPaddingSize; i++)
+        {
+            MD5Update(&md5Ctx, i ? "\0" : "\x80", 1);
+        }
 
         // Pass in the number of bits
         UINT4 in[16];
@@ -74,13 +64,15 @@ void CalculateDXBCChecksum(BYTE* pData, DWORD dwSize, DWORD dwHash[4])
             MD5Update(&md5Ctx, pLastChunkData, dwLastChunkSize);
         }
 
-
         // Adjust for the space used for dwNumberOfBits
         dwLastChunkSize += sizeof(DWORD);
         dwPaddingSize -= sizeof(DWORD);
 
         /* Pad out to 56 mod 64 */
-        memcpy(&md5Ctx.in[dwLastChunkSize], MD5_PADDING, dwPaddingSize);
+        for (DWORD i = 0; i < dwPaddingSize; i++)
+        {
+            md5Ctx.in[dwLastChunkSize] = i ? 0 : 0x80;
+        }
 
         ((UINT4*)md5Ctx.in)[15] = (dwNumberOfBits >> 2) | 1;
 
