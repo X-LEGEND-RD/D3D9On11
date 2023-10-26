@@ -23,12 +23,12 @@ struct Direct3DQuery9 : public Unknown<IDirect3DQuery9>
     virtual ~Direct3DQuery9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DQuery9 methods ***/
-    HRESULT GetDevice(IDirect3DDevice9** ppDevice) override;
-    D3DQUERYTYPE GetType() override;
-    DWORD   GetDataSize() override;
-    HRESULT Issue(DWORD dwIssueFlags) override;
-    HRESULT GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags) override;
+    HRESULT STDMETHODCALLTYPE GetDevice(IDirect3DDevice9** ppDevice) override;
+    D3DQUERYTYPE STDMETHODCALLTYPE GetType() override;
+    DWORD   STDMETHODCALLTYPE GetDataSize() override;
+    HRESULT STDMETHODCALLTYPE Issue(DWORD dwIssueFlags) override;
+    HRESULT STDMETHODCALLTYPE GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags) override;
 };

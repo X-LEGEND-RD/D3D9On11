@@ -29,15 +29,15 @@ struct Direct3DVolume9 : public Unknown<IDirect3DVolume9>
     virtual ~Direct3DVolume9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DVolume9 methods ***/
-    HRESULT GetDevice(IDirect3DDevice9** ppDevice) override;
-    HRESULT SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags) override;
-    HRESULT GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData) override;
-    HRESULT FreePrivateData(REFGUID refguid) override;
-    HRESULT GetContainer(REFIID riid, void** ppContainer) override;
-    HRESULT GetDesc(D3DVOLUME_DESC* pDesc) override;
-    HRESULT LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
-    HRESULT UnlockBox() override;
+    HRESULT STDMETHODCALLTYPE GetDevice(IDirect3DDevice9** ppDevice) override;
+    HRESULT STDMETHODCALLTYPE SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags) override;
+    HRESULT STDMETHODCALLTYPE GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData) override;
+    HRESULT STDMETHODCALLTYPE FreePrivateData(REFGUID refguid) override;
+    HRESULT STDMETHODCALLTYPE GetContainer(REFIID riid, void** ppContainer) override;
+    HRESULT STDMETHODCALLTYPE GetDesc(D3DVOLUME_DESC* pDesc) override;
+    HRESULT STDMETHODCALLTYPE LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
+    HRESULT STDMETHODCALLTYPE UnlockBox() override;
 };

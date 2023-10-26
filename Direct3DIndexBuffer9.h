@@ -20,13 +20,13 @@ struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
     virtual ~Direct3DIndexBuffer9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DResource9 methods ***/
-    D3DRESOURCETYPE GetType() override;
+    D3DRESOURCETYPE STDMETHODCALLTYPE GetType() override;
 
     /*** IDirect3DIndexBuffer9 methods ***/
-    HRESULT Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags) override;
-    HRESULT Unlock() override;
-    HRESULT GetDesc(D3DINDEXBUFFER_DESC* pDesc) override;
+    HRESULT STDMETHODCALLTYPE Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags) override;
+    HRESULT STDMETHODCALLTYPE Unlock() override;
+    HRESULT STDMETHODCALLTYPE GetDesc(D3DINDEXBUFFER_DESC* pDesc) override;
 };

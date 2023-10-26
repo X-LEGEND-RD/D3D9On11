@@ -22,15 +22,15 @@ struct Direct3DVolumeTexture9 : public Direct3DBaseTexture9<IDirect3DVolumeTextu
     virtual ~Direct3DVolumeTexture9();
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DResource9 methods ***/
-    D3DRESOURCETYPE GetType() override;
+    D3DRESOURCETYPE STDMETHODCALLTYPE GetType() override;
 
     /*** IDirect3DVolumeTexture9 methods ***/
-    HRESULT GetLevelDesc(UINT Level, D3DVOLUME_DESC* pDesc) override;
-    HRESULT GetVolumeLevel(UINT Level, IDirect3DVolume9** ppVolumeLevel) override;
-    HRESULT LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
-    HRESULT UnlockBox(UINT Level) override;
-    HRESULT AddDirtyBox(CONST D3DBOX* pDirtyBox) override;
+    HRESULT STDMETHODCALLTYPE GetLevelDesc(UINT Level, D3DVOLUME_DESC* pDesc) override;
+    HRESULT STDMETHODCALLTYPE GetVolumeLevel(UINT Level, IDirect3DVolume9** ppVolumeLevel) override;
+    HRESULT STDMETHODCALLTYPE LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
+    HRESULT STDMETHODCALLTYPE UnlockBox(UINT Level) override;
+    HRESULT STDMETHODCALLTYPE AddDirtyBox(CONST D3DBOX* pDirtyBox) override;
 };

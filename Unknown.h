@@ -17,9 +17,9 @@ struct Unknown : public T
     virtual ~Unknown() = default;
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj);
-    ULONG   AddRef();
-    ULONG   Release();
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj);
+    ULONG   STDMETHODCALLTYPE AddRef();
+    ULONG   STDMETHODCALLTYPE Release();
 };
 
 #include "Unknown.inl"

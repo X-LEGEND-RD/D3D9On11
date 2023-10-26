@@ -19,15 +19,15 @@ struct Direct3DBaseTexture9 : public Direct3DResource9<T>
     virtual ~Direct3DBaseTexture9() = default;
 
     /*** IUnknown methods ***/
-    HRESULT QueryInterface(REFIID riid, void** ppvObj) override;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
     /*** IDirect3DBaseTexture9 methods ***/
-    DWORD   SetLOD(DWORD LODNew) override;
-    DWORD   GetLOD() override;
-    DWORD   GetLevelCount() override;
-    HRESULT SetAutoGenFilterType(D3DTEXTUREFILTERTYPE FilterType) override;
-    D3DTEXTUREFILTERTYPE GetAutoGenFilterType() override;
-    void    GenerateMipSubLevels() override;
+    DWORD   STDMETHODCALLTYPE SetLOD(DWORD LODNew) override;
+    DWORD   STDMETHODCALLTYPE GetLOD() override;
+    DWORD   STDMETHODCALLTYPE GetLevelCount() override;
+    HRESULT STDMETHODCALLTYPE SetAutoGenFilterType(D3DTEXTUREFILTERTYPE FilterType) override;
+    D3DTEXTUREFILTERTYPE STDMETHODCALLTYPE GetAutoGenFilterType() override;
+    void    STDMETHODCALLTYPE GenerateMipSubLevels() override;
 };
 
 #include "Direct3DBaseTexture9.inl"

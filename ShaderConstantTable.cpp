@@ -635,7 +635,7 @@ HRESULT CConstantTable::TextureReorderFromSampler(DWORD* pFunction)
 }
 //------------------------------------------------------------------------------
 extern "C" __declspec(dllexport)
-HRESULT D3D9On11GetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
+HRESULT STDMETHODCALLTYPE D3D9On11GetShaderConstantTable(DWORD* pFunction, LPD3DXCONSTANTTABLE* ppConstantTable)
 {
     if (!pFunction)
         return D3DERR_INVALIDCALL;
