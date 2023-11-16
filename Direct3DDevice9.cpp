@@ -923,8 +923,17 @@ HRESULT Direct3DDevice9::CreateVertexDeclaration(CONST D3DVERTEXELEMENT9* pVerte
 {
     for (UINT i = 0; i < vertexDeclarationPoolSize; ++i)
     {
+        bool found = true;
         Direct3DVertexDeclaration9* vertexDeclaration = (Direct3DVertexDeclaration9*)vertexDeclarationPool[i].ref();
-        if (memcmp(pVertexElements, vertexDeclaration->elements, sizeof(D3DVERTEXELEMENT9) * (vertexDeclaration->numElements + 1)) == 0)
+        for (UINT i = 0; i < 64 && i < (vertexDeclaration->numElements + 1); ++i)
+        {
+            if (memcmp(pVertexElements + i, vertexDeclaration->elements + i, sizeof(D3DVERTEXELEMENT9)) != 0)
+            {
+                found = false;
+                break;
+            }
+        }
+        if (found)
         {
             vertexDeclaration->AddRef();
             (*ppDecl) = vertexDeclaration;
