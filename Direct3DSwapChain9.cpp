@@ -46,6 +46,8 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
 
     device->d3d9->dxgiFactory->CreateSwapChain(device->d3d9->d3d11Device, &swapChainDesc, &dxgiSwapChain.ref());
     device->d3d9->dxgiFactory->MakeWindowAssociation(presentationParameters.hDeviceWindow, DXGI_MWA_NO_ALT_ENTER);
+    if (dxgiSwapChain == nullptr)
+        return;
 
     ComPtr<ID3D11Texture2D> texture;
     dxgiSwapChain->GetBuffer(0, IID_PPV_ARGS(&texture.ref()));
