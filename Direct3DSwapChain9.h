@@ -39,4 +39,7 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     HRESULT STDMETHODCALLTYPE GetLastPresentCount(UINT* pLastPresentCount) override;
     HRESULT STDMETHODCALLTYPE GetPresentStats(D3DPRESENTSTATS* pPresentationStatistics) override;
     HRESULT STDMETHODCALLTYPE GetDisplayModeEx(D3DDISPLAYMODEEX* pMode, D3DDISPLAYROTATION* pRotation) override;
+
+    /*** Utility ***/
+    HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
 };

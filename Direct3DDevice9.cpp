@@ -1431,11 +1431,18 @@ HRESULT Direct3DDevice9::CreateDepthStencilSurfaceEx(UINT Width, UINT Height, D3
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::ResetEx(D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode)
 {
-    swapChain = nullptr;
     if (pPresentationParameters->hDeviceWindow == GetDesktopWindow())
         return D3D_OK;
 
-    if (CreateAdditionalSwapChain(pPresentationParameters, (IDirect3DSwapChain9**)&swapChain) != D3D_OK)
+    for (DWORD i = 0; i < 8; ++i)
+        renderTargets[i] = nullptr;
+    depthStencil = nullptr;
+    d3d11DeviceContext->ClearState();
+    d3d11DeviceContext->Flush();
+
+    if (swapChain && swapChain->Reset(pPresentationParameters) != D3D_OK)
+        return D3DERR_OUTOFVIDEOMEMORY;
+    if (swapChain == nullptr && CreateAdditionalSwapChain(pPresentationParameters, (IDirect3DSwapChain9**)&swapChain) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
     D3DSURFACE_DESC desc = {};

@@ -141,3 +141,27 @@ HRESULT Direct3DSwapChain9::GetDisplayModeEx(D3DDISPLAYMODEEX* pMode, D3DDISPLAY
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters)
+{
+    presentationParameters = (*pPresentationParameters);
+
+    backBuffer = nullptr;
+    depthStencil = nullptr;
+
+    UINT bufferCount = presentationParameters.BackBufferCount;
+    UINT width = presentationParameters.BackBufferWidth;
+    UINT height = presentationParameters.BackBufferHeight;
+    DXGI_FORMAT format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    UINT flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+    if (dxgiSwapChain->ResizeBuffers(bufferCount, width, height, format, flags) != S_OK)
+        return D3DERR_OUTOFVIDEOMEMORY;
+
+    ComPtr<ID3D11Texture2D> texture;
+    dxgiSwapChain->GetBuffer(0, IID_PPV_ARGS(&texture.ref()));
+    if (texture == nullptr)
+        return D3DERR_OUTOFVIDEOMEMORY;
+
+    backBuffer = new Direct3DSurface9(device, texture);
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
