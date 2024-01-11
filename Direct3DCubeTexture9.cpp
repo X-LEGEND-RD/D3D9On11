@@ -87,6 +87,7 @@ HRESULT Direct3DCubeTexture9::LockRect(D3DCUBEMAP_FACES FaceType, UINT Level, D3
     device->Enter();
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_CUBETEXTURE), 0, &mappedSubresource) == S_OK)
     {
+        device->Leave();
         pLockedRect->Pitch = mappedSubresource.RowPitch;
         pLockedRect->pBits = mappedSubresource.pData;
         return D3D_OK;
@@ -98,6 +99,7 @@ HRESULT Direct3DCubeTexture9::LockRect(D3DCUBEMAP_FACES FaceType, UINT Level, D3
 HRESULT Direct3DCubeTexture9::UnlockRect(D3DCUBEMAP_FACES FaceType, UINT Level)
 {
     UINT subresource = D3D11CalcSubresource(Level, FaceType, d3d11TextureDesc.MipLevels);
+    device->Enter();
     device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
     device->Leave();
     return D3D_OK;

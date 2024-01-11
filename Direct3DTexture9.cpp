@@ -84,6 +84,7 @@ HRESULT Direct3DTexture9::LockRect(UINT Level, D3DLOCKED_RECT* pLockedRect, CONS
     device->Enter();
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_TEXTURE), 0, &mappedSubresource) == S_OK)
     {
+        device->Leave();
         pLockedRect->Pitch = mappedSubresource.RowPitch;
         pLockedRect->pBits = mappedSubresource.pData;
         return D3D_OK;
@@ -95,6 +96,7 @@ HRESULT Direct3DTexture9::LockRect(UINT Level, D3DLOCKED_RECT* pLockedRect, CONS
 HRESULT Direct3DTexture9::UnlockRect(UINT Level)
 {
     UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
+    device->Enter();
     device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
     device->Leave();
     return D3D_OK;

@@ -113,6 +113,7 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
     device->Enter();
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_VOLUME), 0, &mappedSubresource) == S_OK)
     {
+        device->Leave();
         pLockedVolume->RowPitch = mappedSubresource.RowPitch;
         pLockedVolume->SlicePitch = mappedSubresource.DepthPitch;
         pLockedVolume->pBits = mappedSubresource.pData;
@@ -125,6 +126,7 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
 HRESULT Direct3DVolume9::UnlockBox()
 {
     UINT subresource = D3D11CalcSubresource(mipSlice, arraySlice, mipLevels);
+    device->Enter();
     device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
     device->Leave();
     return D3D_OK;
