@@ -64,6 +64,9 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<ID3D11Device> d3d11Device;
     ComPtr<ID3D11DeviceContext1> d3d11DeviceContext;
 
+    DWORD d3d11ThreadID = 0;
+    ComPtr<ID3D10Multithread> d3d11Multithread;
+
     ComPtr<ID3D11VertexShader> d3d11VertexShader;
     ComPtr<ID3D11PixelShader> d3d11PixelShader;
     ComPtr<ID3D11Buffer> d3d11VertexConstants[4];
@@ -233,6 +236,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     HRESULT STDMETHODCALLTYPE GetDisplayModeEx(UINT iSwapChain, D3DDISPLAYMODEEX* pMode, D3DDISPLAYROTATION* pRotation) override;
 
     /*** Utility ***/
+    HRESULT STDMETHODCALLTYPE Enter();
+    HRESULT STDMETHODCALLTYPE Leave();
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE FlushShaderConstant();
 };

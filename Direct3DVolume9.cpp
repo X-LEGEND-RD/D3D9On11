@@ -110,19 +110,23 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
 {
     UINT subresource = D3D11CalcSubresource(mipSlice, arraySlice, mipLevels);
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_VOLUME), 0, &mappedSubresource) != S_OK)
-        return D3DERR_NOTAVAILABLE;
-
-    pLockedVolume->RowPitch = mappedSubresource.RowPitch;
-    pLockedVolume->SlicePitch = mappedSubresource.DepthPitch;
-    pLockedVolume->pBits = mappedSubresource.pData;
-    return D3D_OK;
+    device->Enter();
+    if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_VOLUME), 0, &mappedSubresource) == S_OK)
+    {
+        pLockedVolume->RowPitch = mappedSubresource.RowPitch;
+        pLockedVolume->SlicePitch = mappedSubresource.DepthPitch;
+        pLockedVolume->pBits = mappedSubresource.pData;
+        return D3D_OK;
+    }
+    device->Leave();
+    return D3DERR_NOTAVAILABLE;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::UnlockBox()
 {
     UINT subresource = D3D11CalcSubresource(mipSlice, arraySlice, mipLevels);
     device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
+    device->Leave();
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
