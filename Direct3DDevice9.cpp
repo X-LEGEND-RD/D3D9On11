@@ -38,7 +38,8 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 
     d3d11ThreadID = GetCurrentThreadId();
     d3d11Device->QueryInterface(IID_PPV_ARGS(&d3d11Multithread.ref()));
-    d3d11Multithread->SetMultithreadProtected(TRUE);
+    if (d3d11Multithread)
+        d3d11Multithread->SetMultithreadProtected(TRUE);
 
     d3d11Device->CreateVertexShader(copyVertexShader, copyVertexShader[6], nullptr, &d3d11CopyVertexShader.ref());
     d3d11Device->CreatePixelShader(copyPixelShader, copyPixelShader[6], nullptr, &d3d11CopyPixelShader.ref());
@@ -423,7 +424,8 @@ HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, ID
 {
     auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
     auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
-    Enter();
+    if (Enter() != S_OK)
+        return D3DERR_NOTAVAILABLE;
     d3d11DeviceContext->CopyResource(destinationTexture->d3d11Resource, sourceTexture->d3d11Resource);
     Leave();
     return D3D_OK;
@@ -1440,6 +1442,9 @@ HRESULT Direct3DDevice9::Enter()
     if (d3d11ThreadID == GetCurrentThreadId())
         return D3D_OK;
 
+    if (d3d11Multithread == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
     d3d11Multithread->Enter();
     return D3D_OK;
 }
@@ -1448,6 +1453,9 @@ HRESULT Direct3DDevice9::Leave()
 {
     if (d3d11ThreadID == GetCurrentThreadId())
         return D3D_OK;
+
+    if (d3d11Multithread == nullptr)
+        return D3DERR_NOTAVAILABLE;
 
     d3d11Multithread->Leave();
     return D3D_OK;
