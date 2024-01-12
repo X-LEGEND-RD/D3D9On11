@@ -126,6 +126,8 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
 
     device->d3d11Device->CreateInputLayout(inputElements, numElements, dxbc, dxbcSize, &d3d11InputLayout.ref());
 
+    numElements++;
+
     for (UINT i = 0; i < numElements; ++i)
     {
         CONST D3DVERTEXELEMENT9& vertexElement = pElement[i];

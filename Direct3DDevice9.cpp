@@ -107,7 +107,6 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
 {
-    delete[] vertexDeclarationPool;
     delete[] d3d11BlendStatePool;
     delete[] d3d11DepthStencilPool;
     delete[] d3d11RasterizerStatePool;
@@ -927,43 +926,9 @@ HRESULT Direct3DDevice9::ProcessVertices(UINT SrcStartIndex, UINT DestIndex, UIN
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexDeclaration(CONST D3DVERTEXELEMENT9* pVertexElements, IDirect3DVertexDeclaration9** ppDecl)
 {
-    for (UINT i = 0; i < vertexDeclarationPoolSize; ++i)
-    {
-        Direct3DVertexDeclaration9* vertexDeclaration = (Direct3DVertexDeclaration9*)vertexDeclarationPool[i].ref();
-
-        bool found = true;
-        UINT count = min(64, vertexDeclaration->numElements + 1);
-        for (UINT i = 0; i < count; ++i)
-        {
-            if (memcmp(pVertexElements + i, vertexDeclaration->elements + i, sizeof(D3DVERTEXELEMENT9)) != 0)
-            {
-                found = false;
-                break;
-            }
-        }
-        if (found)
-        {
-            vertexDeclaration->AddRef();
-            (*ppDecl) = vertexDeclaration;
-            return D3D_OK;
-        }
-    }
-
     ComPtr<Direct3DVertexDeclaration9> vertexDeclaration = new Direct3DVertexDeclaration9(this, pVertexElements);
     if (vertexDeclaration == nullptr || vertexDeclaration->d3d11InputLayout == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
-
-    if (vertexDeclarationPoolCapcity == vertexDeclarationPoolSize)
-    {
-        vertexDeclarationPoolCapcity = vertexDeclarationPoolCapcity ? vertexDeclarationPoolCapcity * 2 : 8;
-
-        ComPtr<Direct3DVertexDeclaration9>* pool = new ComPtr<Direct3DVertexDeclaration9>[vertexDeclarationPoolCapcity];
-        for (UINT i = 0; i < vertexDeclarationPoolSize; ++i)
-            pool[i] = std::move(vertexDeclarationPool[i]);
-        delete[] vertexDeclarationPool;
-        vertexDeclarationPool = pool;
-    }
-    vertexDeclarationPool[vertexDeclarationPoolSize++] = vertexDeclaration;
 
     vertexDeclaration->AddRef();
     (*ppDecl) = vertexDeclaration;
