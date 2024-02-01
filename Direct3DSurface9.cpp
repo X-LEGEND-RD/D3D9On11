@@ -62,6 +62,20 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
 
         device->d3d11Device->CreateShaderResourceView(d3d11Texture, &shaderResourceViewDesc, &d3d11ShaderResourceView.ref());
     }
+    if (d3d11TextureDesc.BindFlags & D3D11_BIND_UNORDERED_ACCESS)
+    {
+        D3D11_UNORDERED_ACCESS_VIEW_DESC unorderedAccessViewDesc =
+        {
+            .Format = d3d11TextureDesc.Format,
+            .ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D,
+            .Texture2D = 
+            {
+                .MipSlice = 0,
+            },
+        };
+
+        device->d3d11Device->CreateUnorderedAccessView(d3d11Texture, &unorderedAccessViewDesc, &d3d11UnorderedAccessView.ref());
+    }
 }
 //------------------------------------------------------------------------------
 Direct3DSurface9::~Direct3DSurface9()
