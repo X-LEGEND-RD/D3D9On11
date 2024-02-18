@@ -633,24 +633,22 @@ HRESULT Direct3DDevice9::MultiplyTransform(D3DTRANSFORMSTATETYPE, CONST D3DMATRI
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
 {
-    viewport.TopLeftX = FLOAT(pViewport->X) + 0.5f;
-    viewport.TopLeftY = FLOAT(pViewport->Y) + 0.5f;
-    viewport.Width = FLOAT(pViewport->Width);
-    viewport.Height = FLOAT(pViewport->Height);
-    viewport.MinDepth = pViewport->MinZ;
-    viewport.MaxDepth = pViewport->MaxZ;
+    if (memcmp(&viewport, pViewport, sizeof(D3DVIEWPORT9)) == 0)
+        return D3D_OK;
+    viewport = (*pViewport);
+    d3d11Viewport.TopLeftX = FLOAT(pViewport->X) + 0.5f;
+    d3d11Viewport.TopLeftY = FLOAT(pViewport->Y) + 0.5f;
+    d3d11Viewport.Width = FLOAT(pViewport->Width);
+    d3d11Viewport.Height = FLOAT(pViewport->Height);
+    d3d11Viewport.MinDepth = pViewport->MinZ;
+    d3d11Viewport.MaxDepth = pViewport->MaxZ;
     viewportDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::GetViewport(D3DVIEWPORT9* pViewport)
 {
-    pViewport->X = DWORD(viewport.TopLeftX - 0.5f);
-    pViewport->Y = DWORD(viewport.TopLeftY - 0.5f);
-    pViewport->Width = DWORD(viewport.Width);
-    pViewport->Height = DWORD(viewport.Height);
-    pViewport->MinZ = viewport.MinDepth;
-    pViewport->MaxZ = viewport.MaxDepth;
+    (*pViewport) = viewport;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -848,14 +846,16 @@ HRESULT Direct3DDevice9::GetCurrentTexturePalette(UINT* PaletteNumber)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetScissorRect(CONST RECT* pRect)
 {
-    scissorRect = (*pRect);
+    if (d3d11ScissorRect == (*pRect))
+        return D3D_OK;
+    d3d11ScissorRect = (*pRect);
     scissorDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::GetScissorRect(RECT* pRect)
 {
-    (*pRect) = scissorRect;
+    (*pRect) = d3d11ScissorRect;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1520,22 +1520,23 @@ HRESULT Direct3DDevice9::SetupRenderState()
 
         if (viewportDirty == FALSE)
         {
-            viewport.TopLeftX = 0.5f;
-            viewport.TopLeftY = 0.5f;
-            viewport.Width = FLOAT(width);
-            viewport.Height = FLOAT(height);
-            viewport.MinDepth = 0.0f;
-            viewport.MaxDepth = 1.0f;
-            viewportDirty = TRUE;
+            D3DVIEWPORT9 viewport =
+            {
+                .Width = width,
+                .Height = height,
+                .MaxZ = 1.0f,
+            };
+            SetViewport(&viewport);
         }
 
         if (scissorDirty == FALSE)
         {
-            scissorRect.left = 0;
-            scissorRect.top = 0;
-            scissorRect.right = width;
-            scissorRect.bottom = height;
-            scissorDirty = TRUE;
+            RECT scissorRect =
+            {
+                .right = LONG(width),
+                .bottom = LONG(height),
+            };
+            SetScissorRect(&scissorRect);
         }
     }
 
@@ -1543,14 +1544,14 @@ HRESULT Direct3DDevice9::SetupRenderState()
     {
         viewportDirty = FALSE;
 
-        d3d11DeviceContext->RSSetViewports(1, &viewport);
+        d3d11DeviceContext->RSSetViewports(1, &d3d11Viewport);
     }
 
     if (scissorDirty)
     {
         scissorDirty = FALSE;
 
-        d3d11DeviceContext->RSSetScissorRects(1, &scissorRect);
+        d3d11DeviceContext->RSSetScissorRects(1, &d3d11ScissorRect);
     }
 
     UINT block = 4096;
@@ -1587,7 +1588,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
         for (UINT i = 0; i < 16; ++i)
         {
             ID3D11ShaderResourceView* view = d3d11Textures[i];
-            if (view && renderTarget && view != renderTarget->d3d11ShaderResourceView.ref())
+            if (view && renderTargets[i] && view != renderTargets[i]->d3d11ShaderResourceView.ref())
             {
                 views[i] = view;
             }

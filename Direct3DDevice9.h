@@ -43,6 +43,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BYTE depthStencilStateKey = 0;
     char rasterizerStateKey = 0;
 
+    D3DVIEWPORT9 viewport = {};
+
     BOOL renderTargetDirty = FALSE;
     BOOL viewportDirty = FALSE;
     BOOL scissorDirty = FALSE;
@@ -82,6 +84,11 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<ID3D11ShaderResourceView> d3d11Textures[16];
     ComPtr<ID3D11SamplerState> d3d11Samplers[16];
 
+    D3D11_VIEWPORT d3d11Viewport = {};
+    D3D11_RECT d3d11ScissorRect = {};
+
+    D3D11_PRIMITIVE_TOPOLOGY d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
+
     ComPtr<ID3D11VertexShader> d3d11CopyVertexShader;
     ComPtr<ID3D11PixelShader> d3d11CopyPixelShader;
 
@@ -89,11 +96,6 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<ID3D11DepthStencilState>* d3d11DepthStencilPool = nullptr;
     ComPtr<ID3D11RasterizerState>* d3d11RasterizerStatePool = nullptr;
     ComPtr<ID3D11SamplerState>* d3d11SamplerPool = nullptr;
-
-    D3D11_VIEWPORT viewport = {};
-    D3D11_RECT scissorRect = {};
-
-    D3D11_PRIMITIVE_TOPOLOGY d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
 
     Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode);
     virtual ~Direct3DDevice9();
