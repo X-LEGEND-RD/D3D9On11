@@ -78,17 +78,17 @@ D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int, int, int)
+D3D11_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int, int, int)
 {
     switch (Type)
     {
-    case D3DPT_POINTLIST:       return D3D_PRIMITIVE_TOPOLOGY_POINTLIST;
-    case D3DPT_LINELIST:        return D3D_PRIMITIVE_TOPOLOGY_LINELIST;
-    case D3DPT_LINESTRIP:       return D3D_PRIMITIVE_TOPOLOGY_LINESTRIP;
-    case D3DPT_TRIANGLELIST:    return D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
-    case D3DPT_TRIANGLESTRIP:   return D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
-    case D3DPT_TRIANGLEFAN:     return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
-    default:                    return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    case D3DPT_POINTLIST:       return D3D11_PRIMITIVE_TOPOLOGY_POINTLIST;
+    case D3DPT_LINELIST:        return D3D11_PRIMITIVE_TOPOLOGY_LINELIST;
+    case D3DPT_LINESTRIP:       return D3D11_PRIMITIVE_TOPOLOGY_LINESTRIP;
+    case D3DPT_TRIANGLELIST:    return D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+    case D3DPT_TRIANGLESTRIP:   return D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
+    case D3DPT_TRIANGLEFAN:     return D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    default:                    return D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
     }
 }
 //------------------------------------------------------------------------------

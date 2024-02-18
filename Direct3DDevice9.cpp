@@ -492,7 +492,11 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     d3d11DeviceContext->VSSetShader(d3d11CopyVertexShader, nullptr, 0);
     d3d11DeviceContext->PSSetShader(d3d11CopyPixelShader, nullptr, 0);
     d3d11DeviceContext->PSSetShaderResources(0, 1, &sourceSurface->d3d11ShaderResourceView.ref());
-    d3d11DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    if (d3d11PrimitiveTopology != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)
+    {
+        d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
+        d3d11DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    }
     d3d11DeviceContext->Draw(4, 0);
     d3d11DeviceContext->VSSetShader(d3d11VertexShader, nullptr, 0);
     d3d11DeviceContext->PSSetShader(d3d11PixelShader, nullptr, 0);
@@ -881,7 +885,14 @@ HRESULT Direct3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType, UINT Star
         return D3DERR_NOTAVAILABLE;
 
     SetupRenderState();
-    d3d11DeviceContext->IASetPrimitiveTopology(to<D3D_PRIMITIVE_TOPOLOGY>(PrimitiveType));
+
+    D3D11_PRIMITIVE_TOPOLOGY primitiveTopology = to<D3D11_PRIMITIVE_TOPOLOGY>(PrimitiveType);
+    if (d3d11PrimitiveTopology != primitiveTopology)
+    {
+        d3d11PrimitiveTopology = primitiveTopology;
+        d3d11DeviceContext->IASetPrimitiveTopology(primitiveTopology);
+    }
+
     if (vertexBufferSettings[0] & D3DSTREAMSOURCE_INDEXEDDATA)
     {
         d3d11DeviceContext->DrawInstanced(to<UINT>(PrimitiveType, PrimitiveCount), vertexBufferSettings[0] & 0x3FFFFFFF, StartVertex, 0);
@@ -899,7 +910,14 @@ HRESULT Direct3DDevice9::DrawIndexedPrimitive(D3DPRIMITIVETYPE PrimitiveType, IN
         return D3DERR_NOTAVAILABLE;
 
     SetupRenderState();
-    d3d11DeviceContext->IASetPrimitiveTopology(to<D3D_PRIMITIVE_TOPOLOGY>(PrimitiveType));
+
+    D3D11_PRIMITIVE_TOPOLOGY primitiveTopology = to<D3D11_PRIMITIVE_TOPOLOGY>(PrimitiveType);
+    if (d3d11PrimitiveTopology != primitiveTopology)
+    {
+        d3d11PrimitiveTopology = primitiveTopology;
+        d3d11DeviceContext->IASetPrimitiveTopology(primitiveTopology);
+    }
+
     if (vertexBufferSettings[0] & D3DSTREAMSOURCE_INDEXEDDATA)
     {
         d3d11DeviceContext->DrawIndexedInstanced(to<UINT>(PrimitiveType, primCount), vertexBufferSettings[0] & 0x3FFFFFFF, startIndex, BaseVertexIndex, 0);

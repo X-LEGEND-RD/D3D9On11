@@ -93,6 +93,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     D3D11_VIEWPORT viewport = {};
     D3D11_RECT scissorRect = {};
 
+    D3D11_PRIMITIVE_TOPOLOGY d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
+
     Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode);
     virtual ~Direct3DDevice9();
 
