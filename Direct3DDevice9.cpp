@@ -449,6 +449,9 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     auto sourceSurface = (Direct3DSurface9*)pSourceSurface;
     auto destinationSurface = (Direct3DSurface9*)pDestSurface;
 
+    if (sourceSurface == destinationSurface)
+        return D3D_OK;
+
     if (sourceSurface->d3d11TextureDesc.Width == destinationSurface->d3d11TextureDesc.Width &&
         sourceSurface->d3d11TextureDesc.Height == destinationSurface->d3d11TextureDesc.Height)
     {
@@ -457,6 +460,9 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
         d3d11DeviceContext->CopySubresourceRegion(destinationSurface->d3d11Texture, destinationSubresource, 0, 0, 0, sourceSurface->d3d11Texture, sourceSubresource, nullptr);
         return D3D_OK;
     }
+
+    if (sourceSurface->d3d11ShaderResourceView.ref() == nullptr || destinationSurface->d3d11RenderTargetView.ref() == nullptr)
+        return D3D_OK;
 
 #if defined(_DEBUG)
     static ID3D11ShaderResourceView* const dummy[16] = {};
