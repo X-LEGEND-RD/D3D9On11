@@ -26,7 +26,16 @@ Direct3D9::Direct3D9()
 #else
     UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 #endif
-    D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, nullptr, 0, D3D11_SDK_VERSION, &d3d11Device.ref(), nullptr, nullptr);
+    D3D_FEATURE_LEVEL featureLevels[] =
+    {
+        D3D_FEATURE_LEVEL_12_1,
+        D3D_FEATURE_LEVEL_12_0,
+        D3D_FEATURE_LEVEL_11_1,
+        D3D_FEATURE_LEVEL_11_0,
+        D3D_FEATURE_LEVEL_10_1,
+        D3D_FEATURE_LEVEL_10_0,
+    };
+    D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, featureLevels, ARRAYSIZE(featureLevels), D3D11_SDK_VERSION, &d3d11Device.ref(), nullptr, nullptr);
     if (d3d11Device == nullptr)
         return;
     if (d3d11Device->QueryInterface(IID_PPV_ARGS(&dxgiDevice.ref())) != S_OK)
