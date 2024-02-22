@@ -563,6 +563,8 @@ HRESULT Direct3DDevice9::GetDepthStencilSurface(IDirect3DSurface9** ppZStencilSu
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::BeginScene()
 {
+    viewportDirty = TRUE;
+    scissorDirty = TRUE;
 #if defined(_DEBUG)
     renderTargetDirty = TRUE;
     blendStateDirty = TRUE;
