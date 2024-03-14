@@ -1567,7 +1567,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
     if (d3d11VertexConstantCurrent)
     {
         d3d11VertexConstantCurrent = nullptr;
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(_RELEASE)
         d3d11VertexConstant = nullptr;
         d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
 #endif
@@ -1578,7 +1578,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
     if (d3d11PixelConstantCurrent)
     {
         d3d11PixelConstantCurrent = nullptr;
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(_RELEASE)
         d3d11PixelConstant = nullptr;
         d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
 #endif
