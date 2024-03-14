@@ -325,8 +325,8 @@ HRESULT CConstantTable::Initialize(const DWORD* pFunction)
 
         switch (Desc.Class)
         {
-        case D3DXPC_SCALAR:             Desc.RegisterCount = Desc.Columns;  break;
-        case D3DXPC_VECTOR:             Desc.RegisterCount = Desc.Columns;  break;
+        case D3DXPC_SCALAR:             Desc.RegisterCount = Desc.Rows;     break;
+        case D3DXPC_VECTOR:             Desc.RegisterCount = Desc.Rows;     break;
         case D3DXPC_MATRIX_ROWS:        Desc.RegisterCount = Desc.Rows;     break;
         case D3DXPC_MATRIX_COLUMNS:     Desc.RegisterCount = Desc.Columns;  break;
         }
@@ -408,11 +408,14 @@ HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
 
             if (dwStartOffset != dwRegisterOffset)
             {
-                kMoveRegisters[dwMoveRegisterCount].dwBeforeOffset = dwStartOffset % 16;
-                kMoveRegisters[dwMoveRegisterCount].dwBefore = dwStartOffset / 16;
-                kMoveRegisters[dwMoveRegisterCount].dwAfter = dwRegisterOffset / 16;
-                kMoveRegisters[dwMoveRegisterCount].dwSize = dwSize;
-                dwMoveRegisterCount++;
+                for (DWORD i = 0; i < 64; i += 16)
+                {
+                    kMoveRegisters[dwMoveRegisterCount].dwBeforeOffset = dwStartOffset % 16;
+                    kMoveRegisters[dwMoveRegisterCount].dwBefore = i / 16 + dwStartOffset / 16;
+                    kMoveRegisters[dwMoveRegisterCount].dwAfter = i / 16 + dwRegisterOffset / 16;
+                    kMoveRegisters[dwMoveRegisterCount].dwSize = dwSize;
+                    dwMoveRegisterCount++;
+                }
                 dwStartOffset = dwRegisterOffset;
             }
             dwRegisterOffset += (dwSize + 15) & ~15;
@@ -432,7 +435,8 @@ HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
         for (DWORD i = 0; i < dwShaderCount; ++i)
         {
             DWORD& dwOpcode = pFunction[dwShader++];
-            if ((dwOpcode & 0x7FFFF003) != 0x00208002)
+            if ((dwOpcode & 0x7FFFF003) != 0x00208002 &&
+                (dwOpcode & 0x7FFFF003) != 0x06208002)
                 continue;
             if (dwOpcode & 0x80000000)
             {
@@ -460,12 +464,19 @@ HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
                 case 0x00208246:    // cb[].xyzx
                 case 0x00208E46:    // cb[].xyzw
                 case 0x0020800A:    // cb[].x
+                case 0x06208006:    // cb[r].xxxx
+                case 0x06208906:    // cb[r].xxyz
+                case 0x06208246:    // cb[r].xyzx
+                case 0x06208E46:    // cb[r].xyzw
+                case 0x0620800A:    // cb[r].x
                     if (dwBeforeOffset > 0)
                         continue;
                     dwRegister = dwAfter;
                     break;
                 case 0x00208556:    // cb[].yyyy
                 case 0x0020801A:    // cb[].y
+                case 0x06208556:    // cb[r].yyyy
+                case 0x0620801A:    // cb[r].y
                     if (dwBeforeOffset > 4)
                         continue;
                     dwRegister = dwAfter;
@@ -474,12 +485,14 @@ HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
                     if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode &= 0xFFFFF00F; // cb[].x
                     break;
                 case 0x00208E56:    // cb[].yyzw
+                case 0x06208E56:    // cb[r].yyzw
                     if (dwBeforeOffset > 4)
                         continue;
                     dwRegister = dwAfter;
                     if (dwBeforeOffset == 4 && dwSize == 12)    dwOpcode = (0xFFFFF00F & dwOpcode) | 0x00000900; // cb[].xxyz
                     break;
                 case 0x00208AA6:    // cb[].zzzz
+                case 0x06208AA6:    // cb[r].zzzz
                     if (dwBeforeOffset > 8)
                         continue;
                     dwRegister = dwAfter;
@@ -489,6 +502,7 @@ HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
                     if (dwBeforeOffset == 8 && dwSize == 8)     dwOpcode &= 0xFFFFF00F; // cb[].xxxx
                     break;
                 case 0x0020802A:    // cb[].z
+                case 0x0620802A:    // cb[r].z
                     if (dwBeforeOffset > 8)
                         continue;
                     dwRegister = dwAfter;
@@ -499,6 +513,8 @@ HRESULT CConstantTable::ConstantAutoAllocation(DWORD* pFunction)
                     break;
                 case 0x00208FF6:    // cb[].wwww
                 case 0x0020803A:    // cb[].w
+                case 0x06208FF6:    // cb[r].wwww
+                case 0x0620803A:    // cb[r].w
                     if (dwBeforeOffset > 12)
                         continue;
                     dwRegister = dwAfter;
