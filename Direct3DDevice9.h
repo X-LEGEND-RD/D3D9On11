@@ -89,6 +89,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     D3D11_PRIMITIVE_TOPOLOGY d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
 
+    ComPtr<ID3D11RasterizerState> d3d11CopyRasterizerState;
     ComPtr<ID3D11VertexShader> d3d11CopyVertexShader;
     ComPtr<ID3D11PixelShader> d3d11CopyPixelShader;
 

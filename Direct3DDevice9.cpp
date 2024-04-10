@@ -41,9 +41,6 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     if (d3d11Multithread)
         d3d11Multithread->SetMultithreadProtected(TRUE);
 
-    d3d11Device->CreateVertexShader(copyVertexShader, copyVertexShader[6], nullptr, &d3d11CopyVertexShader.ref());
-    d3d11Device->CreatePixelShader(copyPixelShader, copyPixelShader[6], nullptr, &d3d11CopyPixelShader.ref());
-
     Reset(&presentationParameters);
 
     static const struct { unsigned char type; char value; } defaultRenderStates[] =
@@ -104,6 +101,12 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     d3d11DepthStencilPool = new ComPtr<ID3D11DepthStencilState>[256];
     d3d11RasterizerStatePool = new ComPtr<ID3D11RasterizerState>[32];
     d3d11SamplerPool = new ComPtr<ID3D11SamplerState>[128];
+
+    rasterizerStateDirty = TRUE;
+    SetupRenderState();
+    d3d11CopyRasterizerState = d3d11RasterizerStatePool[rasterizerStateKey];
+    d3d11Device->CreateVertexShader(copyVertexShader, copyVertexShader[6], nullptr, &d3d11CopyVertexShader.ref());
+    d3d11Device->CreatePixelShader(copyPixelShader, copyPixelShader[6], nullptr, &d3d11CopyPixelShader.ref());
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
@@ -493,17 +496,17 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
 
     d3d11DeviceContext->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
     d3d11DeviceContext->OMSetDepthStencilState(nullptr, 0);
-    d3d11DeviceContext->RSSetState(nullptr);
+    d3d11DeviceContext->RSSetState(d3d11CopyRasterizerState);
 
     d3d11DeviceContext->VSSetShader(d3d11CopyVertexShader, nullptr, 0);
     d3d11DeviceContext->PSSetShader(d3d11CopyPixelShader, nullptr, 0);
     d3d11DeviceContext->PSSetShaderResources(0, 1, &sourceSurface->d3d11ShaderResourceView.ref());
-    if (d3d11PrimitiveTopology != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)
+    if (d3d11PrimitiveTopology != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST && d3d11PrimitiveTopology != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)
     {
-        d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
-        d3d11DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+        d3d11PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+        d3d11DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
-    d3d11DeviceContext->Draw(4, 0);
+    d3d11DeviceContext->Draw(3, 0);
     d3d11DeviceContext->VSSetShader(d3d11VertexShader, nullptr, 0);
     d3d11DeviceContext->PSSetShader(d3d11PixelShader, nullptr, 0);
 
