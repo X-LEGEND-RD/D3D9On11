@@ -568,8 +568,8 @@ HRESULT Direct3DDevice9::BeginScene()
 {
     viewportDirty = TRUE;
     scissorDirty = TRUE;
-#if defined(_DEBUG)
     renderTargetDirty = TRUE;
+#if defined(_DEBUG)
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
