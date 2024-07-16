@@ -59,6 +59,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     ComPtr<Direct3DSurface9> renderTargets[8];
     ComPtr<Direct3DSurface9> depthStencil;
+    BOOL depthStencilReadOnly = FALSE;
 
     ComPtr<ID3D11Device> d3d11Device;
     ComPtr<ID3D11DeviceContext1> d3d11DeviceContext;

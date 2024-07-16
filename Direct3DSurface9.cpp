@@ -44,6 +44,10 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
             depthStencilViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
         device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &depthStencilViewDesc, &d3d11DepthStencilView.ref());
+
+        depthStencilViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL;
+
+        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &depthStencilViewDesc, &d3d11DepthStencilViewReadOnly.ref());
     }
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
     {

@@ -709,6 +709,19 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     renderStates[State] = Value;
     switch (State)
     {
+    case 0:
+        if (Value == MAKEFOURCC('D','S','R','O'))
+        {
+            renderTargetDirty = TRUE;
+            depthStencilReadOnly = TRUE;
+            break;
+        }
+        else if (Value == MAKEFOURCC('D','S','R','W'))
+        {
+            renderTargetDirty = TRUE;
+            depthStencilReadOnly = FALSE;
+        }
+        break;
     case D3DRS_SRCBLEND:
     case D3DRS_DESTBLEND:
     case D3DRS_ALPHABLENDENABLE:
@@ -1523,7 +1536,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
                 break;
             width = depthStencil->d3d11TextureDesc.Width;
             height = depthStencil->d3d11TextureDesc.Height;
-            dsv = depthStencil->d3d11DepthStencilView.ref();
+            dsv = depthStencilReadOnly ? depthStencil->d3d11DepthStencilViewReadOnly.ref() : depthStencil->d3d11DepthStencilView.ref();
             break;
         }
 

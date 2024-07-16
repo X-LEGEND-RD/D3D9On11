@@ -21,6 +21,7 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     ComPtr<ID3D11Texture2D> d3d11Texture;
     ComPtr<ID3D11RenderTargetView> d3d11RenderTargetView;
     ComPtr<ID3D11DepthStencilView> d3d11DepthStencilView;
+    ComPtr<ID3D11DepthStencilView> d3d11DepthStencilViewReadOnly;
     ComPtr<ID3D11ShaderResourceView> d3d11ShaderResourceView;
     ComPtr<ID3D11UnorderedAccessView> d3d11UnorderedAccessView;
 
