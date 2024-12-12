@@ -6,6 +6,7 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <stdio.h>
 #include "Direct3D9.h"
 #include "Direct3DCubeTexture9.h"
 #include "Direct3DDevice9.h"
@@ -401,14 +402,12 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateRenderTarget(UINT Width, UINT Height, D3DFORMAT Format, D3DMULTISAMPLE_TYPE MultiSample, DWORD MultisampleQuality, BOOL Lockable, IDirect3DSurface9** ppSurface, HANDLE*
 pSharedHandle)
-//------------------------------------------------------------------------------
 {
     return CreateRenderTargetEx(Width, Height, Format, MultiSample, MultisampleQuality, Lockable, ppSurface, pSharedHandle, 0);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateDepthStencilSurface(UINT Width, UINT Height, D3DFORMAT Format, D3DMULTISAMPLE_TYPE MultiSample, DWORD MultisampleQuality, BOOL Discard, IDirect3DSurface9** ppSurface, HANDLE*
 pSharedHandle)
-//------------------------------------------------------------------------------
 {
     return CreateDepthStencilSurfaceEx(Width, Height, Format, MultiSample, MultisampleQuality, Discard, ppSurface, pSharedHandle, 0);
 }
@@ -1061,7 +1060,7 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
 
     if (d3d11VertexConstantCurrent == nullptr)
     {
-        if (d3d11VertexConstant == nullptr)
+        if (d3d11VertexConstant == nullptr && d3d11VertexConstants[constantIndex])
         {
             D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
             d3d11DeviceContext->Map(d3d11VertexConstants[constantIndex], 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mappedSubresource);
@@ -1227,7 +1226,7 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
 
     if (d3d11PixelConstantCurrent == nullptr)
     {
-        if (d3d11PixelConstant == nullptr)
+        if (d3d11PixelConstant == nullptr && d3d11PixelConstants[constantIndex])
         {
             D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
             d3d11DeviceContext->Map(d3d11PixelConstants[constantIndex], 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mappedSubresource);
@@ -1335,7 +1334,57 @@ HRESULT Direct3DDevice9::PresentEx(CONST RECT* pSourceRect, CONST RECT* pDestRec
     if (swapChain == nullptr)
         return D3DERR_NOTAVAILABLE;
 
-    return swapChain->Present(pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion, dwFlags);
+    HRESULT result = swapChain->Present(pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion, dwFlags);
+    if (result == DXGI_ERROR_DEVICE_REMOVED)
+    {
+        static bool already = false;
+        if (already == false)
+        {
+            already = true;
+
+            const char* text;
+            HRESULT reason = d3d11Device->GetDeviceRemovedReason();
+            switch (reason)
+            {
+            case S_OK:
+                text = "S_OK";
+                break;
+            case DXGI_ERROR_DEVICE_HUNG:
+                text = "DXGI_ERROR_DEVICE_HUNG";
+                break;
+            case DXGI_ERROR_DEVICE_REMOVED:
+                text = "DXGI_ERROR_DEVICE_REMOVED";
+                break;
+            case DXGI_ERROR_DEVICE_RESET:
+                text = "DXGI_ERROR_DEVICE_RESET";
+                break;
+            case DXGI_ERROR_DRIVER_INTERNAL_ERROR:
+                text = "DXGI_ERROR_DRIVER_INTERNAL_ERROR";
+                break;
+            case DXGI_ERROR_INVALID_CALL:
+                text = "DXGI_ERROR_INVALID_CALL";
+                break;
+            default:
+                text = "Unknown";
+                break;
+            }
+
+            LARGE_INTEGER driverVersion = {};
+            d3d9->dxgiAdapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &driverVersion);
+
+            char* message = (char*)malloc(1024);
+            snprintf(message, 1024, "Reason : %s (%08X)\n\nDriver Version : %d.%d.%d.%d",
+                text,
+                reason,
+                HIWORD(driverVersion.HighPart),
+                LOWORD(driverVersion.HighPart),
+                HIWORD(driverVersion.LowPart),
+                LOWORD(driverVersion.LowPart));
+            MessageBoxA(nullptr, message, "D3D9On11", MB_OK);
+            free(message);
+        }
+    }
+    return result;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::GetGPUThreadPriority(INT* pPriority)
