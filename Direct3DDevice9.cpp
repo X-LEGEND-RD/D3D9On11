@@ -1337,10 +1337,9 @@ HRESULT Direct3DDevice9::PresentEx(CONST RECT* pSourceRect, CONST RECT* pDestRec
     HRESULT result = swapChain->Present(pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion, dwFlags);
     if (result == DXGI_ERROR_DEVICE_REMOVED)
     {
-        static bool already = false;
-        if (already == false)
+        if (presentDeviceRemoved == false)
         {
-            already = true;
+            presentDeviceRemoved = true;
 
             const char* text;
             HRESULT reason = d3d11Device->GetDeviceRemovedReason();
@@ -1369,17 +1368,22 @@ HRESULT Direct3DDevice9::PresentEx(CONST RECT* pSourceRect, CONST RECT* pDestRec
                 break;
             }
 
-            LARGE_INTEGER driverVersion = {};
-            d3d9->dxgiAdapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &driverVersion);
+            D3DADAPTER_IDENTIFIER9 identifier = {};
+            d3d9->GetAdapterIdentifier(0, 0, &identifier);
 
             char* message = (char*)malloc(1024);
-            snprintf(message, 1024, "Reason : %s (%08X)\n\nDriver Version : %d.%d.%d.%d",
+            snprintf(message, 1024, 
+                "Reason : %s (%08X)\n"
+                "\n"
+                "Description : %s\n"
+                "Driver Version : %d.%d.%d.%d",
                 text,
                 reason,
-                HIWORD(driverVersion.HighPart),
-                LOWORD(driverVersion.HighPart),
-                HIWORD(driverVersion.LowPart),
-                LOWORD(driverVersion.LowPart));
+                identifier.Description,
+                HIWORD(identifier.DriverVersion.HighPart),
+                LOWORD(identifier.DriverVersion.HighPart),
+                HIWORD(identifier.DriverVersion.LowPart),
+                LOWORD(identifier.DriverVersion.LowPart));
             MessageBoxA(nullptr, message, "D3D9On11", MB_OK);
             free(message);
         }
