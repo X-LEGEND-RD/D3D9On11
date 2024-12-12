@@ -115,6 +115,8 @@ HRESULT Direct3D9::GetAdapterIdentifier(UINT Adapter, DWORD Flags, D3DADAPTER_ID
             break;
     }
 
+    dxgiAdapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &pIdentifier->DriverVersion);
+
     DXGI_ADAPTER_DESC adapterDesc = {};
     dxgiAdapter->GetDesc(&adapterDesc);
     for (size_t i = 0; i < 128; ++i)
