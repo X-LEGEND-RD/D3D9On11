@@ -1376,7 +1376,9 @@ HRESULT Direct3DDevice9::PresentEx(CONST RECT* pSourceRect, CONST RECT* pDestRec
                 "Reason : %s (%08X)\n"
                 "\n"
                 "Description : %s\n"
-                "Driver Version : %d.%d.%d.%d",
+                "Driver Version : %d.%d.%d.%d\n"
+                "\n"
+                "[Yes] is continue, [No] is quit",
                 text,
                 reason,
                 identifier.Description,
@@ -1384,7 +1386,10 @@ HRESULT Direct3DDevice9::PresentEx(CONST RECT* pSourceRect, CONST RECT* pDestRec
                 LOWORD(identifier.DriverVersion.HighPart),
                 HIWORD(identifier.DriverVersion.LowPart),
                 LOWORD(identifier.DriverVersion.LowPart));
-            MessageBoxA(nullptr, message, "D3D9On11", MB_OK);
+            if (MessageBoxExA(nullptr, message, "D3D9On11", MB_YESNO, 0x0409) == IDNO)
+            {
+                PostQuitMessage(0);
+            }
             free(message);
         }
     }
