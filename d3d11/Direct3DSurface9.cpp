@@ -6,10 +6,14 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <d3d11_1.h>
 #include "Direct3D9.h"
 #include "Direct3DDevice9.h"
 #include "Direct3DSurface9.h"
 
+//------------------------------------------------------------------------------
+namespace d3d11
+{
 //------------------------------------------------------------------------------
 Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD3D11Texture, UINT MipSlice, UINT ArraySlice, UINT MipLevels) : Direct3DResource9<IDirect3DSurface9>(pDevice)
 {
@@ -164,4 +168,6 @@ HRESULT Direct3DSurface9::ReleaseDC(HDC hdc)
 {
     return D3DERR_NOTAVAILABLE;
 }
+//------------------------------------------------------------------------------
+}   // namespace d3d11
 //------------------------------------------------------------------------------

@@ -16,7 +16,6 @@
 #define Direct3DCreate9 Direct3DCreate9_unused
 #define Direct3DCreate9Ex Direct3DCreate9Ex_unused
 #include <d3d9.h>
-#include <d3d11_1.h>
 #undef Direct3DCreate9
 #undef Direct3DCreate9Ex
 
@@ -25,6 +24,7 @@ typedef struct D3D11_TIMESTAMP_DISJOINT {
     BOOL Disjoint;
 } D3D11_TIMESTAMP_DISJOINT;
 
+#include <intrin.h>
 #include <xmmintrin.h>
 #define _mm_loadu_ps(a) _mm_loadu_ps((float*)a)
 #define _mm_storeu_ps(a, b) _mm_storeu_ps((float*)a, b)
@@ -43,18 +43,6 @@ template<class T>
 using ComPtr = std::retain_ptr<T, retain_traits<T> >;
 
 interface DECLSPEC_UUID("b1ea4862-778a-4a1d-956a-26d3cc1f8516") IDirect3DDevice9On11;
-
-struct Direct3D9;
-struct Direct3DCubeTexture9;
-struct Direct3DDevice9;
-struct Direct3DIndexBuffer9;
-struct Direct3DSurface9;
-struct Direct3DSwapChain9;
-struct Direct3DTexture9;
-struct Direct3DVertexBuffer9;
-struct Direct3DVertexDeclaration9;
-struct Direct3DVolume9;
-struct Direct3DVolumeTexture9;
 
 #define D3DFMT_INTZ D3DFORMAT(MAKEFOURCC('I','N','T','Z'))
 #define D3DFMT_NULL D3DFORMAT(MAKEFOURCC('N','U','L','L'))

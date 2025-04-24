@@ -7,9 +7,10 @@
 //------------------------------------------------------------------------------
 #include "pch.h"
 #include <stdio.h>
+#include <d3d11_1.h>
 #include "Direct3D9.h"
-#include "Direct3DCubeTexture9.h"
 #include "Direct3DDevice9.h"
+#include "Direct3DCubeTexture9.h"
 #include "Direct3DIndexBuffer9.h"
 #include "Direct3DQuery9.h"
 #include "Direct3DSurface9.h"
@@ -20,6 +21,9 @@
 #include "Direct3DVolume9.h"
 #include "Direct3DVolumeTexture9.h"
 
+//------------------------------------------------------------------------------
+namespace d3d11
+{
 //------------------------------------------------------------------------------
 Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode)
 {
@@ -1788,4 +1792,6 @@ HRESULT Direct3DDevice9::FlushShaderConstant()
     constantIndex = frame & 0x3;
     return D3D_OK;
 }
+//------------------------------------------------------------------------------
+}   // namespace d3d11
 //------------------------------------------------------------------------------

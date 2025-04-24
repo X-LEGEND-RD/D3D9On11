@@ -7,6 +7,7 @@
 //------------------------------------------------------------------------------
 #include "pch.h"
 #include <stdio.h>
+#include <d3d10.h>
 #include "ShaderConstantTable.h"
 
 interface DECLSPEC_UUID("D40E20B6-F8F7-42ad-AB20-4BAF8F15DFAA") ID3D10ShaderReflection;

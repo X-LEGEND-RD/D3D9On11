@@ -7,17 +7,22 @@
 //------------------------------------------------------------------------------
 #pragma once
 
+#include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DResource9.h"
 #include "Direct3DEnum9.h"
 
-struct Direct3DVertexBuffer9 : public Direct3DResource9<IDirect3DVertexBuffer9>
-                             , public Direct3DEnum9
+struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
+                            , public Direct3DEnum9
 {
     D3D11_BUFFER_DESC d3d11BufferDesc = {};
     ComPtr<ID3D11Buffer> d3d11Buffer;
 
-    Direct3DVertexBuffer9(Direct3DDevice9* pDevice, ID3D11Buffer* pD3D11Buffer);
-    virtual ~Direct3DVertexBuffer9();
+    Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D11Buffer* pD3D11Buffer);
+    virtual ~Direct3DIndexBuffer9();
 
     /*** IUnknown methods ***/
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
@@ -25,8 +30,10 @@ struct Direct3DVertexBuffer9 : public Direct3DResource9<IDirect3DVertexBuffer9>
     /*** IDirect3DResource9 methods ***/
     D3DRESOURCETYPE STDMETHODCALLTYPE GetType() override;
 
-    /*** IDirect3DVertexBuffer9 methods ***/
+    /*** IDirect3DIndexBuffer9 methods ***/
     HRESULT STDMETHODCALLTYPE Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags) override;
     HRESULT STDMETHODCALLTYPE Unlock() override;
-    HRESULT STDMETHODCALLTYPE GetDesc(D3DVERTEXBUFFER_DESC* pDesc) override;
+    HRESULT STDMETHODCALLTYPE GetDesc(D3DINDEXBUFFER_DESC* pDesc) override;
 };
+
+}   // namespace d3d11

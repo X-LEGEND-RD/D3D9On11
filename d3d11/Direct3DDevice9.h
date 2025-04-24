@@ -8,8 +8,18 @@
 #pragma once
 
 #include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DEnum9.h"
 
+struct Direct3D9;
+struct Direct3DSurface9;
+struct Direct3DSwapChain9;
+struct Direct3DIndexBuffer9;
+struct Direct3DVertexBuffer9;
+struct Direct3DVertexDeclaration9;
 struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
                        , public Direct3DEnum9
 {
@@ -246,3 +256,5 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE FlushShaderConstant();
 };
+
+}   // namespace d3d11

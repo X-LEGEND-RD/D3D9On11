@@ -7,6 +7,11 @@
 //------------------------------------------------------------------------------
 #pragma once
 
+#include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DResource9.h"
 #include "Direct3DEnum9.h"
 
@@ -42,3 +47,5 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     HRESULT STDMETHODCALLTYPE GetDC(HDC* phdc) override;
     HRESULT STDMETHODCALLTYPE ReleaseDC(HDC hdc) override;
 };
+
+}   // namespace d3d11

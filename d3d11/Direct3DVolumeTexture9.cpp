@@ -6,10 +6,15 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <d3d11_1.h>
 #include "Direct3D9.h"
+#include "Direct3DDevice9.h"
 #include "Direct3DVolume9.h"
 #include "Direct3DVolumeTexture9.h"
 
+//------------------------------------------------------------------------------
+namespace d3d11
+{
 //------------------------------------------------------------------------------
 Direct3DVolumeTexture9::Direct3DVolumeTexture9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D11Texture) : Direct3DBaseTexture9<IDirect3DVolumeTexture9>(pDevice, pD3D11Texture)
 {
@@ -102,4 +107,6 @@ HRESULT Direct3DVolumeTexture9::AddDirtyBox(CONST D3DBOX* pDirtyBox)
 {
     return D3DERR_NOTAVAILABLE;
 }
+//------------------------------------------------------------------------------
+}   // namespace d3d11
 //------------------------------------------------------------------------------

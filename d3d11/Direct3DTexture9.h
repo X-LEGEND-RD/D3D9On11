@@ -7,6 +7,11 @@
 //------------------------------------------------------------------------------
 #pragma once
 
+#include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DBaseTexture9.h"
 #include "Direct3DEnum9.h"
 
@@ -34,3 +39,5 @@ struct Direct3DTexture9 : public Direct3DBaseTexture9<IDirect3DTexture9>
     HRESULT STDMETHODCALLTYPE UnlockRect(UINT Level) override;
     HRESULT STDMETHODCALLTYPE AddDirtyRect(CONST RECT* pDirtyRect) override;
 };
+
+}   // namespace d3d11

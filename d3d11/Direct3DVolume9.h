@@ -8,6 +8,10 @@
 #pragma once
 
 #include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DEnum9.h"
 
 struct Direct3DVolume9 : public Unknown<IDirect3DVolume9>
@@ -41,3 +45,5 @@ struct Direct3DVolume9 : public Unknown<IDirect3DVolume9>
     HRESULT STDMETHODCALLTYPE LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
     HRESULT STDMETHODCALLTYPE UnlockBox() override;
 };
+
+}   // namespace d3d11

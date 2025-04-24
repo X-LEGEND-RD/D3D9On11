@@ -6,11 +6,15 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <d3d11_1.h>
 #include "Direct3D9.h"
 #include "Direct3DDevice9.h"
 #include "Direct3DSurface9.h"
 #include "Direct3DSwapChain9.h"
 
+//------------------------------------------------------------------------------
+namespace d3d11
+{
 //------------------------------------------------------------------------------
 Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARAMETERS* pPresentationParameters)
 {
@@ -164,4 +168,6 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
     backBuffer = new Direct3DSurface9(device, texture);
     return D3D_OK;
 }
+//------------------------------------------------------------------------------
+}   // namespace d3d11
 //------------------------------------------------------------------------------

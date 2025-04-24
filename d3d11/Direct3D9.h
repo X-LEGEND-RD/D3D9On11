@@ -8,6 +8,10 @@
 #pragma once
 
 #include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DEnum9.h"
 
 struct Direct3D9 : public Unknown<IDirect3D9Ex>
@@ -49,3 +53,5 @@ struct Direct3D9 : public Unknown<IDirect3D9Ex>
     HRESULT STDMETHODCALLTYPE CreateDeviceEx(UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode, IDirect3DDevice9Ex** ppReturnedDeviceInterface) override;
     HRESULT STDMETHODCALLTYPE GetAdapterLUID(UINT Adapter, LUID* pLUID) override;
 };
+
+}   // namespace d3d11

@@ -6,10 +6,14 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <d3d11_1.h>
 #include "Direct3D9.h"
 #include "Direct3DDevice9.h"
 #include "Direct3DQuery9.h"
 
+//------------------------------------------------------------------------------
+namespace d3d11
+{
 //------------------------------------------------------------------------------
 Direct3DQuery9::Direct3DQuery9(Direct3DDevice9* pDevice, ID3D11Query* pD3D11Query, D3DQUERYTYPE Type)
 {
@@ -115,4 +119,6 @@ HRESULT Direct3DQuery9::GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags)
         return S_FALSE;
     }
 }
+//------------------------------------------------------------------------------
+}   // namespace d3d11
 //------------------------------------------------------------------------------

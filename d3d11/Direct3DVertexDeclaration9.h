@@ -8,27 +8,28 @@
 #pragma once
 
 #include "Unknown.h"
-#include "Direct3DEnum9.h"
 
-struct Direct3DQuery9 : public Unknown<IDirect3DQuery9>
-                      , public Direct3DEnum9
+namespace d3d11
+{
+
+struct Direct3DVertexDeclaration9 : public Unknown<IDirect3DVertexDeclaration9>
 {
     Direct3DDevice9* device = nullptr;
 
-    D3DQUERYTYPE type = D3DQUERYTYPE();
+    D3DVERTEXELEMENT9 elements[MAXD3DDECLLENGTH] = {};
+    UINT numElements = 0;
 
-    ComPtr<ID3D11Query> d3d11Query;
+    ComPtr<ID3D11InputLayout> d3d11InputLayout;
 
-    Direct3DQuery9(Direct3DDevice9* pDevice, ID3D11Query* pD3D11Query, D3DQUERYTYPE Type);
-    virtual ~Direct3DQuery9();
+    Direct3DVertexDeclaration9(Direct3DDevice9* pDevice, CONST D3DVERTEXELEMENT9* pElement);
+    virtual ~Direct3DVertexDeclaration9();
 
     /*** IUnknown methods ***/
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
-    /*** IDirect3DQuery9 methods ***/
+    /*** IDirect3DVertexDeclaration9 methods ***/
     HRESULT STDMETHODCALLTYPE GetDevice(IDirect3DDevice9** ppDevice) override;
-    D3DQUERYTYPE STDMETHODCALLTYPE GetType() override;
-    DWORD   STDMETHODCALLTYPE GetDataSize() override;
-    HRESULT STDMETHODCALLTYPE Issue(DWORD dwIssueFlags) override;
-    HRESULT STDMETHODCALLTYPE GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags) override;
+    HRESULT STDMETHODCALLTYPE GetDeclaration(D3DVERTEXELEMENT9* pElement, UINT* pNumElements) override;
 };
+
+}   // namespace d3d11

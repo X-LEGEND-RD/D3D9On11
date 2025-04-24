@@ -8,6 +8,10 @@
 #pragma once
 
 #include "Unknown.h"
+
+namespace d3d11
+{
+
 #include "Direct3DEnum9.h"
 
 struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
@@ -43,3 +47,5 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
 };
+
+}   // namespace d3d11

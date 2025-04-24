@@ -7,9 +7,13 @@
 //------------------------------------------------------------------------------
 #include "pch.h"
 #include <algorithm>
+#include <d3d11_1.h>
 #include "Direct3DDevice9.h"
 #include "Direct3DVertexDeclaration9.h"
 
+//------------------------------------------------------------------------------
+namespace d3d11
+{
 //------------------------------------------------------------------------------
 Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice, CONST D3DVERTEXELEMENT9* pElement)
 {
@@ -165,4 +169,6 @@ HRESULT Direct3DVertexDeclaration9::GetDeclaration(D3DVERTEXELEMENT9* pElement, 
     (*pNumElements) = numElements;
     return D3D_OK;
 }
+//------------------------------------------------------------------------------
+}   // namespace d3d11
 //------------------------------------------------------------------------------
