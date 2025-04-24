@@ -13,4 +13,5 @@ struct Direct3DEnum9
     static R to(A = 0, B = 0, C = 0, D = 0);
 };
 
-#include "Direct3DEnum9.inl"
+#include "base/Direct3DEnum9.inl"
+#include "d3d11/Direct3DEnum9.inl"
