@@ -1,0 +1,122 @@
+﻿//------------------------------------------------------------------------------
+// Copyright © 2025 X-LEGEND Entertainment Co., Ltd. All Rights Reserved.
+//
+// Use of this source code is governed by an MIT-style
+// license that can be found in the LICENSE file or at
+// https://opensource.org/licenses/MIT.
+//------------------------------------------------------------------------------
+#include "pch.h"
+#include <d3d12.h>
+#include "Direct3D9.h"
+#include "Direct3DDevice9.h"
+#include "Direct3DVolume9.h"
+#include "Direct3DVolumeTexture9.h"
+
+//------------------------------------------------------------------------------
+namespace d3d12
+{
+//------------------------------------------------------------------------------
+Direct3DVolumeTexture9::Direct3DVolumeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource) : Direct3DBaseTexture9<IDirect3DVolumeTexture9>(pDevice, pD3D12Resource)
+{
+    d3d12Resource = pD3D12Resource;
+    d3d12ResourceDesc = pD3D12Resource->GetDesc();
+    d3d12ResourceAddress = pD3D12Resource->GetGPUVirtualAddress();
+
+    for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+    {
+        volumes[mip] = new Direct3DVolume9(pDevice, pD3D12Resource, mip, 0, d3d12ResourceDesc.MipLevels);
+    }
+
+    d3d12ShaderResourceView = volumes[0]->d3d12ShaderResourceView.right;
+}
+//------------------------------------------------------------------------------
+Direct3DVolumeTexture9::~Direct3DVolumeTexture9()
+{
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolumeTexture9::QueryInterface(REFIID riid, void** ppvObj)
+{
+    if (riid == __uuidof(IDirect3DVolumeTexture9) ||
+        riid == __uuidof(IDirect3DBaseTexture9) ||
+        riid == __uuidof(IDirect3DResource9) ||
+        riid == __uuidof(IUnknown))
+    {
+        this->AddRef();
+        (*ppvObj) = this;
+        return S_OK;
+    }
+
+    return E_NOINTERFACE;
+}
+//------------------------------------------------------------------------------
+D3DRESOURCETYPE Direct3DVolumeTexture9::GetType()
+{
+    return D3DRTYPE_VOLUMETEXTURE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolumeTexture9::GetLevelDesc(UINT Level, D3DVOLUME_DESC* pDesc)
+{
+    D3D12_HEAP_PROPERTIES prop = {};
+    d3d12Resource->GetHeapProperties(&prop, nullptr);
+
+    pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
+    pDesc->Type = D3DRTYPE_VOLUMETEXTURE;
+    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags);
+    pDesc->Pool = to<D3DPOOL>(prop.Type);
+    pDesc->Width = UINT(d3d12ResourceDesc.Width >> Level);
+    pDesc->Height = d3d12ResourceDesc.Height >> Level;
+    pDesc->Depth = d3d12ResourceDesc.DepthOrArraySize >> Level;
+
+    if (pDesc->Width == 0)
+        pDesc->Width = 1;
+    if (pDesc->Height == 0)
+        pDesc->Height = 1;
+    if (pDesc->Depth == 0)
+        pDesc->Depth = 1;
+
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolumeTexture9::GetVolumeLevel(UINT Level, IDirect3DVolume9** ppVolumeLevel)
+{
+    if (volumes[Level] == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
+    volumes[Level]->AddRef();
+    (*ppVolumeLevel) = volumes[Level];
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolumeTexture9::LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags)
+{
+    UINT subresource = D3D12CalcSubresource(Level, 0, 1, d3d12ResourceDesc.MipLevels, 1);
+    void* data = nullptr;
+    if (device->Enter() != D3D_OK)
+        return D3DERR_NOTAVAILABLE;
+    if (d3d12Resource->Map(subresource, nullptr, &data) == S_OK)
+    {
+        device->Leave();
+        D3D12ComputePitch(d3d12ResourceDesc.Format, d3d12ResourceDesc.Width, d3d12ResourceDesc.Height, &pLockedVolume->RowPitch, &pLockedVolume->SlicePitch);
+        pLockedVolume->pBits = data;
+        return D3D_OK;
+    }
+    device->Leave();
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolumeTexture9::UnlockBox(UINT Level)
+{
+    UINT subresource = D3D12CalcSubresource(Level, 0, 1, d3d12ResourceDesc.MipLevels, 1);
+    device->Enter();
+    d3d12Resource->Unmap(subresource, nullptr);
+    device->Leave();
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DVolumeTexture9::AddDirtyBox(CONST D3DBOX* pDirtyBox)
+{
+    return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+}   // namespace d3d12
+//------------------------------------------------------------------------------

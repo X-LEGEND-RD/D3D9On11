@@ -25,8 +25,7 @@ struct Direct3DVolume9 : public Unknown<IDirect3DVolume9>
 
     D3D11_TEXTURE3D_DESC d3d11TextureDesc = {};
     ComPtr<ID3D11Texture3D> d3d11Texture;
-    ComPtr<ID3D11RenderTargetView> d3d11RenderTargetView;
-    ComPtr<ID3D11DepthStencilView> d3d11DepthStencilView;
+
     ComPtr<ID3D11ShaderResourceView> d3d11ShaderResourceView;
 
     Direct3DVolume9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D11Texture, UINT MipSlice = 0, UINT ArraySlice = 0, UINT MipLevels = 0);

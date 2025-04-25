@@ -89,7 +89,7 @@ HRESULT Direct3DCubeTexture9::LockRect(D3DCUBEMAP_FACES FaceType, UINT Level, D3
 {
     UINT subresource = D3D11CalcSubresource(Level, FaceType, d3d11TextureDesc.MipLevels);
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->Enter() != S_OK)
+    if (device->Enter() != D3D_OK)
         return D3DERR_NOTAVAILABLE;
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_CUBETEXTURE), 0, &mappedSubresource) == S_OK)
     {

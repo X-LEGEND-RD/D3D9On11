@@ -137,7 +137,7 @@ HRESULT Direct3DSurface9::LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRec
 {
     UINT subresource = D3D11CalcSubresource(mipSlice, arraySlice, mipLevels);
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->Enter() != S_OK)
+    if (device->Enter() != D3D_OK)
         return D3DERR_NOTAVAILABLE;
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_SURFACE), 0, &mappedSubresource) == S_OK)
     {

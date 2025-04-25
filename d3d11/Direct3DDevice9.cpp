@@ -268,10 +268,7 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
         .MipLevels = Levels,
         .ArraySize = 1,
         .Format = to<DXGI_FORMAT>(Format),
-        .SampleDesc =
-        {
-            .Count = 1,
-        },
+        .SampleDesc = { .Count = 1 },
         .Usage = to<D3D11_USAGE>(Usage, Pool),
         .BindFlags = (UINT)to<D3D11_BIND_FLAG>(Usage, Pool),
         .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
@@ -332,10 +329,7 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
         .MipLevels = Levels,
         .ArraySize = 6,
         .Format = to<DXGI_FORMAT>(Format),
-        .SampleDesc =
-        {
-            .Count = 1,
-        },
+        .SampleDesc = { .Count = 1 },
         .Usage = to<D3D11_USAGE>(Usage, Pool),
         .BindFlags = (UINT)to<D3D11_BIND_FLAG>(Usage, Pool),
         .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
@@ -430,7 +424,7 @@ HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, ID
 {
     auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
     auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
-    if (Enter() != S_OK)
+    if (Enter() != D3D_OK)
         return D3DERR_NOTAVAILABLE;
     d3d11DeviceContext->CopyResource(destinationTexture->d3d11Resource, sourceTexture->d3d11Resource);
     Leave();
@@ -647,7 +641,7 @@ HRESULT Direct3DDevice9::MultiplyTransform(D3DTRANSFORMSTATETYPE, CONST D3DMATRI
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
 {
-    if (memcmp(&viewport, pViewport, sizeof(D3DVIEWPORT9)) == 0)
+    if (viewport == (*pViewport))
         return D3D_OK;
     viewport = (*pViewport);
     d3d11Viewport.TopLeftX = FLOAT(pViewport->X) + 0.5f;
@@ -1444,10 +1438,7 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
         .MipLevels = 1,
         .ArraySize = 1,
         .Format = to<DXGI_FORMAT>(Format),
-        .SampleDesc =
-        {
-            .Count = 1,
-        },
+        .SampleDesc = { .Count = 1 },
         .Usage = D3D11_USAGE_DEFAULT,
         .BindFlags = D3D11_BIND_RENDER_TARGET,
     };
@@ -1482,10 +1473,7 @@ HRESULT Direct3DDevice9::CreateDepthStencilSurfaceEx(UINT Width, UINT Height, D3
         .MipLevels = 1,
         .ArraySize = 1,
         .Format = to<DXGI_FORMAT>(Format),
-        .SampleDesc =
-        {
-            .Count = 1,
-        },
+        .SampleDesc = { .Count = 1 },
         .Usage = D3D11_USAGE_DEFAULT,
         .BindFlags = D3D11_BIND_DEPTH_STENCIL,
     };

@@ -6,8 +6,24 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <dxgi.h>
 #include "Direct3DEnum9.h"
 
+//------------------------------------------------------------------------------
+template<> inline
+D3D_PRIMITIVE_TOPOLOGY Direct3DEnum9::to(D3DPRIMITIVETYPE Type, int, int, int)
+{
+    switch (Type)
+    {
+    case D3DPT_POINTLIST:       return D3D_PRIMITIVE_TOPOLOGY_POINTLIST;
+    case D3DPT_LINELIST:        return D3D_PRIMITIVE_TOPOLOGY_LINELIST;
+    case D3DPT_LINESTRIP:       return D3D_PRIMITIVE_TOPOLOGY_LINESTRIP;
+    case D3DPT_TRIANGLELIST:    return D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+    case D3DPT_TRIANGLESTRIP:   return D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
+    case D3DPT_TRIANGLEFAN:     return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    default:                    return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    }
+}
 //------------------------------------------------------------------------------
 template<> inline
 DXGI_SWAP_EFFECT Direct3DEnum9::to(D3DSWAPEFFECT SwapEffect, int, int, int)
@@ -75,5 +91,10 @@ D3DFORMAT Direct3DEnum9::to(DXGI_FORMAT Format, int, int, int)
     case DXGI_FORMAT_R8_TYPELESS:       return D3DFMT_NULL;
     default:                            return D3DFMT_UNKNOWN;
     }
+}
+//------------------------------------------------------------------------------
+inline bool operator == (const D3DVIEWPORT9& l, const D3DVIEWPORT9& r)
+{
+    return l.X == r.X && l.Y == r.Y && l.Width == r.Width && l.Height == r.Height && l.MinZ == r.MinZ && l.MaxZ == r.MaxZ;
 }
 //------------------------------------------------------------------------------

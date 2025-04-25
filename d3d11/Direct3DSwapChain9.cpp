@@ -28,18 +28,12 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
         {
             .Width = presentationParameters.BackBufferWidth,
             .Height = presentationParameters.BackBufferHeight,
-            .RefreshRate =
-            {
-                .Denominator = 1,
-            },
+            .RefreshRate = { .Denominator = 1 },
             .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
             .ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_PROGRESSIVE,
             .Scaling = DXGI_MODE_SCALING_STRETCHED,
         },
-        .SampleDesc =
-        {
-            .Count = 1,
-        },
+        .SampleDesc = { .Count = 1 },
         .BufferUsage = DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_RENDER_TARGET_OUTPUT,
         .BufferCount = presentationParameters.BackBufferCount,
         .OutputWindow = presentationParameters.hDeviceWindow,

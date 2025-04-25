@@ -107,7 +107,7 @@ UINT Direct3D9::GetAdapterCount()
 HRESULT Direct3D9::GetAdapterIdentifier(UINT Adapter, DWORD Flags, D3DADAPTER_IDENTIFIER9* pIdentifier)
 {
     memset(pIdentifier, 0, sizeof(D3DADAPTER_IDENTIFIER9));
-    strcpy(pIdentifier->Driver, "D3D9On11");
+    strcpy(pIdentifier->Driver, "X-LEGEND D3D9On11");
 
     DXGI_OUTPUT_DESC outputDesc = {};
     dxgiOutput->GetDesc(&outputDesc);
@@ -515,7 +515,7 @@ HRESULT Direct3D9::GetAdapterLUID(UINT Adapter, LUID* pLUID)
     DXGI_ADAPTER_DESC adapterDesc = {};
     dxgiAdapter->GetDesc(&adapterDesc);
     (*pLUID) = adapterDesc.AdapterLuid;
-    return S_OK;
+    return D3D_OK;
 }
 //------------------------------------------------------------------------------
 }   // namespace d3d11

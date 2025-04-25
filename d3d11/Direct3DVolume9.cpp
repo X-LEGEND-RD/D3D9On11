@@ -114,7 +114,7 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
 {
     UINT subresource = D3D11CalcSubresource(mipSlice, arraySlice, mipLevels);
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->Enter() != S_OK)
+    if (device->Enter() != D3D_OK)
         return D3DERR_NOTAVAILABLE;
     if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_VOLUME), 0, &mappedSubresource) == S_OK)
     {
