@@ -12,15 +12,23 @@
 namespace d3d12
 {
 
-struct Direct3DShader9 : public Unknown<IUnknown>
-{
-    DWORD* function;
+#include "Direct3DResource9.h"
+#include "Direct3DEnum9.h"
 
-    Direct3DShader9(CONST DWORD* pFunction);
+struct Direct3DShader9 : public Direct3DResource9<IDirect3DResource9>
+                       , public Direct3DEnum9
+{
+    DWORD* function = nullptr;
+    void* pipelineStates = nullptr;
+
+    Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction);
     virtual ~Direct3DShader9();
 
     /*** IUnknown methods ***/
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
+
+    /*** ID3D12PipelineState ***/
+    HRESULT STDMETHODCALLTYPE SetPipelineState(ID3D12GraphicsCommandList* pCommandList);
 };
 
 }   // namespace d3d12

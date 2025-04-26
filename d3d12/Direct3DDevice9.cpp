@@ -116,7 +116,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         };
         d3d12Device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&d3d12ViewHeap.ref()));
     }
-    d3d12ViewHandle = new Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[65536]{};
+    d3d12ViewHandle = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[65536]{};
     d3d12ViewHeapAvailable = 65536;
     if (d3d12ViewHeap)
     {
@@ -142,7 +142,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         };
         d3d12Device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&d3d12SamplerHeap.ref()));
     }
-    d3d12SamplerHandle = new Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[128]{};
+    d3d12SamplerHandle = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[128]{};
     d3d12SamplerPool = new BOOL[128]{};
     if (d3d12SamplerHeap)
     {
@@ -159,10 +159,11 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     }
 
     rasterizerStateDirty = TRUE;
-    SetupRenderState();
-    //d3d12CopyRasterizerState = d3d12RasterizerStatePool[rasterizerStateKey];
-    //d3d12Device->CreateVertexShader(copyVertexShader, copyVertexShader[6], nullptr, &d3d12CopyVertexShader.ref());
-    //d3d12Device->CreatePixelShader(copyPixelShader, copyPixelShader[6], nullptr, &d3d12CopyPixelShader.ref());
+    copyBlendStateKey = blendStateKey;
+    copyDepthStencilStateKey = depthStencilStateKey;
+    copyRasterizerStateKey = rasterizerStateKey;
+    d3d12CopyVertexShader = new Direct3DShader9(this, copyVertexShader);
+    d3d12CopyPixelShader = new Direct3DShader9(this, copyPixelShader);
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
@@ -631,7 +632,7 @@ HRESULT Direct3DDevice9::BeginScene()
     if (d3d12Fence->GetCompletedValue() < swapChain->d3d12Fences[index])
     {
         d3d12Fence->SetEventOnCompletion(swapChain->d3d12Fences[index], d3d12FenceEvent);
-        WaitForSingleObjectEx(d3d12FenceEvent, 1000, FALSE);
+        WaitForSingleObject(d3d12FenceEvent, INFINITE);
     }
 
     d3d12CommandList = swapChain->d3d12CommandLists[index];
@@ -982,8 +983,8 @@ float Direct3DDevice9::GetNPatchMode()
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT PrimitiveCount)
 {
-    //if (d3d12VertexShader == nullptr)
-    //    return D3DERR_NOTAVAILABLE;
+    if (d3d12VertexShader == nullptr)
+        return D3DERR_NOTAVAILABLE;
 
     SetupRenderState();
 
@@ -1007,8 +1008,8 @@ HRESULT Direct3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType, UINT Star
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::DrawIndexedPrimitive(D3DPRIMITIVETYPE PrimitiveType, INT BaseVertexIndex, UINT MinVertexIndex, UINT NumVertices, UINT startIndex, UINT primCount)
 {
-    //if (d3d12VertexShader == nullptr)
-    //    return D3DERR_NOTAVAILABLE;
+    if (d3d12VertexShader == nullptr)
+        return D3DERR_NOTAVAILABLE;
 
     SetupRenderState();
 
@@ -1084,7 +1085,7 @@ HRESULT Direct3DDevice9::GetFVF(DWORD* pFVF)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader)
 {
-    Direct3DShader9* shader = new Direct3DShader9(pFunction);
+    Direct3DShader9* shader = new Direct3DShader9(this, pFunction);
     if (shader == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -1120,7 +1121,7 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
         {
             d3d12VertexConstant = nullptr;
             d3d12VertexConstantCurrent = nullptr;
-            d3d12VertexConstants[constantIndex].right->Unmap(0, nullptr);
+            d3d12VertexConstants[constantIndex].middle->Unmap(0, nullptr);
         }
 
         D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
@@ -1137,26 +1138,26 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
 
         for (UINT i = 0; i < 4; ++i)
         {
-            ViewFree(d3d12VertexConstants[i].left);
-            d3d12VertexConstants[i].right = nullptr;
+            ViewFree(d3d12VertexConstants[i]);
+            d3d12VertexConstants[i].middle = nullptr;
 
-            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].right.ref()));
-            if (d3d12VertexConstants[i].right == nullptr)
+            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].middle.ref()));
+            if (d3d12VertexConstants[i].middle == nullptr)
                 continue;
-            ViewAlloc(d3d12VertexConstants[i].left);
+            ViewAlloc(d3d12VertexConstants[i]);
 
             D3D12_CONSTANT_BUFFER_VIEW_DESC viewDesc = {};
-            viewDesc.BufferLocation = d3d12VertexConstants[i].right->GetGPUVirtualAddress();
+            viewDesc.BufferLocation = d3d12VertexConstants[i].middle->GetGPUVirtualAddress();
             viewDesc.SizeInBytes = UINT(resourceDesc.Width);
-            d3d12Device->CreateConstantBufferView(&viewDesc, d3d12VertexConstants[i].left.left);
+            d3d12Device->CreateConstantBufferView(&viewDesc, d3d12VertexConstants[i].left);
         }
     }
 
     if (d3d12VertexConstantCurrent == nullptr)
     {
-        if (d3d12VertexConstant == nullptr && d3d12VertexConstants[constantIndex].right)
+        if (d3d12VertexConstant == nullptr && d3d12VertexConstants[constantIndex].middle)
         {
-            d3d12VertexConstants[constantIndex].right->Map(0, nullptr, &d3d12VertexConstant);
+            d3d12VertexConstants[constantIndex].middle->Map(0, nullptr, &d3d12VertexConstant);
         }
         if (d3d12VertexConstant)
         {
@@ -1277,7 +1278,7 @@ HRESULT Direct3DDevice9::GetIndices(IDirect3DIndexBuffer9** ppIndexData)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreatePixelShader(CONST DWORD* pFunction, IDirect3DPixelShader9** ppShader)
 {
-    Direct3DShader9* shader = new Direct3DShader9(pFunction);
+    Direct3DShader9* shader = new Direct3DShader9(this, pFunction);
     if (shader == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -1313,7 +1314,7 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
         {
             d3d12PixelConstant = nullptr;
             d3d12PixelConstantCurrent = nullptr;
-            d3d12PixelConstants[constantIndex].right->Unmap(0, nullptr);
+            d3d12PixelConstants[constantIndex].middle->Unmap(0, nullptr);
         }
 
         D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
@@ -1330,26 +1331,26 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
 
         for (UINT i = 0; i < 4; ++i)
         {
-            ViewFree(d3d12PixelConstants[i].left);
-            d3d12PixelConstants[i].right = nullptr;
+            ViewFree(d3d12PixelConstants[i]);
+            d3d12PixelConstants[i].middle = nullptr;
 
-            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].right.ref()));
-            if (d3d12PixelConstants[i].right == nullptr)
+            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].middle.ref()));
+            if (d3d12PixelConstants[i].middle == nullptr)
                 continue;
-            ViewAlloc(d3d12PixelConstants[i].left);
+            ViewAlloc(d3d12PixelConstants[i]);
 
             D3D12_CONSTANT_BUFFER_VIEW_DESC viewDesc = {};
-            viewDesc.BufferLocation = d3d12PixelConstants[i].right->GetGPUVirtualAddress();
+            viewDesc.BufferLocation = d3d12PixelConstants[i].middle->GetGPUVirtualAddress();
             viewDesc.SizeInBytes = UINT(resourceDesc.Width);
-            d3d12Device->CreateConstantBufferView(&viewDesc, d3d12PixelConstants[i].left.left);
+            d3d12Device->CreateConstantBufferView(&viewDesc, d3d12PixelConstants[i].left);
         }
     }
 
     if (d3d12PixelConstantCurrent == nullptr)
     {
-        if (d3d12PixelConstant == nullptr && d3d12PixelConstants[constantIndex].right)
+        if (d3d12PixelConstant == nullptr && d3d12PixelConstants[constantIndex].middle)
         {
-            d3d12PixelConstants[constantIndex].right->Map(0, nullptr, &d3d12PixelConstant);
+            d3d12PixelConstants[constantIndex].middle->Map(0, nullptr, &d3d12PixelConstant);
         }
         if (d3d12PixelConstant)
         {
@@ -1634,7 +1635,7 @@ HRESULT Direct3DDevice9::ResetEx(D3DPRESENT_PARAMETERS* pPresentationParameters,
 
     d3d12CommandQueue->Signal(d3d12Fence, d3d12FenceCurrent);
     d3d12Fence->SetEventOnCompletion(d3d12FenceCurrent, d3d12FenceEvent);
-    WaitForSingleObjectEx(d3d12FenceEvent, 1000, FALSE);
+    WaitForSingleObject(d3d12FenceEvent, INFINITE);
     d3d12FenceCurrent++;
 
     for (DWORD i = 0; i < 8; ++i)
@@ -1759,9 +1760,9 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d12VertexConstantCurrent = nullptr;
 #if defined(_DEBUG) || defined(_RELEASE)
         d3d12VertexConstant = nullptr;
-        d3d12VertexConstants[constantIndex].right->Unmap(0, nullptr);
+        d3d12VertexConstants[constantIndex].middle->Unmap(0, nullptr);
 #endif
-        d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_VERTEX, d3d12VertexConstants[constantIndex].left.right);
+        d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_VERTEX, d3d12VertexConstants[constantIndex].right);
         d3d12VertexConstantOffset += (d3d12VertexConstantWrite + 15) & ~15;
         d3d12VertexConstantWrite = 0;
     }
@@ -1770,9 +1771,9 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d12PixelConstantCurrent = nullptr;
 #if defined(_DEBUG) || defined(_RELEASE)
         d3d12PixelConstant = nullptr;
-        d3d12PixelConstants[constantIndex].right->Unmap(0, nullptr);
+        d3d12PixelConstants[constantIndex].middle->Unmap(0, nullptr);
 #endif
-        d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_PIXEL, d3d12PixelConstants[constantIndex].left.right);
+        d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_PIXEL, d3d12PixelConstants[constantIndex].right);
         d3d12PixelConstantOffset += (d3d12PixelConstantWrite + 15) & ~15;
         d3d12PixelConstantWrite = 0;
     }
@@ -1821,63 +1822,16 @@ HRESULT Direct3DDevice9::SetupRenderState()
             d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_SAMPLE_PIXEL + i, handle);
         }
     }
-#if 0
-    if (blendStateDirty)
+
+    if (blendStateDirty || depthStencilStateKey || rasterizerStateKey)
     {
         blendStateDirty = FALSE;
+        depthStencilStateKey = FALSE;
+        rasterizerStateKey = FALSE;
 
-        WORD key = blendStateKey;
-        if (d3d12BlendStatePool[key] == nullptr)
-        {
-            D3D11_BLEND_DESC desc = to<D3D11_BLEND_DESC>(key);
-            d3d12Device->CreateBlendState(&desc, &d3d12BlendStatePool[key].ref());
-        }
-
-        d3d12DeviceContext->OMSetBlendState(d3d12BlendStatePool[key], nullptr, 0xFFFFFFFF);
+        d3d12VertexShader->SetPipelineState(d3d12CommandList);
     }
 
-    if (depthStencilStateDirty)
-    {
-        depthStencilStateDirty = FALSE;
-
-        BYTE key = depthStencilStateKey;
-        if (d3d12DepthStencilPool[key] == nullptr)
-        {
-            D3D11_DEPTH_STENCIL_DESC desc = to<D3D11_DEPTH_STENCIL_DESC>(key);
-            d3d12Device->CreateDepthStencilState(&desc, &d3d12DepthStencilPool[key].ref());
-        }
-
-        d3d12DeviceContext->OMSetDepthStencilState(d3d12DepthStencilPool[key], renderStates[D3DRS_STENCILREF]);
-    }
-
-    if (rasterizerStateDirty)
-    {
-        rasterizerStateDirty = FALSE;
-
-        char key = rasterizerStateKey;
-        if (slopeScaledDepthBiasDirty)
-        {
-            slopeScaledDepthBiasDirty = FALSE;
-            if (d3d12RasterizerStatePool[key])
-            {
-                D3D11_RASTERIZER_DESC desc;
-                d3d12RasterizerStatePool[key]->GetDesc(&desc);
-                if (desc.SlopeScaledDepthBias != *(FLOAT*)&renderStates[D3DRS_SLOPESCALEDEPTHBIAS])
-                {
-                    d3d12RasterizerStatePool[key] = nullptr;
-                }
-            }
-        }
-        if (d3d12RasterizerStatePool[key] == nullptr)
-        {
-            D3D11_RASTERIZER_DESC desc = to<D3D11_RASTERIZER_DESC>(key);
-            desc.SlopeScaledDepthBias = *(FLOAT*)&renderStates[D3DRS_SLOPESCALEDEPTHBIAS];
-            d3d12Device->CreateRasterizerState(&desc, &d3d12RasterizerStatePool[key].ref());
-        }
-
-        d3d12DeviceContext->RSSetState(d3d12RasterizerStatePool[key]);
-    }
-#endif
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1886,12 +1840,12 @@ HRESULT Direct3DDevice9::FlushShaderConstant()
     if (d3d12VertexConstant)
     {
         d3d12VertexConstant = nullptr;
-        d3d12VertexConstants[constantIndex].right->Unmap(0, nullptr);
+        d3d12VertexConstants[constantIndex].middle->Unmap(0, nullptr);
     }
     if (d3d12PixelConstant)
     {
         d3d12PixelConstant = nullptr;
-        d3d12PixelConstants[constantIndex].right->Unmap(0, nullptr);
+        d3d12PixelConstants[constantIndex].middle->Unmap(0, nullptr);
     }
     d3d12VertexConstantCurrent = nullptr;
     d3d12PixelConstantCurrent = nullptr;
@@ -1904,7 +1858,7 @@ HRESULT Direct3DDevice9::FlushShaderConstant()
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::ViewAlloc(Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle)
+HRESULT Direct3DDevice9::ViewAlloc(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle)
 {
     if (d3d12ViewHeapAvailable == 0)
         return D3DERR_OUTOFVIDEOMEMORY;
@@ -1913,7 +1867,7 @@ HRESULT Direct3DDevice9::ViewAlloc(Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_D
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::ViewFree(Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle)
+HRESULT Direct3DDevice9::ViewFree(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle)
 {
     if (Handle.left.ptr == 0 || Handle.right.ptr == 0)
         return D3D_OK;

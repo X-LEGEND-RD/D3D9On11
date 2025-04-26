@@ -87,8 +87,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     ComPtr<Direct3DShader9> d3d12VertexShader;
     ComPtr<Direct3DShader9> d3d12PixelShader;
-    Pair<Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>, ComPtr<ID3D12Resource>> d3d12VertexConstants[4] = {};
-    Pair<Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>, ComPtr<ID3D12Resource>> d3d12PixelConstants[4] = {};
+    Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12VertexConstants[4] = {};
+    Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12PixelConstants[4] = {};
     void* d3d12VertexConstant = nullptr;
     void* d3d12PixelConstant = nullptr;
     void* d3d12VertexConstantCurrent = nullptr;
@@ -108,16 +108,18 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     D3D12_PRIMITIVE_TOPOLOGY d3d12PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
 
-    //ComPtr<ID3D11RasterizerState> d3d12CopyRasterizerState;
-    //ComPtr<ID3D11VertexShader> d3d12CopyVertexShader;
-    //ComPtr<ID3D11PixelShader> d3d12CopyPixelShader;
+    WORD copyBlendStateKey = 0;
+    BYTE copyDepthStencilStateKey = 0;
+    char copyRasterizerStateKey = 0;
+    ComPtr<Direct3DShader9> d3d12CopyVertexShader;
+    ComPtr<Direct3DShader9> d3d12CopyPixelShader;
 
     ComPtr<ID3D12DescriptorHeap> d3d12ViewHeap;
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12ViewHandle = nullptr;
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12ViewHandle = nullptr;
     UINT d3d12ViewHeapAvailable = 0;
 
     ComPtr<ID3D12DescriptorHeap> d3d12SamplerHeap;
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12SamplerHandle = nullptr;
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12SamplerHandle = nullptr;
     BOOL* d3d12SamplerPool = nullptr;
 
     Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode);
@@ -264,8 +266,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     HRESULT STDMETHODCALLTYPE Leave();
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE FlushShaderConstant();
-    HRESULT STDMETHODCALLTYPE ViewAlloc(Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle);
-    HRESULT STDMETHODCALLTYPE ViewFree(Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
+    HRESULT STDMETHODCALLTYPE ViewAlloc(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle);
+    HRESULT STDMETHODCALLTYPE ViewFree(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
 };
 
 }   // namespace d3d12

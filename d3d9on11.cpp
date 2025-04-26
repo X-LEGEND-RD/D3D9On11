@@ -7,7 +7,9 @@
 //------------------------------------------------------------------------------
 #include "pch.h"
 #include <d3d11.h>
+#include <d3d12.h>
 #include "d3d11/Direct3D9.h"
+#include "d3d12/Direct3D9.h"
 
 //------------------------------------------------------------------------------
 //  Export
@@ -39,6 +41,18 @@ extern "C" __declspec(dllexport)
 HRESULT WINAPI Direct3DCreate9On11(UINT SDKVersion, IDirect3D9Ex** pDirect3D9Ex)
 {
     ComPtr<IDirect3D9Ex> direct3D9 = new d3d11::Direct3D9;
+    if (direct3D9 == nullptr)
+        return S_FALSE;
+
+    direct3D9->AddRef();
+    (*pDirect3D9Ex) = direct3D9;
+    return S_OK;
+}
+//------------------------------------------------------------------------------
+extern "C" __declspec(dllexport)
+HRESULT WINAPI Direct3DCreate9On12(UINT SDKVersion, IDirect3D9Ex** pDirect3D9Ex)
+{
+    ComPtr<IDirect3D9Ex> direct3D9 = new d3d12::Direct3D9;
     if (direct3D9 == nullptr)
         return S_FALSE;
 

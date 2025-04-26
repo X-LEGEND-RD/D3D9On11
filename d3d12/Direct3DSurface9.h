@@ -27,11 +27,11 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
     D3D12_RESOURCE_BARRIER d3d12ResourceBarrier = {};
 
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12RenderTargetView = {};
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12DepthStencilView = {};
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12DepthStencilViewReadOnly = {};
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12ShaderResourceView = {};
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12UnorderedAccessView = {};
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12RenderTargetView = {};
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12DepthStencilView = {};
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12DepthStencilViewReadOnly = {};
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12ShaderResourceView = {};
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12UnorderedAccessView = {};
 
     Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, UINT MipSlice = 0, UINT ArraySlice = 0, UINT MipLevels = 0);
     virtual ~Direct3DSurface9();
