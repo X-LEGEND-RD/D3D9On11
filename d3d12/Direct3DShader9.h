@@ -19,6 +19,8 @@ struct Direct3DShader9 : public Direct3DResource9<IDirect3DResource9>
                        , public Direct3DEnum9
 {
     DWORD* function = nullptr;
+    DWORD length = 0;
+
     void* pipelineStates = nullptr;
 
     Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction);

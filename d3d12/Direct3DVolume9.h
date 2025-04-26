@@ -25,12 +25,11 @@ struct Direct3DVolume9 : public Unknown<IDirect3DVolume9>
 
     ComPtr<ID3D12Resource> d3d12Resource;
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
-    D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
     D3D12_RESOURCE_BARRIER d3d12ResourceBarrier = {};
 
     Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12ShaderResourceView = {};
 
-    Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, UINT MipSlice = 0, UINT ArraySlice = 0, UINT MipLevels = 0);
+    Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT MipSlice = 0, UINT ArraySlice = 0, UINT MipLevels = 0);
     virtual ~Direct3DVolume9();
 
     /*** IUnknown methods ***/

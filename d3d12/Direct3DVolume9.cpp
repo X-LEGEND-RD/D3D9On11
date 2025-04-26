@@ -15,7 +15,7 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, UINT MipSlice, UINT ArraySlice, UINT MipLevels)
+Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT MipSlice, UINT ArraySlice, UINT MipLevels)
 {
     device = pDevice;
 
@@ -25,7 +25,6 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D1
 
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
-    d3d12ResourceAddress = pD3D12Resource->GetGPUVirtualAddress();
     d3d12ResourceBarrier =
     {
         .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
@@ -34,8 +33,8 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D1
         {
             .pResource = d3d12Resource,
             .Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-            .StateBefore = D3D12_RESOURCE_STATE_COMMON,
-            .StateAfter = D3D12_RESOURCE_STATE_COMMON,
+            .StateBefore = States,
+            .StateAfter = States,
         },
     };
 
@@ -48,20 +47,21 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D1
         {
             .Format = d3d12ResourceDesc.Format,
             .ViewDimension = D3D12_SRV_DIMENSION_TEXTURE3D,
+            .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
             .Texture3D =
             {
                 .MipLevels = d3d12ResourceDesc.MipLevels,
             },
         };
 
-        device->ViewAlloc(d3d12ShaderResourceView);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView);
         device->d3d12Device->CreateShaderResourceView(d3d12Resource, &shaderResourceViewDesc, d3d12ShaderResourceView.left);
     }
 }
 //------------------------------------------------------------------------------
 Direct3DVolume9::~Direct3DVolume9()
 {
-    device->ViewFree(d3d12ShaderResourceView);
+    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::QueryInterface(REFIID riid, void** ppvObj)
@@ -111,7 +111,7 @@ HRESULT Direct3DVolume9::GetDesc(D3DVOLUME_DESC* pDesc)
 
     pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
     pDesc->Type = D3DRTYPE_VOLUME;
-    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags);
+    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags, prop.CPUPageProperty);
     pDesc->Pool = to<D3DPOOL>(prop.Type);
     pDesc->Width = UINT(d3d12ResourceDesc.Width >> mipSlice);
     pDesc->Height = d3d12ResourceDesc.Height >> mipSlice;

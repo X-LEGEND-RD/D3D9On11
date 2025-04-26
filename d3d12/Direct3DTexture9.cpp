@@ -16,15 +16,14 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DTexture9::Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource) : Direct3DBaseTexture9<IDirect3DTexture9>(pDevice, pD3D12Resource)
+Direct3DTexture9::Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States) : Direct3DBaseTexture9<IDirect3DTexture9>(pDevice, pD3D12Resource)
 {
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
-    d3d12ResourceAddress = pD3D12Resource->GetGPUVirtualAddress();
 
     for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
     {
-        surfaces[mip] = new Direct3DSurface9(pDevice, pD3D12Resource, mip, 0, d3d12ResourceDesc.MipLevels);
+        surfaces[mip] = new Direct3DSurface9(pDevice, pD3D12Resource, States, mip, 0, d3d12ResourceDesc.MipLevels);
     }
 
     d3d12ShaderResourceView = surfaces[0]->d3d12ShaderResourceView.right;
@@ -61,7 +60,7 @@ HRESULT Direct3DTexture9::GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc)
 
     pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
     pDesc->Type = D3DRTYPE_TEXTURE;
-    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags);
+    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags, prop.CPUPageProperty);
     pDesc->Pool = to<D3DPOOL>(prop.Type);
     pDesc->MultiSampleType = D3DMULTISAMPLE_TYPE(d3d12ResourceDesc.SampleDesc.Count);
     pDesc->MultiSampleQuality = d3d12ResourceDesc.SampleDesc.Quality;
@@ -88,28 +87,18 @@ HRESULT Direct3DTexture9::GetSurfaceLevel(UINT Level, IDirect3DSurface9** ppSurf
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::LockRect(UINT Level, D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags)
 {
-    UINT subresource = D3D12CalcSubresource(Level, 0, 1, d3d12ResourceDesc.MipLevels, 1);
-    void* data = nullptr;
-    if (device->Enter() != D3D_OK)
+    if (Level >= 16 || surfaces[Level] == nullptr)
         return D3DERR_NOTAVAILABLE;
-    if (d3d12Resource->Map(subresource, nullptr, &data) == S_OK)
-    {
-        device->Leave();
-        D3D12ComputePitch(d3d12ResourceDesc.Format, d3d12ResourceDesc.Width, d3d12ResourceDesc.Height, &pLockedRect->Pitch, nullptr);
-        pLockedRect->pBits = data;
-        return D3D_OK;
-    }
-    device->Leave();
-    return D3DERR_NOTAVAILABLE;
+
+    return surfaces[Level]->LockRect(pLockedRect, pRect, Flags);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::UnlockRect(UINT Level)
 {
-    UINT subresource = D3D12CalcSubresource(Level, 0, 1, d3d12ResourceDesc.MipLevels, 1);
-    device->Enter();
-    d3d12Resource->Unmap(subresource, nullptr);
-    device->Leave();
-    return D3D_OK;
+    if (Level >= 16 || surfaces[Level] == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
+    return surfaces[Level]->UnlockRect();
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::AddDirtyRect(CONST RECT* pDirtyRect)

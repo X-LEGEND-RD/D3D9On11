@@ -31,7 +31,12 @@ namespace d3d12
 //------------------------------------------------------------------------------
 Direct3DShader9::Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction) : Direct3DResource9(pDevice)
 {
-    function = new DWORD[pFunction[6]];
+    length = pFunction[6];
+    function = new DWORD[length];
+    for (DWORD i = 0; i < length; ++i)
+    {
+        function[i] = pFunction[i];
+    }
 }
 //------------------------------------------------------------------------------
 Direct3DShader9::~Direct3DShader9()
@@ -84,16 +89,16 @@ HRESULT Direct3DShader9::SetPipelineState(ID3D12GraphicsCommandList* pCommandLis
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc =
         {
-            .pRootSignature = nullptr,
+            .pRootSignature = device->d3d12RootSignature,
             .VS =
             {
                 .pShaderBytecode = function,
-                .BytecodeLength = function[6],
+                .BytecodeLength = length,
             },
             .PS =
             {
                 .pShaderBytecode = pixelShader ? pixelShader->function : nullptr,
-                .BytecodeLength = pixelShader ? pixelShader->function[6] : 0
+                .BytecodeLength = pixelShader ? pixelShader->length : 0,
             },
             .BlendState = to<D3D12_BLEND_DESC>(device->blendStateKey),
             .SampleMask = UINT_MAX,

@@ -21,6 +21,8 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
 {
     device = pDevice;
 
+    backBuffer = new Direct3DSurface9(device);
+
     presentationParameters = (*pPresentationParameters);
 
     DXGI_SWAP_CHAIN_DESC swapChainDesc =
@@ -52,23 +54,12 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
     if (dxgiSwapChain == nullptr)
         return;
 
-    for (UINT i = 0; i < swapChainDesc.BufferCount && i < _ARRAYSIZE(backBuffers); ++i)
-    {
-        ComPtr<ID3D12Resource> resource;
-        dxgiSwapChain->GetBuffer(i, IID_PPV_ARGS(&resource.ref()));
-        if (resource == nullptr)
-            continue;
-
-        backBuffers[i] = new Direct3DSurface9(pDevice, resource);
-        device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, device->d3d12CommandAllocator, nullptr, IID_PPV_ARGS(&d3d12CommandLists[i].ref()));
-        if (d3d12CommandLists[i] == nullptr)
-            continue;
-        d3d12CommandLists[i]->Close();
-    }
+    Reset(pPresentationParameters);
 }
 //------------------------------------------------------------------------------
 Direct3DSwapChain9::~Direct3DSwapChain9()
 {
+    Pop();
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
@@ -88,7 +79,21 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
     device->FlushShaderConstant();
-    return dxgiSwapChain->Present(0, 0);
+
+    backBuffer->Barrier(device->d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
+
+    UINT index = dxgiSwapChain->GetCurrentBackBufferIndex();
+    d3d12Fences[index] = device->d3d12FenceCurrent;
+    device->Fence(FALSE);
+
+    device->d3d12CommandList->Close();
+    device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&device->d3d12CommandList.ref());
+    device->d3d12CommandList = nullptr;
+
+    Pop();
+    HRESULT result = dxgiSwapChain->Present(0, 0);
+    Push();
+    return result;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::GetFrontBufferData(IDirect3DSurface9* pDestSurface)
@@ -98,10 +103,15 @@ HRESULT Direct3DSwapChain9::GetFrontBufferData(IDirect3DSurface9* pDestSurface)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::GetBackBuffer(UINT iBackBuffer, D3DBACKBUFFER_TYPE Type, IDirect3DSurface9** ppBackBuffer)
 {
-    if (iBackBuffer >= _ARRAYSIZE(backBuffers) || backBuffers[iBackBuffer] == nullptr)
+    if (backBuffer == nullptr)
         return D3DERR_NOTAVAILABLE;
-    backBuffers[iBackBuffer]->AddRef();
-    (*ppBackBuffer) = backBuffers[iBackBuffer];
+    backBuffer->AddRef();
+    (*ppBackBuffer) = backBuffer;
+
+    // Hack
+    if (device->swapChain == nullptr)
+        device->swapChain = this;
+
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -155,11 +165,14 @@ HRESULT Direct3DSwapChain9::GetDisplayModeEx(D3DDISPLAYMODEEX* pMode, D3DDISPLAY
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters)
 {
+    Pop();
     presentationParameters = (*pPresentationParameters);
 
     for (auto& backBuffer : backBuffers)
         backBuffer = nullptr;
     depthStencil = nullptr;
+    for (auto& commandAllocator : d3d12CommandAllocators)
+        commandAllocator = nullptr;
     for (auto& commandList : d3d12CommandLists)
         commandList = nullptr;
 
@@ -178,9 +191,60 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
         if (resource == nullptr)
             continue;
 
-        backBuffers[i] = new Direct3DSurface9(device, resource);
-        device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, device->d3d12CommandAllocator, nullptr, IID_PPV_ARGS(&d3d12CommandLists[i].ref()));
+        backBuffers[i] = new Direct3DSurface9(device, resource, D3D12_RESOURCE_STATE_PRESENT);
+        device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[i].ref()));
+        if (d3d12CommandAllocators[i] == nullptr)
+            continue;
+        device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, d3d12CommandAllocators[i], nullptr, IID_PPV_ARGS(&d3d12CommandLists[i].ref()));
+        if (d3d12CommandLists[i] == nullptr)
+            continue;
+        d3d12CommandLists[i]->Close();
     }
+
+    Push();
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT64* pFenceValue)
+{
+    UINT index = dxgiSwapChain->GetCurrentBackBufferIndex();
+    if (device->d3d12Fence->GetCompletedValue() < d3d12Fences[index])
+    {
+        device->d3d12Fence->SetEventOnCompletion(d3d12Fences[index], device->d3d12FenceEvent);
+        WaitForSingleObject(device->d3d12FenceEvent, INFINITE);
+    }
+
+    d3d12CommandAllocators[index]->Reset();
+    d3d12CommandLists[index]->Reset(d3d12CommandAllocators[index], nullptr);
+    d3d12CommandLists[index]->AddRef();
+    (*pCommandList) = d3d12CommandLists[index];
+    (*pFenceValue) = d3d12Fences[index];
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::Push()
+{
+    UINT index = dxgiSwapChain->GetCurrentBackBufferIndex();
+    if (backBuffers[index] == nullptr)
+        return D3DERR_OUTOFVIDEOMEMORY;
+    backBuffer->d3d12Resource = backBuffers[index]->d3d12Resource;
+    backBuffer->d3d12ResourceDesc = backBuffers[index]->d3d12ResourceDesc;
+    backBuffer->d3d12ResourceBarrier = backBuffers[index]->d3d12ResourceBarrier;
+    backBuffer->d3d12RenderTargetView = backBuffers[index]->d3d12RenderTargetView;
+    backBuffer->d3d12ShaderResourceView = backBuffers[index]->d3d12ShaderResourceView;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::Pop()
+{
+    UINT index = dxgiSwapChain->GetCurrentBackBufferIndex();
+    if (backBuffers[index])
+        backBuffers[index]->d3d12ResourceBarrier = backBuffer->d3d12ResourceBarrier;
+    backBuffer->d3d12Resource = nullptr;
+    backBuffer->d3d12ResourceDesc = {};
+    backBuffer->d3d12ResourceBarrier = {};
+    backBuffer->d3d12RenderTargetView = {};
+    backBuffer->d3d12ShaderResourceView = {};
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

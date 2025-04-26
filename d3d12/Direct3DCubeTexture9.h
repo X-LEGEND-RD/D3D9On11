@@ -25,7 +25,7 @@ struct Direct3DCubeTexture9 : public Direct3DBaseTexture9<IDirect3DCubeTexture9>
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
     D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
 
-    Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource);
+    Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
     virtual ~Direct3DCubeTexture9();
 
     /*** IUnknown methods ***/

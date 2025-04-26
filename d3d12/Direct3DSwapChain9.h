@@ -19,12 +19,14 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
 {
     Direct3DDevice9* device = nullptr;
 
+    ComPtr<Direct3DSurface9> backBuffer;
     ComPtr<Direct3DSurface9> backBuffers[4];
     ComPtr<Direct3DSurface9> depthStencil;
 
     D3DPRESENT_PARAMETERS presentationParameters = {};
 
     ComPtr<IDXGISwapChain3> dxgiSwapChain;
+    ComPtr<ID3D12CommandAllocator> d3d12CommandAllocators[4];
     ComPtr<ID3D12GraphicsCommandList> d3d12CommandLists[4];
     UINT64 d3d12Fences[4] = {};
 
@@ -48,6 +50,9 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
 
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
+    HRESULT STDMETHODCALLTYPE GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT64* pFenceValue);
+    HRESULT STDMETHODCALLTYPE Push();
+    HRESULT STDMETHODCALLTYPE Pop();
 };
 
 }   // namespace d3d12

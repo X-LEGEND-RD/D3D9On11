@@ -39,6 +39,24 @@ Direct3D9::Direct3D9()
     if (D3D12SerializeRootSignature == nullptr)
         return;
 
+#if defined(_DEBUG)
+    ID3D12Debug* debug = nullptr;
+    if (debug == nullptr)
+    {
+        PFN_D3D12_GET_DEBUG_INTERFACE D3D12GetDebugInterface;
+        (void*&)D3D12GetDebugInterface = GetProcAddress(d3d12, "D3D12GetDebugInterface");
+        if (D3D12GetDebugInterface)
+        {
+            HRESULT hResult = D3D12GetDebugInterface(IID_PPV_ARGS(&debug));
+            if (hResult == S_OK)
+            {
+                debug->EnableDebugLayer();
+                debug->Release();
+            }
+        }
+    }
+#endif
+
     CreateDXGIFactory1(IID_PPV_ARGS(&dxgiFactory.ref()));
     if (dxgiFactory == nullptr)
         return;
@@ -60,6 +78,54 @@ Direct3D9::Direct3D9()
 
         dxgiAdapter = nullptr;
     }
+
+    D3D12_DESCRIPTOR_RANGE ranges[INDEX_MAX] = {};
+    D3D12_ROOT_PARAMETER parameters[INDEX_MAX] = {};
+    for (int i = 0; i < INDEX_MAX; ++i)
+    {
+        parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        parameters[i].DescriptorTable.NumDescriptorRanges = 1;
+        parameters[i].DescriptorTable.pDescriptorRanges = &ranges[i];
+        parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+        if (i >= INDEX_CONSTANT_PIXEL)
+        {
+            ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
+            ranges[i].BaseShaderRegister = i - INDEX_CONSTANT_PIXEL;
+        }
+        else if (i >= INDEX_CONSTANT_VERTEX)
+        {
+            parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+            ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
+            ranges[i].BaseShaderRegister = i - INDEX_CONSTANT_VERTEX;
+        }
+        else if (i >= INDEX_SAMPLE_PIXEL)
+        {
+            ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER;
+            ranges[i].BaseShaderRegister = i - INDEX_SAMPLE_PIXEL;
+        }
+        else if (i >= INDEX_TEXTURE_PIXEL)
+        {
+            ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+            ranges[i].BaseShaderRegister = i - INDEX_TEXTURE_PIXEL;
+        }
+        ranges[i].NumDescriptors = 1;
+    }
+
+    D3D12_ROOT_SIGNATURE_DESC desc =
+    {
+        .NumParameters = INDEX_MAX,
+        .pParameters = parameters,
+        .Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT |
+            D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
+            D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS |
+            D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS,
+    };
+
+    ComPtr<ID3DBlob> blob;
+    D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &blob.ref(), nullptr);
+    if (blob == nullptr)
+        return;
+    d3d12Device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&d3d12RootSignature.ref()));
 }
 //------------------------------------------------------------------------------
 Direct3D9::~Direct3D9()

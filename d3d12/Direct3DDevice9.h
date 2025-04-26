@@ -75,8 +75,9 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BOOL presentDeviceRemoved = FALSE;
 
     ComPtr<ID3D12Device> d3d12Device;
+    ComPtr<ID3D12RootSignature> d3d12RootSignature;
+
     ComPtr<ID3D12CommandQueue> d3d12CommandQueue;
-    ComPtr<ID3D12CommandAllocator> d3d12CommandAllocator;
     ComPtr<ID3D12GraphicsCommandList> d3d12CommandList;
     ComPtr<ID3D12Fence> d3d12Fence;
     HANDLE d3d12FenceEvent = nullptr;
@@ -114,12 +115,9 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     ComPtr<Direct3DShader9> d3d12CopyVertexShader;
     ComPtr<Direct3DShader9> d3d12CopyPixelShader;
 
-    ComPtr<ID3D12DescriptorHeap> d3d12ViewHeap;
-    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12ViewHandle = nullptr;
-    UINT d3d12ViewHeapAvailable = 0;
-
-    ComPtr<ID3D12DescriptorHeap> d3d12SamplerHeap;
-    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12SamplerHandle = nullptr;
+    ComPtr<ID3D12DescriptorHeap> d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES];
+    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
+    UINT d3d12HeapAvailables[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
     BOOL* d3d12SamplerPool = nullptr;
 
     Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode);
@@ -266,8 +264,9 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     HRESULT STDMETHODCALLTYPE Leave();
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE FlushShaderConstant();
-    HRESULT STDMETHODCALLTYPE ViewAlloc(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle);
-    HRESULT STDMETHODCALLTYPE ViewFree(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
+    HRESULT STDMETHODCALLTYPE Fence(BOOL Wait);
+    HRESULT STDMETHODCALLTYPE HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle);
+    HRESULT STDMETHODCALLTYPE HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
 };
 
 }   // namespace d3d12

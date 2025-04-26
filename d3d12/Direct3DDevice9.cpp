@@ -39,12 +39,12 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         fullscreenDisplayMode = (*pFullscreenDisplayMode);
 
     d3d12Device = d3d9->d3d12Device;
+    d3d12RootSignature = d3d9->d3d12RootSignature;
 
     D3D12_COMMAND_QUEUE_DESC queueDesc = {};
     queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
     queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
     d3d12Device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&d3d12CommandQueue.ref()));
-    d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocator.ref()));
     d3d12Device->CreateFence(d3d12FenceCurrent, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&d3d12Fence.ref()));
     d3d12FenceEvent = CreateEventA(nullptr, FALSE, TRUE, nullptr);
     d3d12FenceCurrent++;
@@ -105,58 +105,50 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         }
     }
 
-    if (d3d12ViewHeap == nullptr)
+    for (int i = 0; i < D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES; ++i)
     {
         D3D12_DESCRIPTOR_HEAP_DESC desc =
         {
-            .Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-            .NumDescriptors = 65536,
-            .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
+            .Type = D3D12_DESCRIPTOR_HEAP_TYPE(i),
             .NodeMask = 1,
         };
-        d3d12Device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&d3d12ViewHeap.ref()));
-    }
-    d3d12ViewHandle = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[65536]{};
-    d3d12ViewHeapAvailable = 65536;
-    if (d3d12ViewHeap)
-    {
-        D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = d3d12ViewHeap->GetCPUDescriptorHandleForHeapStart();
-        D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = d3d12ViewHeap->GetGPUDescriptorHandleForHeapStart();
-        UINT size = d3d12Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-        for (int i = 0; i < 65536; ++i)
+
+        switch (desc.Type)
         {
-            d3d12ViewHandle[i].left = cpuHandle;
-            d3d12ViewHandle[i].right = gpuHandle;
+        case D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV:
+            desc.NumDescriptors = 65536;
+            desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+            break;
+        case D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER:
+            desc.NumDescriptors = 128;
+            desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+            break;
+        case D3D12_DESCRIPTOR_HEAP_TYPE_RTV:
+            desc.NumDescriptors = 1024;
+            break;
+        case D3D12_DESCRIPTOR_HEAP_TYPE_DSV:
+            desc.NumDescriptors = 64;
+            break;
+        default:
+            break;
+        }
+
+        d3d12Device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&d3d12Heaps[i].ref()));
+        d3d12HeapHandles[i] = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[desc.NumDescriptors];
+        d3d12HeapAvailables[i] = desc.NumDescriptors;
+
+        D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = d3d12Heaps[i]->GetCPUDescriptorHandleForHeapStart();
+        D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = desc.Flags ? d3d12Heaps[i]->GetGPUDescriptorHandleForHeapStart() : D3D12_GPU_DESCRIPTOR_HANDLE{};
+        UINT size = d3d12Device->GetDescriptorHandleIncrementSize(desc.Type);
+        for (UINT i = 0; i < desc.NumDescriptors; ++i)
+        {
+            d3d12HeapHandles[desc.Type][i].left = cpuHandle;
+            d3d12HeapHandles[desc.Type][i].right = gpuHandle;
             cpuHandle.ptr += size;
             gpuHandle.ptr += size;
         }
     }
-    if (d3d12SamplerHeap == nullptr)
-    {
-        D3D12_DESCRIPTOR_HEAP_DESC desc =
-        {
-            .Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,
-            .NumDescriptors = 128,
-            .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
-            .NodeMask = 1,
-        };
-        d3d12Device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&d3d12SamplerHeap.ref()));
-    }
-    d3d12SamplerHandle = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[128]{};
     d3d12SamplerPool = new BOOL[128]{};
-    if (d3d12SamplerHeap)
-    {
-        D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = d3d12SamplerHeap->GetCPUDescriptorHandleForHeapStart();
-        D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = d3d12SamplerHeap->GetGPUDescriptorHandleForHeapStart();
-        UINT size = d3d12Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
-        for (int i = 0; i < 128; ++i)
-        {
-            d3d12SamplerHandle[i].left = cpuHandle;
-            d3d12SamplerHandle[i].right = gpuHandle;
-            cpuHandle.ptr += size;
-            gpuHandle.ptr += size;
-        }
-    }
 
     rasterizerStateDirty = TRUE;
     copyBlendStateKey = blendStateKey;
@@ -168,8 +160,10 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
 {
-    delete[] d3d12ViewHandle;
-    delete[] d3d12SamplerHandle;
+    for (int i = 0; i < D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES; ++i)
+    {
+        delete[] d3d12HeapHandles[i];
+    }
     delete[] d3d12SamplerPool;
 }
 //------------------------------------------------------------------------------
@@ -312,7 +306,11 @@ void Direct3DDevice9::GetGammaRamp(UINT iSwapChain, D3DGAMMARAMP* pRamp)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DTexture9** ppTexture, HANDLE* pSharedHandle)
 {
-    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
+    D3D12_HEAP_PROPERTIES prop =
+    {
+        .Type = to<D3D12_HEAP_TYPE>(Usage, Pool),
+        .CPUPageProperty = to<D3D12_CPU_PAGE_PROPERTY>(Usage, Pool),
+    };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -320,6 +318,7 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
         .Height = Height,
         .DepthOrArraySize = 1,
         .MipLevels = UINT16(Levels),
+        .Format = to<DXGI_FORMAT>(Format),
         .SampleDesc = { .Count = 1 },
     };
 
@@ -327,10 +326,10 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
         return D3DERR_WRONGTEXTUREFORMAT;
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DTexture9> texture = new Direct3DTexture9(this, d3d12Resource);
+    ComPtr<Direct3DTexture9> texture = new Direct3DTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_COPY_DEST);
     if (texture == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -341,7 +340,11 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DVolumeTexture9** ppVolumeTexture, HANDLE* pSharedHandle)
 {
-    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
+    D3D12_HEAP_PROPERTIES prop =
+    {
+        .Type = to<D3D12_HEAP_TYPE>(Usage, Pool),
+        .CPUPageProperty = to<D3D12_CPU_PAGE_PROPERTY>(Usage, Pool),
+    };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE3D,
@@ -349,6 +352,7 @@ HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth
         .Height = Height,
         .DepthOrArraySize = UINT16(Depth),
         .MipLevels = UINT16(Levels),
+        .Format = to<DXGI_FORMAT>(Format),
         .SampleDesc = { .Count = 1 },
     };
 
@@ -356,10 +360,10 @@ HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth
         return D3DERR_WRONGTEXTUREFORMAT;
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DVolumeTexture9> texture = new Direct3DVolumeTexture9(this, d3d12Resource);
+    ComPtr<Direct3DVolumeTexture9> texture = new Direct3DVolumeTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_COPY_DEST);
     if (texture == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -370,7 +374,11 @@ HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DCubeTexture9** ppCubeTexture, HANDLE* pSharedHandle)
 {
-    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
+    D3D12_HEAP_PROPERTIES prop =
+    {
+        .Type = to<D3D12_HEAP_TYPE>(Usage, Pool),
+        .CPUPageProperty = to<D3D12_CPU_PAGE_PROPERTY>(Usage, Pool),
+    };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -378,6 +386,7 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
         .Height = EdgeLength,
         .DepthOrArraySize = 6,
         .MipLevels = UINT16(Levels),
+        .Format = to<DXGI_FORMAT>(Format),
         .SampleDesc = {.Count = 1 },
     };
 
@@ -385,10 +394,10 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
         return D3DERR_WRONGTEXTUREFORMAT;
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DCubeTexture9> texture = new Direct3DCubeTexture9(this, d3d12Resource);
+    ComPtr<Direct3DCubeTexture9> texture = new Direct3DCubeTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_COPY_DEST);
     if (texture == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -628,20 +637,13 @@ HRESULT Direct3DDevice9::BeginScene()
     if (swapChain == nullptr)
         return D3DERR_NOTAVAILABLE;
 
-    UINT index = swapChain->dxgiSwapChain->GetCurrentBackBufferIndex();
-    if (d3d12Fence->GetCompletedValue() < swapChain->d3d12Fences[index])
-    {
-        d3d12Fence->SetEventOnCompletion(swapChain->d3d12Fences[index], d3d12FenceEvent);
-        WaitForSingleObject(d3d12FenceEvent, INFINITE);
-    }
-
-    d3d12CommandList = swapChain->d3d12CommandLists[index];
-    d3d12FenceComplete = swapChain->d3d12Fences[index];
+    d3d12CommandList = nullptr;
+    swapChain->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
     if (d3d12CommandList == nullptr)
         return D3DERR_NOTAVAILABLE;
-    d3d12CommandList->Reset(d3d12CommandAllocator, nullptr);
+    d3d12CommandList->SetGraphicsRootSignature(d3d12RootSignature);
 
-    ID3D12DescriptorHeap* heaps[] = { d3d12ViewHeap, d3d12SamplerHeap };
+    ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
     d3d12CommandList->SetDescriptorHeaps(_ARRAYSIZE(heaps), heaps);
 
     viewportDirty = TRUE;
@@ -654,6 +656,8 @@ HRESULT Direct3DDevice9::BeginScene()
     textureDirty = TRUE;
     samplerDirty = TRUE;
 #endif
+
+    d3d12PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -685,6 +689,7 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
         {
             if (renderTargets[i] == nullptr)
                 break;
+            renderTargets[i]->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
             if (discard)
             {
                 d3d12CommandList->DiscardResource(renderTargets[i]->d3d12Resource, nullptr);
@@ -1138,13 +1143,13 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
 
         for (UINT i = 0; i < 4; ++i)
         {
-            ViewFree(d3d12VertexConstants[i]);
+            HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12VertexConstants[i]);
             d3d12VertexConstants[i].middle = nullptr;
 
             d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].middle.ref()));
             if (d3d12VertexConstants[i].middle == nullptr)
                 continue;
-            ViewAlloc(d3d12VertexConstants[i]);
+            HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12VertexConstants[i]);
 
             D3D12_CONSTANT_BUFFER_VIEW_DESC viewDesc = {};
             viewDesc.BufferLocation = d3d12VertexConstants[i].middle->GetGPUVirtualAddress();
@@ -1331,13 +1336,13 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
 
         for (UINT i = 0; i < 4; ++i)
         {
-            ViewFree(d3d12PixelConstants[i]);
+            HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12PixelConstants[i]);
             d3d12PixelConstants[i].middle = nullptr;
 
             d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].middle.ref()));
             if (d3d12PixelConstants[i].middle == nullptr)
                 continue;
-            ViewAlloc(d3d12PixelConstants[i]);
+            HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12PixelConstants[i]);
 
             D3D12_CONSTANT_BUFFER_VIEW_DESC viewDesc = {};
             viewDesc.BufferLocation = d3d12PixelConstants[i].middle->GetGPUVirtualAddress();
@@ -1456,16 +1461,6 @@ HRESULT Direct3DDevice9::PresentEx(CONST RECT* pSourceRect, CONST RECT* pDestRec
     if (swapChain == nullptr)
         return D3DERR_NOTAVAILABLE;
 
-    UINT index = swapChain->dxgiSwapChain->GetCurrentBackBufferIndex();
-    swapChain->backBuffers[index]->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
-    swapChain->d3d12Fences[index] = d3d12FenceCurrent;
-    d3d12CommandQueue->Signal(d3d12Fence, d3d12FenceCurrent);
-    d3d12FenceCurrent++;
-
-    d3d12CommandList->Close();
-    d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&d3d12CommandList.ref());
-    d3d12CommandList = nullptr;
-
     HRESULT result = swapChain->Present(pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion, dwFlags);
     if (result == DXGI_ERROR_DEVICE_REMOVED)
     {
@@ -1568,6 +1563,7 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
     D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
     D3D12_RESOURCE_DESC desc =
     {
+        .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
         .Width = Width,
         .Height = Height,
         .DepthOrArraySize = 1,
@@ -1581,10 +1577,10 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
         return D3DERR_WRONGTEXTUREFORMAT;
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_RENDER_TARGET, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DSurface9> surface = new Direct3DSurface9(this, d3d12Resource);
+    ComPtr<Direct3DSurface9> surface = new Direct3DSurface9(this, d3d12Resource, D3D12_RESOURCE_STATE_RENDER_TARGET);
     if (surface == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -1603,6 +1599,7 @@ HRESULT Direct3DDevice9::CreateDepthStencilSurfaceEx(UINT Width, UINT Height, D3
     D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
     D3D12_RESOURCE_DESC desc =
     {
+        .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
         .Width = Width,
         .Height = Height,
         .DepthOrArraySize = 1,
@@ -1611,15 +1608,20 @@ HRESULT Direct3DDevice9::CreateDepthStencilSurfaceEx(UINT Width, UINT Height, D3
         .SampleDesc = { .Count = 1 },
         .Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL,
     };
+    D3D12_CLEAR_VALUE clearValue =
+    {
+        .Format = to<DXGI_FORMAT>(Format),
+        .DepthStencil = { .Depth = 1.0f },
+    };
 
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
         return D3DERR_WRONGTEXTUREFORMAT;
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DSurface9> surface = new Direct3DSurface9(this, d3d12Resource);
+    ComPtr<Direct3DSurface9> surface = new Direct3DSurface9(this, d3d12Resource, D3D12_RESOURCE_STATE_DEPTH_WRITE);
     if (surface == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -1633,10 +1635,7 @@ HRESULT Direct3DDevice9::ResetEx(D3DPRESENT_PARAMETERS* pPresentationParameters,
     if (pPresentationParameters->hDeviceWindow == GetDesktopWindow())
         return D3D_OK;
 
-    d3d12CommandQueue->Signal(d3d12Fence, d3d12FenceCurrent);
-    d3d12Fence->SetEventOnCompletion(d3d12FenceCurrent, d3d12FenceEvent);
-    WaitForSingleObject(d3d12FenceEvent, INFINITE);
-    d3d12FenceCurrent++;
+    Fence(TRUE);
 
     for (DWORD i = 0; i < 8; ++i)
         renderTargets[i] = nullptr;
@@ -1690,12 +1689,16 @@ HRESULT Direct3DDevice9::SetupRenderState()
 
         UINT64 width = 0;
         UINT height = 0;
+        UINT count = 0;
         D3D12_CPU_DESCRIPTOR_HANDLE rtv[8] = {};
         D3D12_CPU_DESCRIPTOR_HANDLE dsv = {};
-        for (DWORD i = 0; i < 8; ++i)
+        for (UINT i = 0; i < 8; ++i)
         {
             if (renderTargets[i] == nullptr)
+            {
+                count = i;
                 break;
+            }
             renderTargets[i]->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
             width = renderTargets[i]->d3d12ResourceDesc.Width;
             height = renderTargets[i]->d3d12ResourceDesc.Height;
@@ -1715,7 +1718,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
             break;
         }
 
-        d3d12CommandList->OMSetRenderTargets(8, rtv, TRUE, &dsv);
+        d3d12CommandList->OMSetRenderTargets(count, rtv, FALSE, &dsv);
 
         if (viewportDirty == FALSE)
         {
@@ -1792,10 +1795,8 @@ HRESULT Direct3DDevice9::SetupRenderState()
         }
     }
 
-    if (textureDirty)
+    if (samplerDirty)
     {
-        textureDirty = FALSE;
-
         do
         {
             DWORD i = 0;
@@ -1807,10 +1808,10 @@ HRESULT Direct3DDevice9::SetupRenderState()
             {
                 d3d12SamplerPool[key] = TRUE;
                 D3D12_SAMPLER_DESC desc = to<D3D12_SAMPLER_DESC>(key);
-                d3d12Device->CreateSampler(&desc, d3d12SamplerHandle[key].left);
+                d3d12Device->CreateSampler(&desc, d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER][key].left);
             }
 
-            d3d12Samplers[i] = d3d12SamplerHandle[key].right;
+            d3d12Samplers[i] = d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER][key].right;
         } while (samplerDirty);
 
         for (UINT i = 0; i < 16; ++i)
@@ -1858,23 +1859,33 @@ HRESULT Direct3DDevice9::FlushShaderConstant()
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::ViewAlloc(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle)
+HRESULT Direct3DDevice9::Fence(BOOL Wait)
 {
-    if (d3d12ViewHeapAvailable == 0)
-        return D3DERR_OUTOFVIDEOMEMORY;
-    d3d12ViewHeapAvailable--;
-    Handle = d3d12ViewHandle[d3d12ViewHeapAvailable];
+    d3d12CommandQueue->Signal(d3d12Fence, d3d12FenceCurrent);
+    if (Wait)
+    {
+        d3d12Fence->SetEventOnCompletion(d3d12FenceCurrent, d3d12FenceEvent);
+        WaitForSingleObject(d3d12FenceEvent, INFINITE);
+    }
+    d3d12FenceCurrent++;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::ViewFree(Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle)
+HRESULT Direct3DDevice9::HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>& Handle)
+{
+    if (d3d12HeapAvailables[Type] == 0)
+        return D3DERR_OUTOFVIDEOMEMORY;
+    d3d12HeapAvailables[Type]--;
+    Handle = d3d12HeapHandles[Type][d3d12HeapAvailables[Type]];
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DDevice9::HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle)
 {
     if (Handle.left.ptr == 0 || Handle.right.ptr == 0)
         return D3D_OK;
-    if (d3d12ViewHeapAvailable >= 65536)
-        return D3DERR_INVALIDCALL;
-    d3d12ViewHandle[d3d12ViewHeapAvailable] = Handle;
-    d3d12ViewHeapAvailable++;
+    d3d12HeapHandles[Type][d3d12HeapAvailables[Type]] = Handle;
+    d3d12HeapAvailables[Type]++;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

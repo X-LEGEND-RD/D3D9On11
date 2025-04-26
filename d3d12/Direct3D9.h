@@ -21,15 +21,20 @@ struct Direct3D9 : public Unknown<IDirect3D9Ex>
     HMODULE dxgi = nullptr;
 
     ComPtr<ID3D12Device> d3d12Device;
+    ComPtr<ID3D12RootSignature> d3d12RootSignature;
 
     ComPtr<IDXGIAdapter1> dxgiAdapter;
     ComPtr<IDXGIFactory4> dxgiFactory;
     ComPtr<IDXGIOutput> dxgiOutput;
 
-    enum { INDEX_TEXTURE_PIXEL      = 0 };
-    enum { INDEX_SAMPLE_PIXEL       = 16 };
-    enum { INDEX_CONSTANT_VERTEX    = 32 };
-    enum { INDEX_CONSTANT_PIXEL     = 33 };
+    enum DescriptorIndex
+    {
+        INDEX_TEXTURE_PIXEL     = 0,
+        INDEX_SAMPLE_PIXEL      = 16,
+        INDEX_CONSTANT_VERTEX   = 32,
+        INDEX_CONSTANT_PIXEL    = 33,
+        INDEX_MAX,
+    };
 
     Direct3D9();
     virtual ~Direct3D9();
