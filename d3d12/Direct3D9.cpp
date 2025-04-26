@@ -134,10 +134,8 @@ Direct3D9::~Direct3D9()
     dxgiFactory = nullptr;
     dxgiAdapter = nullptr;
 
-    if (d3d12Device)
-    {
-        d3d12Device = nullptr;
-    }
+    d3d12Device = nullptr;
+    d3d12RootSignature = nullptr;
 
     if (d3d12)
     {

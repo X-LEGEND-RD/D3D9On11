@@ -129,7 +129,7 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
             D3DADAPTER_IDENTIFIER9 identifier = {};
             device->d3d9->GetAdapterIdentifier(0, 0, &identifier);
 
-            char* message = (char*)malloc(1024);
+            char* message = new char[1024];
             snprintf(message, 1024,
                 "Reason : %s (%08X)\n"
                 "\n"
@@ -148,7 +148,7 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
             {
                 PostQuitMessage(0);
             }
-            free(message);
+            delete[] message;
         }
     }
     Push();

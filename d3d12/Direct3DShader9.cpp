@@ -6,6 +6,8 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#undef _HAS_EXCEPTIONS
+#define _HAS_EXCEPTIONS 0
 #include <unordered_map>
 #include <d3d12.h>
 #include "Direct3D9.h"
@@ -31,7 +33,7 @@ namespace d3d12
 //------------------------------------------------------------------------------
 Direct3DShader9::Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction) : Direct3DResource9(pDevice)
 {
-    length = pFunction[6];
+    length = pFunction[6] / sizeof(DWORD);
     function = new DWORD[length];
     for (DWORD i = 0; i < length; ++i)
     {
@@ -64,28 +66,29 @@ HRESULT Direct3DShader9::SetPipelineState(ID3D12GraphicsCommandList* pCommandLis
         pipelineStates = new ShaderMap;
     }
     auto& map = *(ShaderMap*)pipelineStates;
+    auto* vertexDeclaration = device->vertexDeclaration.ref();
     auto* depthStencl = device->depthStencil.ref();
     int shift = 0;
 
     Key key;
     key.first = device->d3d12PixelShader;
     key.second = 0;
-    key.second ^= size_t(device->blendStateKey)                                   << shift; shift += 15;
-    key.second ^= size_t(device->depthStencilStateKey)                            << shift; shift +=  8;
-    key.second ^= size_t(device->rasterizerStateKey)                              << shift; shift +=  5;
-    key.second ^= size_t(depthStencl ? depthStencl->d3d12ResourceDesc.Format : 0) << shift; shift +=  6;
+    key.second ^= size_t(device->blendStateKey)                                             << shift; shift += 15;
+    key.second ^= size_t(device->depthStencilStateKey)                                      << shift; shift +=  8;
+    key.second ^= size_t(device->rasterizerStateKey)                                        << shift; shift +=  5;
+    key.second ^= size_t(vertexDeclaration ? vertexDeclaration->d3d12InputElementCount : 0) << shift; shift +=  5;
+    key.second ^= size_t(depthStencl ? depthStencl->d3d12ResourceDesc.Format : 0)           << shift; shift +=  6;
     for (auto& renderTarget : device->renderTargets)
     {
         if (renderTarget == nullptr)
             break;
-        key.second ^= size_t(renderTarget->d3d12ResourceDesc.Format)              << shift; shift +=  7;
+        key.second ^= size_t(renderTarget->d3d12ResourceDesc.Format)                        << shift; shift +=  7;
     }
 
     auto& pipelineState = map[key];
     if (pipelineState == nullptr)
     {
         Direct3DShader9* pixelShader = device->d3d12PixelShader;
-        Direct3DVertexDeclaration9* vertexDeclaration = device->vertexDeclaration;
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc =
         {
@@ -93,12 +96,12 @@ HRESULT Direct3DShader9::SetPipelineState(ID3D12GraphicsCommandList* pCommandLis
             .VS =
             {
                 .pShaderBytecode = function,
-                .BytecodeLength = length,
+                .BytecodeLength = length * sizeof(DWORD),
             },
             .PS =
             {
                 .pShaderBytecode = pixelShader ? pixelShader->function : nullptr,
-                .BytecodeLength = pixelShader ? pixelShader->length : 0,
+                .BytecodeLength = pixelShader ? pixelShader->length * sizeof(DWORD) : 0,
             },
             .BlendState = to<D3D12_BLEND_DESC>(device->blendStateKey),
             .SampleMask = UINT_MAX,

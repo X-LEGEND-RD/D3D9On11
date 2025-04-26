@@ -159,10 +159,14 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
 {
-    for (int i = 0; i < D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES; ++i)
-    {
-        delete[] d3d12HeapHandles[i];
-    }
+    swapChain = nullptr;
+    for (auto& texture : pixelTextures)
+        texture = nullptr;
+    for (auto& renderTarget : renderTargets)
+        renderTarget = nullptr;
+    depthStencil = nullptr;
+    for (auto handles : d3d12HeapHandles)
+        delete[] handles;
     delete[] d3d12SamplerPool;
 }
 //------------------------------------------------------------------------------
@@ -1658,7 +1662,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
             break;
         }
 
-        d3d12CommandList->OMSetRenderTargets(count, rtv, FALSE, &dsv);
+        d3d12CommandList->OMSetRenderTargets(count, rtv, TRUE, &dsv);
 
         if (viewportDirty == FALSE)
         {
@@ -1764,11 +1768,11 @@ HRESULT Direct3DDevice9::SetupRenderState()
         }
     }
 
-    if (blendStateDirty || depthStencilStateKey || rasterizerStateKey)
+    if (blendStateDirty || depthStencilStateDirty || rasterizerStateDirty)
     {
         blendStateDirty = FALSE;
-        depthStencilStateKey = FALSE;
-        rasterizerStateKey = FALSE;
+        depthStencilStateDirty = FALSE;
+        rasterizerStateDirty = FALSE;
 
         d3d12VertexShader->SetPipelineState(d3d12CommandList);
     }
