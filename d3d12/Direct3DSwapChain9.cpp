@@ -6,6 +6,7 @@
 // https://opensource.org/licenses/MIT.
 //------------------------------------------------------------------------------
 #include "pch.h"
+#include <stdio.h>
 #include <d3d12.h>
 #include <dxgi1_4.h>
 #include "Direct3D9.h"
@@ -92,6 +93,64 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
 
     Pop();
     HRESULT result = dxgiSwapChain->Present(0, 0);
+    if (result == DXGI_ERROR_DEVICE_REMOVED)
+    {
+        if (device->presentDeviceRemoved == false)
+        {
+            device->presentDeviceRemoved = true;
+
+            const char* text;
+            HRESULT reason = device->d3d12Device->GetDeviceRemovedReason();
+            switch (reason)
+            {
+            case S_OK:
+                text = "S_OK";
+                break;
+            case DXGI_ERROR_DEVICE_HUNG:
+                text = "DXGI_ERROR_DEVICE_HUNG";
+                break;
+            case DXGI_ERROR_DEVICE_REMOVED:
+                text = "DXGI_ERROR_DEVICE_REMOVED";
+                break;
+            case DXGI_ERROR_DEVICE_RESET:
+                text = "DXGI_ERROR_DEVICE_RESET";
+                break;
+            case DXGI_ERROR_DRIVER_INTERNAL_ERROR:
+                text = "DXGI_ERROR_DRIVER_INTERNAL_ERROR";
+                break;
+            case DXGI_ERROR_INVALID_CALL:
+                text = "DXGI_ERROR_INVALID_CALL";
+                break;
+            default:
+                text = "Unknown";
+                break;
+            }
+
+            D3DADAPTER_IDENTIFIER9 identifier = {};
+            device->d3d9->GetAdapterIdentifier(0, 0, &identifier);
+
+            char* message = (char*)malloc(1024);
+            snprintf(message, 1024,
+                "Reason : %s (%08X)\n"
+                "\n"
+                "Description : %s\n"
+                "Driver Version : %d.%d.%d.%d\n"
+                "\n"
+                "[Yes] is continue, [No] is quit",
+                text,
+                reason,
+                identifier.Description,
+                HIWORD(identifier.DriverVersion.HighPart),
+                LOWORD(identifier.DriverVersion.HighPart),
+                HIWORD(identifier.DriverVersion.LowPart),
+                LOWORD(identifier.DriverVersion.LowPart));
+            if (MessageBoxExA(nullptr, message, "D3D9On12", MB_YESNO, 0x0409) == IDNO)
+            {
+                PostQuitMessage(0);
+            }
+            free(message);
+        }
+    }
     Push();
     return result;
 }
