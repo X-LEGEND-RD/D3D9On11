@@ -24,9 +24,7 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 {
     ComPtr<Direct3D9> d3d9;
     ComPtr<Direct3DSwapChain9> swapChain;
-
-    UINT frame = 0;
-    UINT constantIndex = 0;
+    ComPtr<Direct3DSwapChain9> swapChainCurrent;
 
     ComPtr<Direct3DIndexBuffer9> indexBuffer;
     ComPtr<Direct3DVertexBuffer9> vertexBuffers[8];
@@ -55,10 +53,12 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     ComPtr<ID3D11VertexShader> d3d11VertexShader;
     ComPtr<ID3D11PixelShader> d3d11PixelShader;
-    ComPtr<ID3D11Buffer> d3d11VertexConstants[4];
-    ComPtr<ID3D11Buffer> d3d11PixelConstants[4];
-    void* d3d11VertexConstant = nullptr;
-    void* d3d11PixelConstant = nullptr;
+//    ComPtr<ID3D11Buffer> d3d11VertexConstants[4];
+//    ComPtr<ID3D11Buffer> d3d11PixelConstants[4];
+//    void* d3d11VertexConstant = nullptr;
+//    void* d3d11PixelConstant = nullptr;
+    ComPtr<ID3D11Buffer> d3d11VertexConstant;
+    ComPtr<ID3D11Buffer> d3d11PixelConstant;
     void* d3d11VertexConstantCurrent = nullptr;
     void* d3d11PixelConstantCurrent = nullptr;
     UINT d3d11VertexConstantOffset = 0;
@@ -228,7 +228,6 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     HRESULT STDMETHODCALLTYPE Enter();
     HRESULT STDMETHODCALLTYPE Leave();
     HRESULT STDMETHODCALLTYPE SetupRenderState();
-    HRESULT STDMETHODCALLTYPE FlushShaderConstant();
 };
 
 }   // namespace d3d11

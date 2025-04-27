@@ -22,6 +22,8 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     UINT arraySlice = 0;
     UINT mipLevels = 0;
 
+    Direct3DSwapChain9* swapChain = nullptr;
+
     D3D11_TEXTURE2D_DESC d3d11TextureDesc = {};
     ComPtr<ID3D11Texture2D> d3d11Texture;
 

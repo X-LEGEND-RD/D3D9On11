@@ -50,7 +50,7 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
         renderTargetViewDesc.Format = d3d12ResourceDesc.Format;
         renderTargetViewDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
 
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, d3d12RenderTargetView);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, &d3d12RenderTargetView);
         device->d3d12Device->CreateRenderTargetView(pD3D12Resource, &renderTargetViewDesc, d3d12RenderTargetView.left);
     }
     if (d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)
@@ -62,12 +62,12 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
         if (depthStencilViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
             depthStencilViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilView);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, &d3d12DepthStencilView);
         device->d3d12Device->CreateDepthStencilView(pD3D12Resource, &depthStencilViewDesc, d3d12DepthStencilView.left);
 
         depthStencilViewDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH | D3D12_DSV_FLAG_READ_ONLY_STENCIL;
 
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilViewReadOnly);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, &d3d12DepthStencilViewReadOnly);
         device->d3d12Device->CreateDepthStencilView(pD3D12Resource, &depthStencilViewDesc, d3d12DepthStencilViewReadOnly.left);
     }
     if ((d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE) == 0)
@@ -88,7 +88,7 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
         if (shaderResourceViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
             shaderResourceViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
 
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, &d3d12ShaderResourceView);
         device->d3d12Device->CreateShaderResourceView(pD3D12Resource, &shaderResourceViewDesc, d3d12ShaderResourceView.left);
     }
     if (d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS)
@@ -103,7 +103,7 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
             },
         };
 
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12UnorderedAccessView);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, &d3d12UnorderedAccessView);
         device->d3d12Device->CreateUnorderedAccessView(pD3D12Resource, nullptr, &unorderedAccessViewDesc, d3d12UnorderedAccessView.left);
     }
 }
@@ -114,11 +114,11 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice) : Direct3DResource9
 //------------------------------------------------------------------------------
 Direct3DSurface9::~Direct3DSurface9()
 {
-    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, d3d12RenderTargetView);
-    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilView);
-    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilViewReadOnly);
-    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView);
-    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12UnorderedAccessView);
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, { d3d12RenderTargetView, d3d12Resource });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, { d3d12DepthStencilView, d3d12Resource });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, { d3d12DepthStencilViewReadOnly, d3d12Resource });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12ShaderResourceView, d3d12Resource });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12UnorderedAccessView, d3d12Resource });
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::QueryInterface(REFIID riid, void** ppvObj)
@@ -194,7 +194,7 @@ HRESULT Direct3DSurface9::LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRec
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
 
-    device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
+    device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_SOURCE, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
     if (d3d12Upload == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -248,11 +248,13 @@ HRESULT Direct3DSurface9::UnlockRect()
                 },
             },
         };
+        Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
         commandList->CopyTextureRegion(&textureLocation, 0, 0, 0, &uploadLocation, nullptr);
+        Barrier(commandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         commandList->Close();
         device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        device->Fence(TRUE);
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, d3d12Upload });
 
         d3d12Upload = nullptr;
         return D3D_OK;
@@ -274,6 +276,9 @@ HRESULT Direct3DSurface9::ReleaseDC(HDC hdc)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)
 {
+    if (pD3D12CommandList == nullptr)
+        return D3DERR_INVALIDCALL;
+
     if (d3d12ResourceBarrier.Transition.StateAfter != State)
     {
         d3d12ResourceBarrier.Transition.StateBefore = d3d12ResourceBarrier.Transition.StateAfter;

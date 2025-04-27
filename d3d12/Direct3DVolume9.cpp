@@ -54,14 +54,14 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D1
             },
         };
 
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView);
+        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, &d3d12ShaderResourceView);
         device->d3d12Device->CreateShaderResourceView(d3d12Resource, &shaderResourceViewDesc, d3d12ShaderResourceView.left);
     }
 }
 //------------------------------------------------------------------------------
 Direct3DVolume9::~Direct3DVolume9()
 {
-    device->HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView);
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12ShaderResourceView, d3d12Resource });
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::QueryInterface(REFIID riid, void** ppvObj)
@@ -156,7 +156,7 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
 
-    device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
+    device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_SOURCE, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
     if (d3d12Upload == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -213,11 +213,13 @@ HRESULT Direct3DVolume9::UnlockBox()
                 },
             },
         };
+        Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
         commandList->CopyTextureRegion(&textureLocation, 0, 0, 0, &uploadLocation, nullptr);
+        Barrier(commandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         commandList->Close();
         device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        device->Fence(TRUE);
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, d3d12Upload });
 
         d3d12Upload = nullptr;
         return D3D_OK;

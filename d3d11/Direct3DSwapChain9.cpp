@@ -48,12 +48,7 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
     if (dxgiSwapChain == nullptr)
         return;
 
-    ComPtr<ID3D11Texture2D> texture;
-    dxgiSwapChain->GetBuffer(0, IID_PPV_ARGS(&texture.ref()));
-    if (texture == nullptr)
-        return;
-
-    backBuffer = new Direct3DSurface9(pDevice, texture);
+    Reset(pPresentationParameters);
 }
 //------------------------------------------------------------------------------
 Direct3DSwapChain9::~Direct3DSwapChain9()
@@ -76,7 +71,8 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
-    device->FlushShaderConstant();
+    d3d11ConstantIndex = (d3d11ConstantIndex + 1) % 4;
+
     HRESULT result = dxgiSwapChain->Present(0, 0);
     if (result == DXGI_ERROR_DEVICE_REMOVED)
     {
@@ -220,6 +216,67 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
         return D3DERR_OUTOFVIDEOMEMORY;
 
     backBuffer = new Direct3DSurface9(device, texture);
+    backBuffer->swapChain = this;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand)
+{
+    if (pConstantBuffer == nullptr || pSize == nullptr)
+        return D3DERR_INVALIDCALL;
+
+    if (d3d11VertexConstantSize == 0 || Expand)
+    {
+        d3d11VertexConstantSize = d3d11VertexConstantSize ? d3d11VertexConstantSize * 2 : 256;
+
+        D3D11_BUFFER_DESC desc =
+        {
+            .ByteWidth = sizeof(__m128) * d3d11VertexConstantSize,
+            .Usage = D3D11_USAGE_DYNAMIC,
+            .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
+            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+        };
+
+        for (UINT i = 0; i < 4; ++i)
+        {
+            d3d11VertexConstants[i] = nullptr;
+            device->d3d11Device->CreateBuffer(&desc, nullptr, &d3d11VertexConstants[i].ref());
+        }
+    }
+
+    UINT index = d3d11ConstantIndex;
+    (*pConstantBuffer) = d3d11VertexConstants[index];
+    (*pSize) = d3d11VertexConstantSize;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand)
+{
+    if (pConstantBuffer == nullptr || pSize == nullptr)
+        return D3DERR_INVALIDCALL;
+
+    if (d3d11PixelConstantSize == 0 || Expand)
+    {
+        d3d11PixelConstantSize = d3d11PixelConstantSize ? d3d11PixelConstantSize * 2 : 256;
+
+        D3D11_BUFFER_DESC desc =
+        {
+            .ByteWidth = sizeof(__m128) * d3d11PixelConstantSize,
+            .Usage = D3D11_USAGE_DYNAMIC,
+            .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
+            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+        };
+
+        for (UINT i = 0; i < 4; ++i)
+        {
+            d3d11PixelConstants[i] = nullptr;
+            device->d3d11Device->CreateBuffer(&desc, nullptr, &d3d11PixelConstants[i].ref());
+        }
+    }
+
+    UINT index = d3d11ConstantIndex;
+    (*pConstantBuffer) = d3d11PixelConstants[index];
+    (*pSize) = d3d11PixelConstantSize;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

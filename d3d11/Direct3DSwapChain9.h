@@ -25,6 +25,12 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
 
     ComPtr<IDXGISwapChain> dxgiSwapChain;
 
+    ComPtr<ID3D11Buffer> d3d11VertexConstants[4];
+    ComPtr<ID3D11Buffer> d3d11PixelConstants[4];
+    UINT d3d11VertexConstantSize = 0;
+    UINT d3d11PixelConstantSize = 0;
+    UINT d3d11ConstantIndex = 0;
+
     Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARAMETERS* pPresentationParameters);
     virtual ~Direct3DSwapChain9();
 
@@ -45,6 +51,8 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
 
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
+    HRESULT STDMETHODCALLTYPE GetVertexConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand);
+    HRESULT STDMETHODCALLTYPE GetPixelConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand);
 };
 
 }   // namespace d3d11

@@ -400,6 +400,14 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
 {
     renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
     renderTargetDirty = TRUE;
+
+    if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTargets[0] && renderTargets[0]->swapChain)
+    {
+        swapChainCurrent = renderTargets[0]->swapChain;
+        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, FALSE);
+    }
+
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -442,12 +450,35 @@ HRESULT Direct3DDevice9::BeginScene()
     textureDirty = TRUE;
     samplerDirty = TRUE;
 #endif
+
+    swapChainCurrent = nullptr;
     d3d11PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::EndScene()
 {
+    if (d3d11VertexConstantCurrent)
+    {
+        d3d11VertexConstantCurrent = nullptr;
+        d3d11DeviceContext->Unmap(d3d11VertexConstant, 0);
+        d3d11VertexConstant = nullptr;
+    }
+    if (d3d11PixelConstantCurrent)
+    {
+        d3d11PixelConstantCurrent = nullptr;
+        d3d11DeviceContext->Unmap(d3d11PixelConstant, 0);
+        d3d11PixelConstant = nullptr;
+    }
+    d3d11VertexConstantOffset = 0;
+    d3d11PixelConstantOffset = 0;
+    d3d11VertexConstantWrite = 0;
+    d3d11PixelConstantWrite = 0;
+    d3d11VertexConstantSize = 0;
+    d3d11PixelConstantSize = 0;
+
+    swapChainCurrent = nullptr;
+    d3d11PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -659,42 +690,32 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
 {
     if (d3d11VertexConstantSize < d3d11VertexConstantOffset + 256)
     {
-        d3d11VertexConstantSize = d3d11VertexConstantSize ? d3d11VertexConstantSize * 2 : 256;
+        if (swapChainCurrent == nullptr)
+            return D3DERR_OUTOFVIDEOMEMORY;
+
+        if (d3d11VertexConstantCurrent)
+        {
+            d3d11VertexConstantCurrent = nullptr;
+            d3d11DeviceContext->Unmap(d3d11VertexConstant, 0);
+            d3d11VertexConstant = nullptr;
+        }
         d3d11VertexConstantOffset = 0;
 
-        if (d3d11VertexConstant)
-        {
-            d3d11VertexConstant = nullptr;
-            d3d11VertexConstantCurrent = nullptr;
-            d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
-        }
-
-        D3D11_BUFFER_DESC desc =
-        {
-            .ByteWidth = sizeof(__m128) * d3d11VertexConstantSize,
-            .Usage = D3D11_USAGE_DYNAMIC,
-            .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
-            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
-        };
-
-        for (UINT i = 0; i < 4; ++i)
-        {
-            d3d11VertexConstants[i] = nullptr;
-            d3d11Device->CreateBuffer(&desc, nullptr, &d3d11VertexConstants[i].ref());
-        }
+        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, TRUE);
     }
 
     if (d3d11VertexConstantCurrent == nullptr)
     {
-        if (d3d11VertexConstant == nullptr && d3d11VertexConstants[constantIndex])
-        {
-            D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-            d3d11DeviceContext->Map(d3d11VertexConstants[constantIndex], 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mappedSubresource);
-            d3d11VertexConstant = mappedSubresource.pData;
-        }
+        void* data = nullptr;
         if (d3d11VertexConstant)
         {
-            d3d11VertexConstantCurrent = (__m128*)d3d11VertexConstant + d3d11VertexConstantOffset;
+            D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
+            d3d11DeviceContext->Map(d3d11VertexConstant, 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mappedSubresource);
+            data = mappedSubresource.pData;
+        }
+        if (data)
+        {
+            d3d11VertexConstantCurrent = (__m128*)data + d3d11VertexConstantOffset;
         }
     }
 
@@ -800,42 +821,33 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
 {
     if (d3d11PixelConstantSize < d3d11PixelConstantOffset + 256)
     {
-        d3d11PixelConstantSize = d3d11PixelConstantSize ? d3d11PixelConstantSize * 2 : 256;
+        if (swapChainCurrent == nullptr)
+            return D3DERR_OUTOFVIDEOMEMORY;
+
+        if (d3d11PixelConstantCurrent)
+        {
+            d3d11PixelConstantCurrent = nullptr;
+            d3d11PixelConstantCurrent = nullptr;
+            d3d11DeviceContext->Unmap(d3d11PixelConstant, 0);
+            d3d11PixelConstant = nullptr;
+        }
         d3d11PixelConstantOffset = 0;
 
-        if (d3d11PixelConstant)
-        {
-            d3d11PixelConstant = nullptr;
-            d3d11PixelConstantCurrent = nullptr;
-            d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
-        }
-
-        D3D11_BUFFER_DESC desc =
-        {
-            .ByteWidth = sizeof(__m128) * d3d11PixelConstantSize,
-            .Usage = D3D11_USAGE_DYNAMIC,
-            .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
-            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
-        };
-
-        for (UINT i = 0; i < 4; ++i)
-        {
-            d3d11PixelConstants[i] = nullptr;
-            d3d11Device->CreateBuffer(&desc, nullptr, &d3d11PixelConstants[i].ref());
-        }
+        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, TRUE);
     }
 
     if (d3d11PixelConstantCurrent == nullptr)
     {
-        if (d3d11PixelConstant == nullptr && d3d11PixelConstants[constantIndex])
-        {
-            D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-            d3d11DeviceContext->Map(d3d11PixelConstants[constantIndex], 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mappedSubresource);
-            d3d11PixelConstant = mappedSubresource.pData;
-        }
+        void* data = nullptr;
         if (d3d11PixelConstant)
         {
-            d3d11PixelConstantCurrent = (__m128*)d3d11PixelConstant + d3d11PixelConstantOffset;
+            D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
+            d3d11DeviceContext->Map(d3d11PixelConstant, 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mappedSubresource);
+            data = mappedSubresource.pData;
+        }
+        if (data)
+        {
+            d3d11PixelConstantCurrent = (__m128*)data + d3d11PixelConstantOffset;
         }
     }
 
@@ -1084,28 +1096,30 @@ HRESULT Direct3DDevice9::SetupRenderState()
 
     UINT block = 4096;
 
+#if defined(_DEBUG) || defined(_RELEASE)
     if (d3d11VertexConstantCurrent)
     {
         d3d11VertexConstantCurrent = nullptr;
-#if defined(_DEBUG) || defined(_RELEASE)
-        d3d11VertexConstant = nullptr;
-        d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
-#endif
-        d3d11DeviceContext->VSSetConstantBuffers1(0, 1, &d3d11VertexConstants[constantIndex].ref(), &d3d11VertexConstantOffset, &block);
-        d3d11VertexConstantOffset += (d3d11VertexConstantWrite + 15) & ~15;
-        d3d11VertexConstantWrite = 0;
+        d3d11DeviceContext->Unmap(d3d11VertexConstant, 0);
     }
     if (d3d11PixelConstantCurrent)
     {
         d3d11PixelConstantCurrent = nullptr;
-#if defined(_DEBUG) || defined(_RELEASE)
-        d3d11PixelConstant = nullptr;
-        d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
-#endif
-        d3d11DeviceContext->PSSetConstantBuffers1(0, 1, &d3d11PixelConstants[constantIndex].ref(), &d3d11PixelConstantOffset, &block);
-        d3d11PixelConstantOffset += (d3d11PixelConstantWrite + 15) & ~15;
-        d3d11PixelConstantWrite = 0;
+        d3d11DeviceContext->Unmap(d3d11PixelConstant, 0);
     }
+#endif
+    if (d3d11VertexConstantWrite)
+    {
+        d3d11DeviceContext->VSSetConstantBuffers1(0, 1, &d3d11VertexConstant.ref(), &d3d11VertexConstantOffset, &block);
+    }
+    if (d3d11PixelConstantWrite)
+    {
+        d3d11DeviceContext->PSSetConstantBuffers1(0, 1, &d3d11PixelConstant.ref(), &d3d11PixelConstantOffset, &block);
+    }
+    d3d11VertexConstantOffset += (d3d11VertexConstantWrite + 15) & ~15;
+    d3d11PixelConstantOffset += (d3d11PixelConstantWrite + 15) & ~15;
+    d3d11VertexConstantWrite = 0;
+    d3d11PixelConstantWrite = 0;
 
     if (textureDirty)
     {
@@ -1209,29 +1223,6 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->RSSetState(d3d11RasterizerStatePool[key]);
     }
 
-    return D3D_OK;
-}
-//------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::FlushShaderConstant()
-{
-    if (d3d11VertexConstant)
-    {
-        d3d11VertexConstant = nullptr;
-        d3d11DeviceContext->Unmap(d3d11VertexConstants[constantIndex], 0);
-    }
-    if (d3d11PixelConstant)
-    {
-        d3d11PixelConstant = nullptr;
-        d3d11DeviceContext->Unmap(d3d11PixelConstants[constantIndex], 0);
-    }
-    d3d11VertexConstantCurrent = nullptr;
-    d3d11PixelConstantCurrent = nullptr;
-    d3d11VertexConstantOffset = 0;
-    d3d11PixelConstantOffset = 0;
-    d3d11VertexConstantWrite = 0;
-    d3d11PixelConstantWrite = 0;
-    frame++;
-    constantIndex = frame & 0x3;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
