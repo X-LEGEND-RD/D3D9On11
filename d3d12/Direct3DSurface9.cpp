@@ -169,12 +169,18 @@ HRESULT Direct3DSurface9::GetDesc(D3DSURFACE_DESC* pDesc)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags)
 {
-#if 1
     if (d3d12Upload)
         return D3DERR_INVALIDCALL;
 
+    UINT width = UINT(d3d12ResourceDesc.Width >> mipSlice);
+    UINT height = d3d12ResourceDesc.Height >> mipSlice;
+    if (width == 0)
+        width = 1;
+    if (height == 0)
+        height = 1;
+
     INT slicePitch = 0;
-    D3D12ComputePitch(d3d12ResourceDesc.Format, d3d12ResourceDesc.Width, d3d12ResourceDesc.Height, &pLockedRect->Pitch, &slicePitch);
+    D3D12ComputePitch(d3d12ResourceDesc.Format, width, height, &pLockedRect->Pitch, &slicePitch);
 
     D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
     D3D12_RESOURCE_DESC desc =
@@ -194,26 +200,10 @@ HRESULT Direct3DSurface9::LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRec
 
     d3d12Upload->Map(0, nullptr, &pLockedRect->pBits);
     return pLockedRect->pBits ? D3D_OK : D3DERR_OUTOFVIDEOMEMORY;
-#else
-    UINT subresource = D3D12CalcSubresource(mipSlice, arraySlice, 1, mipLevels, 1);
-    void* data = nullptr;
-    if (device->Enter() != D3D_OK)
-        return D3DERR_NOTAVAILABLE;
-    if (d3d12Resource->Map(subresource, nullptr, &data) == S_OK)
-    {
-        device->Leave();
-        D3D12ComputePitch(d3d12ResourceDesc.Format, d3d12ResourceDesc.Width, d3d12ResourceDesc.Height, &pLockedRect->Pitch, nullptr);
-        pLockedRect->pBits = data;
-        return D3D_OK;
-    }
-    device->Leave();
-    return D3DERR_NOTAVAILABLE;
-#endif
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::UnlockRect()
 {
-#if 1
     if (d3d12Upload == nullptr)
         return D3DERR_INVALIDCALL;
 
@@ -232,10 +222,9 @@ HRESULT Direct3DSurface9::UnlockRect()
         if (height == 0)
             height = 1;
 
-//      UINT subresource = D3D12CalcSubresource(mipSlice, arraySlice, 1, mipLevels, 1);
         INT rowPitch = 0;
         INT slicePitch = 0;
-        D3D12ComputePitch(d3d12ResourceDesc.Format, d3d12ResourceDesc.Width, d3d12ResourceDesc.Height, &rowPitch, &slicePitch);
+        D3D12ComputePitch(d3d12ResourceDesc.Format, width, height, &rowPitch, &slicePitch);
 
         D3D12_TEXTURE_COPY_LOCATION textureLocation =
         {
@@ -271,13 +260,6 @@ HRESULT Direct3DSurface9::UnlockRect()
 
     d3d12Upload = nullptr;
     return D3DERR_OUTOFVIDEOMEMORY;
-#else
-    UINT subresource = D3D12CalcSubresource(mipSlice, arraySlice, 1, mipLevels, 1);
-    device->Enter();
-    d3d12Resource->Unmap(subresource, nullptr);
-    device->Leave();
-    return D3D_OK;
-#endif
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::GetDC(HDC* phdc)

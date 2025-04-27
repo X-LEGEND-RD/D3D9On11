@@ -133,18 +133,24 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         }
 
         d3d12Device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&d3d12Heaps[i].ref()));
-        d3d12HeapHandles[i] = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[desc.NumDescriptors];
+        d3d12HeapHandles[i] = new Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[desc.NumDescriptors]{};
         d3d12HeapAvailables[i] = desc.NumDescriptors;
 
-        D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = d3d12Heaps[i]->GetCPUDescriptorHandleForHeapStart();
-        D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = desc.Flags ? d3d12Heaps[i]->GetGPUDescriptorHandleForHeapStart() : D3D12_GPU_DESCRIPTOR_HANDLE{};
         UINT size = d3d12Device->GetDescriptorHandleIncrementSize(desc.Type);
+        D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = d3d12Heaps[i]->GetCPUDescriptorHandleForHeapStart();
         for (UINT i = 0; i < desc.NumDescriptors; ++i)
         {
             d3d12HeapHandles[desc.Type][i].left = cpuHandle;
-            d3d12HeapHandles[desc.Type][i].right = gpuHandle;
             cpuHandle.ptr += size;
-            gpuHandle.ptr += size;
+        }
+        if (desc.Flags == D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE)
+        {
+            D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = d3d12Heaps[i]->GetGPUDescriptorHandleForHeapStart();
+            for (UINT i = 0; i < desc.NumDescriptors; ++i)
+            {
+                d3d12HeapHandles[desc.Type][i].right = gpuHandle;
+                gpuHandle.ptr += size;
+            }
         }
     }
     d3d12SamplerPool = new BOOL[128]{};
@@ -489,7 +495,11 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
         .pResource = destinationSurface->d3d12Resource,
         .SubresourceIndex = D3D12CalcSubresource(destinationSurface->mipSlice, 0, 1, destinationSurface->mipLevels, 1),
     };
+    sourceSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
+    destinationSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_DEST);
     d3d12CommandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+    sourceSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    destinationSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -497,10 +507,11 @@ HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, ID
 {
     auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
     auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
-    if (Enter() != D3D_OK)
-        return D3DERR_NOTAVAILABLE;
+    sourceTexture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
+    destinationTexture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_DEST);
     d3d12CommandList->CopyResource(destinationTexture->d3d12Resource, sourceTexture->d3d12Resource);
-    Leave();
+    sourceTexture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    destinationTexture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -519,67 +530,60 @@ HRESULT Direct3DDevice9::GetFrontBufferData(UINT iSwapChain, IDirect3DSurface9* 
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RECT* pSourceRect, IDirect3DSurface9* pDestSurface, CONST RECT* pDestRect, D3DTEXTUREFILTERTYPE Filter)
 {
-#if 0
     auto sourceSurface = (Direct3DSurface9*)pSourceSurface;
     auto destinationSurface = (Direct3DSurface9*)pDestSurface;
 
     if (sourceSurface == destinationSurface)
         return D3D_OK;
 
-    if (sourceSurface->d3d12TextureDesc.Width == destinationSurface->d3d12TextureDesc.Width &&
-        sourceSurface->d3d12TextureDesc.Height == destinationSurface->d3d12TextureDesc.Height)
+    if (sourceSurface->d3d12ResourceDesc.Width == destinationSurface->d3d12ResourceDesc.Width &&
+        sourceSurface->d3d12ResourceDesc.Height == destinationSurface->d3d12ResourceDesc.Height)
     {
-        UINT sourceSubresource = D3D11CalcSubresource(sourceSurface->mipSlice, 0, sourceSurface->mipLevels);
-        UINT destinationSubresource = D3D11CalcSubresource(destinationSurface->mipSlice, 0, destinationSurface->mipLevels);
-        d3d12DeviceContext->CopySubresourceRegion(destinationSurface->d3d12Texture, destinationSubresource, 0, 0, 0, sourceSurface->d3d12Texture, sourceSubresource, nullptr);
+        UpdateSurface(pSourceSurface, nullptr, pDestSurface, nullptr);
         return D3D_OK;
     }
 
-    if (sourceSurface->d3d12ShaderResourceView.ref() == nullptr || destinationSurface->d3d12RenderTargetView.ref() == nullptr)
+    if (sourceSurface->d3d12ShaderResourceView.right.ptr == 0 || destinationSurface->d3d12RenderTargetView.right.ptr == 0)
         return D3D_OK;
 
-#if defined(_DEBUG)
-    static ID3D11ShaderResourceView* const dummy[16] = {};
-    d3d12DeviceContext->PSSetShaderResources(0, 16, dummy);
-#endif
-    ID3D11RenderTargetView* views[8] = { destinationSurface->d3d12RenderTargetView.ref() };
-    d3d12DeviceContext->OMSetRenderTargets(8, views, nullptr);
+    d3d12CommandList->OMSetRenderTargets(1, &destinationSurface->d3d12RenderTargetView.left, FALSE, nullptr);
 
-    D3D11_VIEWPORT viewport =
+    D3D12_VIEWPORT viewport =
     {
         .TopLeftX = 0.5f,
         .TopLeftY = 0.5f,
-        .Width = FLOAT(destinationSurface->d3d12TextureDesc.Width),
-        .Height = FLOAT(destinationSurface->d3d12TextureDesc.Height),
+        .Width = FLOAT(destinationSurface->d3d12ResourceDesc.Width),
+        .Height = FLOAT(destinationSurface->d3d12ResourceDesc.Height),
         .MinDepth = 0.0f,
         .MaxDepth = 1.0f,
     };
-    d3d12DeviceContext->RSSetViewports(1, &viewport);
+    d3d12CommandList->RSSetViewports(1, &viewport);
 
-    D3D11_RECT scissorRect =
+    D3D12_RECT scissorRect =
     {
         .left = 0,
         .top = 0,
-        .right = (LONG)destinationSurface->d3d12TextureDesc.Width,
-        .bottom = (LONG)destinationSurface->d3d12TextureDesc.Height,
+        .right = (LONG)destinationSurface->d3d12ResourceDesc.Width,
+        .bottom = (LONG)destinationSurface->d3d12ResourceDesc.Height,
     };
-    d3d12DeviceContext->RSSetScissorRects(1, &scissorRect);
+    d3d12CommandList->RSSetScissorRects(1, &scissorRect);
 
-    d3d12DeviceContext->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
-    d3d12DeviceContext->OMSetDepthStencilState(nullptr, 0);
-    d3d12DeviceContext->RSSetState(d3d12CopyRasterizerState);
+    ComPtr<Direct3DShader9> d3d12BackupVertexShader = d3d12VertexShader;
+    ComPtr<Direct3DShader9> d3d12BackupPixelShader = d3d12PixelShader;
+    d3d12VertexShader = d3d12CopyVertexShader;
+    d3d12PixelShader = d3d12CopyPixelShader;
 
-    d3d12DeviceContext->VSSetShader(d3d12CopyVertexShader, nullptr, 0);
-    d3d12DeviceContext->PSSetShader(d3d12CopyPixelShader, nullptr, 0);
-    d3d12DeviceContext->PSSetShaderResources(0, 1, &sourceSurface->d3d12ShaderResourceView.ref());
-    if (d3d12PrimitiveTopology != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST && d3d12PrimitiveTopology != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)
+    d3d12VertexShader->SetPipelineState(d3d12CommandList);
+    d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_TEXTURE_PIXEL, sourceSurface->d3d12ShaderResourceView.right);
+    if (d3d12PrimitiveTopology != D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST && d3d12PrimitiveTopology != D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)
     {
-        d3d12PrimitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
-        d3d12DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        d3d12PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+        d3d12CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
-    d3d12DeviceContext->Draw(3, 0);
-    d3d12DeviceContext->VSSetShader(d3d12VertexShader, nullptr, 0);
-    d3d12DeviceContext->PSSetShader(d3d12PixelShader, nullptr, 0);
+    d3d12CommandList->DrawInstanced(3, 1, 0, 0);
+
+    d3d12VertexShader = d3d12BackupVertexShader;
+    d3d12PixelShader = d3d12BackupPixelShader;
 
     renderTargetDirty = TRUE;
     blendStateDirty = TRUE;
@@ -587,7 +591,7 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     rasterizerStateDirty = TRUE;
     textureDirty = TRUE;
     samplerDirty = TRUE;
-#endif
+
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -892,7 +896,12 @@ HRESULT Direct3DDevice9::GetTexture(DWORD Stage, IDirect3DBaseTexture9** ppTextu
 HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture)
 {
     auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pTexture;
-    D3D12_GPU_DESCRIPTOR_HANDLE d3d12ShaderResourceView = texture ? texture->d3d12ShaderResourceView : D3D12_GPU_DESCRIPTOR_HANDLE{};
+    D3D12_GPU_DESCRIPTOR_HANDLE d3d12ShaderResourceView = D3D12_GPU_DESCRIPTOR_HANDLE{};
+    if (texture)
+    {
+        texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        d3d12ShaderResourceView = texture->d3d12ShaderResourceView;
+    }
 
     Stage = DWORD(Stage & 0xF);
     pixelTextures[Stage] = pTexture;
@@ -1149,7 +1158,7 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
             HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12VertexConstants[i]);
             d3d12VertexConstants[i].middle = nullptr;
 
-            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].middle.ref()));
+            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].middle.ref()));
             if (d3d12VertexConstants[i].middle == nullptr)
                 continue;
             HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12VertexConstants[i]);
@@ -1342,7 +1351,7 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
             HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12PixelConstants[i]);
             d3d12PixelConstants[i].middle = nullptr;
 
-            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].middle.ref()));
+            d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].middle.ref()));
             if (d3d12PixelConstants[i].middle == nullptr)
                 continue;
             HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12PixelConstants[i]);
@@ -1609,22 +1618,6 @@ HRESULT Direct3DDevice9::GetDisplayModeEx(UINT iSwapChain, D3DDISPLAYMODEEX* pMo
 //------------------------------------------------------------------------------
 //  Utility
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::Enter()
-{
-    if (d3d12ThreadID == GetCurrentThreadId())
-        return D3D_OK;
-
-    return D3D_OK;
-}
-//------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::Leave()
-{
-    if (d3d12ThreadID == GetCurrentThreadId())
-        return D3D_OK;
-
-    return D3D_OK;
-}
-//------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetupRenderState()
 {
     if (renderTargetDirty)
@@ -1826,7 +1819,7 @@ HRESULT Direct3DDevice9::HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CP
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle)
 {
-    if (Handle.left.ptr == 0 || Handle.right.ptr == 0)
+    if (Handle.left.ptr == 0)
         return D3D_OK;
     d3d12HeapHandles[Type][d3d12HeapAvailables[Type]] = Handle;
     d3d12HeapAvailables[Type]++;

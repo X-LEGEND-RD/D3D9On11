@@ -16,7 +16,7 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States) : Direct3DBaseTexture9<IDirect3DCubeTexture9>(pDevice, pD3D12Resource)
+Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States) : Direct3DBaseTexture9<IDirect3DCubeTexture9>(pDevice)
 {
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
@@ -31,6 +31,8 @@ Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resou
     }
 
     d3d12ShaderResourceView = surfaces[0][0]->d3d12ShaderResourceView.right;
+
+    BarrierImpl = BarrierWarp { &Direct3DCubeTexture9::Barrier }.BarrierImpl;
 }
 //------------------------------------------------------------------------------
 Direct3DCubeTexture9::~Direct3DCubeTexture9()
@@ -108,6 +110,22 @@ HRESULT Direct3DCubeTexture9::UnlockRect(D3DCUBEMAP_FACES FaceType, UINT Level)
 HRESULT Direct3DCubeTexture9::AddDirtyRect(D3DCUBEMAP_FACES FaceType, CONST RECT* pDirtyRect)
 {
     return D3DERR_NOTAVAILABLE;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DCubeTexture9::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)
+{
+    if (surfaces[0][0]->d3d12ResourceBarrier.Transition.StateAfter == State)
+        return D3D_OK;
+    surfaces[0][0]->Barrier(pD3D12CommandList, State);
+
+    for (UINT face = 0; face < 6; ++face)
+    {
+        for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+        {
+            surfaces[face][mip]->d3d12ResourceBarrier.Transition.StateAfter = State;
+        }
+    }
+    return D3D_OK;
 }
 //------------------------------------------------------------------------------
 }   // namespace d3d12

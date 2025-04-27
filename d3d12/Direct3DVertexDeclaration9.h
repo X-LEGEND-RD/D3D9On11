@@ -22,6 +22,8 @@ struct Direct3DVertexDeclaration9 : public Unknown<IDirect3DVertexDeclaration9>
     D3D12_INPUT_ELEMENT_DESC d3d12InputElements[MAXD3DDECLLENGTH] = {};
     UINT d3d12InputElementCount = 0;
 
+    D3D12_INPUT_LAYOUT_DESC d3d12InputLayout = {};
+
     Direct3DVertexDeclaration9(Direct3DDevice9* pDevice, CONST D3DVERTEXELEMENT9* pElement);
     virtual ~Direct3DVertexDeclaration9();
 

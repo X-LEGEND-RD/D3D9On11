@@ -20,9 +20,6 @@ struct Direct3DVolumeTexture9 : public Direct3DBaseTexture9<IDirect3DVolumeTextu
 {
     ComPtr<Direct3DVolume9> volumes[16];
 
-    ComPtr<ID3D12Resource> d3d12Resource;
-    D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
-
     Direct3DVolumeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
     virtual ~Direct3DVolumeTexture9();
 
@@ -38,6 +35,9 @@ struct Direct3DVolumeTexture9 : public Direct3DBaseTexture9<IDirect3DVolumeTextu
     HRESULT STDMETHODCALLTYPE LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags) override;
     HRESULT STDMETHODCALLTYPE UnlockBox(UINT Level) override;
     HRESULT STDMETHODCALLTYPE AddDirtyBox(CONST D3DBOX* pDirtyBox) override;
+
+    /*** Barrier ***/
+    HRESULT STDMETHODCALLTYPE Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State);
 };
 
 }   // namespace d3d12

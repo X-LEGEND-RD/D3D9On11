@@ -33,17 +33,18 @@ namespace d3d12
 //------------------------------------------------------------------------------
 Direct3DShader9::Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction) : Direct3DResource9(pDevice)
 {
-    length = pFunction[6] / sizeof(DWORD);
-    function = new DWORD[length];
-    for (DWORD i = 0; i < length; ++i)
+    SIZE_T length = pFunction[6];
+    DWORD* function = new DWORD[length];
+    for (SIZE_T i = 0, count = length / sizeof(DWORD); i < count; ++i)
     {
         function[i] = pFunction[i];
     }
+    d3d12ShaderCode = { function, length };
 }
 //------------------------------------------------------------------------------
 Direct3DShader9::~Direct3DShader9()
 {
-    delete[] function;
+    delete[] d3d12ShaderCode.pShaderBytecode;
     delete (ShaderMap*)pipelineStates;
 }
 //------------------------------------------------------------------------------
@@ -93,25 +94,13 @@ HRESULT Direct3DShader9::SetPipelineState(ID3D12GraphicsCommandList* pCommandLis
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc =
         {
             .pRootSignature = device->d3d12RootSignature,
-            .VS =
-            {
-                .pShaderBytecode = function,
-                .BytecodeLength = length * sizeof(DWORD),
-            },
-            .PS =
-            {
-                .pShaderBytecode = pixelShader ? pixelShader->function : nullptr,
-                .BytecodeLength = pixelShader ? pixelShader->length * sizeof(DWORD) : 0,
-            },
+            .VS = d3d12ShaderCode,
+            .PS = pixelShader ? pixelShader->d3d12ShaderCode : D3D12_SHADER_BYTECODE{},
             .BlendState = to<D3D12_BLEND_DESC>(device->blendStateKey),
             .SampleMask = UINT_MAX,
             .RasterizerState = to<D3D12_RASTERIZER_DESC>(device->rasterizerStateKey),
             .DepthStencilState = to<D3D12_DEPTH_STENCIL_DESC>(device->depthStencilStateKey),
-            .InputLayout =
-            {
-                .pInputElementDescs = vertexDeclaration->d3d12InputElements,
-                .NumElements = vertexDeclaration->d3d12InputElementCount,
-            },
+            .InputLayout = vertexDeclaration ? vertexDeclaration->d3d12InputLayout : D3D12_INPUT_LAYOUT_DESC{},
             .PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
             .SampleDesc = { .Count = 1 },
             .NodeMask = 1,

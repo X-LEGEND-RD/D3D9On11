@@ -18,8 +18,7 @@ namespace d3d12
 struct Direct3DShader9 : public Direct3DResource9<IDirect3DResource9>
                        , public Direct3DEnum9
 {
-    DWORD* function = nullptr;
-    DWORD length = 0;
+    D3D12_SHADER_BYTECODE d3d12ShaderCode;
 
     void* pipelineStates = nullptr;
 

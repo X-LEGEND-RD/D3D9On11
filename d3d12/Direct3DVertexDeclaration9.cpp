@@ -78,6 +78,7 @@ Direct3DVertexDeclaration9::Direct3DVertexDeclaration9(Direct3DDevice9* pDevice,
         }
     }
     d3d12InputElementCount = numElements;
+    d3d12InputLayout = { d3d12InputElements, d3d12InputElementCount };
 
     numElements++;
 

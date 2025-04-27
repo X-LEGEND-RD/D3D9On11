@@ -84,8 +84,6 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     UINT64 d3d12FenceCurrent = 0;
     UINT64 d3d12FenceComplete = 0;
 
-    DWORD d3d12ThreadID = 0;
-
     ComPtr<Direct3DShader9> d3d12VertexShader;
     ComPtr<Direct3DShader9> d3d12PixelShader;
     Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12VertexConstants[4] = {};
@@ -260,8 +258,6 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     HRESULT STDMETHODCALLTYPE GetDisplayModeEx(UINT iSwapChain, D3DDISPLAYMODEEX* pMode, D3DDISPLAYROTATION* pRotation) override;
 
     /*** Utility ***/
-    HRESULT STDMETHODCALLTYPE Enter();
-    HRESULT STDMETHODCALLTYPE Leave();
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE FlushShaderConstant();
     HRESULT STDMETHODCALLTYPE Fence(BOOL Wait);

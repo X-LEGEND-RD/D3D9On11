@@ -20,9 +20,6 @@ struct Direct3DTexture9 : public Direct3DBaseTexture9<IDirect3DTexture9>
 {
     ComPtr<Direct3DSurface9> surfaces[16];
 
-    ComPtr<ID3D12Resource> d3d12Resource;
-    D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
-
     Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
     virtual ~Direct3DTexture9();
 
@@ -38,6 +35,9 @@ struct Direct3DTexture9 : public Direct3DBaseTexture9<IDirect3DTexture9>
     HRESULT STDMETHODCALLTYPE LockRect(UINT Level, D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags) override;
     HRESULT STDMETHODCALLTYPE UnlockRect(UINT Level) override;
     HRESULT STDMETHODCALLTYPE AddDirtyRect(CONST RECT* pDirtyRect) override;
+
+    /*** Barrier ***/
+    HRESULT STDMETHODCALLTYPE Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State);
 };
 
 }   // namespace d3d12

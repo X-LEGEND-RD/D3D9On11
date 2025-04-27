@@ -11,9 +11,8 @@
 
 //------------------------------------------------------------------------------
 template<class T>
-Direct3DBaseTexture9<T>::Direct3DBaseTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource) : Direct3DResource9<T>(pDevice)
+Direct3DBaseTexture9<T>::Direct3DBaseTexture9(Direct3DDevice9* pDevice) : Direct3DResource9<T>(pDevice)
 {
-    d3d12Resource = pD3D12Resource;
 }
 //------------------------------------------------------------------------------
 template<class T>
@@ -64,5 +63,11 @@ D3DTEXTUREFILTERTYPE Direct3DBaseTexture9<T>::GetAutoGenFilterType()
 template<class T>
 void Direct3DBaseTexture9<T>::GenerateMipSubLevels()
 {
+}
+//------------------------------------------------------------------------------
+template<class T>
+HRESULT Direct3DBaseTexture9<T>::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)
+{
+    return ((*this).*BarrierImpl)(pD3D12CommandList, State);
 }
 //------------------------------------------------------------------------------
