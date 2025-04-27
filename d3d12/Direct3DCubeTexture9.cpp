@@ -62,7 +62,8 @@ D3DRESOURCETYPE Direct3DCubeTexture9::GetType()
 HRESULT Direct3DCubeTexture9::GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc)
 {
     D3D12_HEAP_PROPERTIES prop = {};
-    d3d12Resource->GetHeapProperties(&prop, nullptr);
+    if (d3d12Resource)
+        d3d12Resource->GetHeapProperties(&prop, nullptr);
 
     pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
     pDesc->Type = D3DRTYPE_CUBETEXTURE;

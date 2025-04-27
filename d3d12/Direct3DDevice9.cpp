@@ -40,8 +40,6 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     d3d12FenceEvent = CreateEventA(nullptr, FALSE, TRUE, nullptr);
     d3d12FenceCurrent++;
 
-    Reset(&presentationParameters);
-
     for (int i = 0; i < D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES; ++i)
     {
         D3D12_DESCRIPTOR_HEAP_DESC desc =
@@ -92,6 +90,8 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         }
     }
     d3d12SamplerPool = new BOOL[128]{};
+
+    Reset(&presentationParameters);
 
     rasterizerStateDirty = TRUE;
     copyBlendStateKey = blendStateKey;
@@ -209,11 +209,7 @@ HRESULT Direct3DDevice9::GetRasterStatus(UINT iSwapChain, D3DRASTER_STATUS* pRas
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DTexture9** ppTexture, HANDLE* pSharedHandle)
 {
-    D3D12_HEAP_PROPERTIES prop =
-    {
-        .Type = to<D3D12_HEAP_TYPE>(Usage, Pool),
-        .CPUPageProperty = to<D3D12_CPU_PAGE_PROPERTY>(Usage, Pool),
-    };
+    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -243,11 +239,7 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DVolumeTexture9** ppVolumeTexture, HANDLE* pSharedHandle)
 {
-    D3D12_HEAP_PROPERTIES prop =
-    {
-        .Type = to<D3D12_HEAP_TYPE>(Usage, Pool),
-        .CPUPageProperty = to<D3D12_CPU_PAGE_PROPERTY>(Usage, Pool),
-    };
+    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE3D,
@@ -277,11 +269,7 @@ HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DCubeTexture9** ppCubeTexture, HANDLE* pSharedHandle)
 {
-    D3D12_HEAP_PROPERTIES prop =
-    {
-        .Type = to<D3D12_HEAP_TYPE>(Usage, Pool),
-        .CPUPageProperty = to<D3D12_CPU_PAGE_PROPERTY>(Usage, Pool),
-    };
+    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_DEFAULT };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -290,7 +278,7 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
         .DepthOrArraySize = 6,
         .MipLevels = UINT16(Levels),
         .Format = to<DXGI_FORMAT>(Format),
-        .SampleDesc = {.Count = 1 },
+        .SampleDesc = { .Count = 1 },
     };
 
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
@@ -373,11 +361,13 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
     D3D12_TEXTURE_COPY_LOCATION source =
     {
         .pResource = sourceSurface->d3d12Resource,
+        .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
         .SubresourceIndex = D3D12CalcSubresource(sourceSurface->mipSlice, 0, 1, sourceSurface->mipLevels, 1),
     };
     D3D12_TEXTURE_COPY_LOCATION destination =
     {
         .pResource = destinationSurface->d3d12Resource,
+        .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
         .SubresourceIndex = D3D12CalcSubresource(destinationSurface->mipSlice, 0, 1, destinationSurface->mipLevels, 1),
     };
     sourceSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -497,6 +487,7 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
     renderTargetDirty = TRUE;
 
+    // Second Entry
     if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTargets[0] && renderTargets[0]->swapChain)
     {
         swapChainCurrent = renderTargets[0]->swapChain;
@@ -556,9 +547,25 @@ HRESULT Direct3DDevice9::BeginScene()
     samplerDirty = TRUE;
 #endif
 
-    swapChainCurrent = nullptr;
+    swapChainCurrent = swapChain;
     d3d12CommandList = nullptr;
     d3d12PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+
+    // First Entry
+    if (swapChainCurrent)
+    {
+        swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
+        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant, &d3d12VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant, &d3d12PixelConstantSize, FALSE);
+        if (d3d12CommandList)
+        {
+            ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
+            d3d12CommandList->SetDescriptorHeaps(_ARRAYSIZE(heaps), heaps);
+            d3d12CommandList->SetGraphicsRootSignature(d3d12RootSignature);
+            d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_VERTEX, d3d12VertexConstant.right);
+            d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_PIXEL, d3d12PixelConstant.right);
+        }
+    }
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -586,6 +593,9 @@ HRESULT Direct3DDevice9::EndScene()
     swapChainCurrent = nullptr;
     d3d12CommandList = nullptr;
     d3d12PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+
+    // Recycle
+    Recycle(FALSE);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

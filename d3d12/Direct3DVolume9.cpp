@@ -107,7 +107,8 @@ HRESULT Direct3DVolume9::GetContainer(REFIID riid, void** ppContainer)
 HRESULT Direct3DVolume9::GetDesc(D3DVOLUME_DESC* pDesc)
 {
     D3D12_HEAP_PROPERTIES prop = {};
-    d3d12Resource->GetHeapProperties(&prop, nullptr);
+    if (d3d12Resource)
+        d3d12Resource->GetHeapProperties(&prop, nullptr);
 
     pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
     pDesc->Type = D3DRTYPE_VOLUME;

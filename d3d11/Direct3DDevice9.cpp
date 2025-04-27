@@ -401,6 +401,7 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
     renderTargetDirty = TRUE;
 
+    // Second Entry
     if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTargets[0] && renderTargets[0]->swapChain)
     {
         swapChainCurrent = renderTargets[0]->swapChain;
@@ -451,8 +452,15 @@ HRESULT Direct3DDevice9::BeginScene()
     samplerDirty = TRUE;
 #endif
 
-    swapChainCurrent = nullptr;
+    swapChainCurrent = swapChain;
     d3d11PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+
+    // First Entry
+    if (swapChainCurrent)
+    {
+        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, FALSE);
+    }
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
