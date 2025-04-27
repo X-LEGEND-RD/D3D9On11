@@ -1094,8 +1094,6 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->RSSetScissorRects(1, &d3d11ScissorRect);
     }
 
-    UINT block = 4096;
-
 #if defined(_DEBUG) || defined(_RELEASE)
     if (d3d11VertexConstantCurrent)
     {
@@ -1110,10 +1108,12 @@ HRESULT Direct3DDevice9::SetupRenderState()
 #endif
     if (d3d11VertexConstantWrite)
     {
+        static const UINT block = 4096;
         d3d11DeviceContext->VSSetConstantBuffers1(0, 1, &d3d11VertexConstant.ref(), &d3d11VertexConstantOffset, &block);
     }
     if (d3d11PixelConstantWrite)
     {
+        static const UINT block = 4096;
         d3d11DeviceContext->PSSetConstantBuffers1(0, 1, &d3d11PixelConstant.ref(), &d3d11PixelConstantOffset, &block);
     }
     d3d11VertexConstantOffset += (d3d11VertexConstantWrite + 15) & ~15;
