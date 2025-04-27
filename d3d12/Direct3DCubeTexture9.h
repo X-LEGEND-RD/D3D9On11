@@ -8,12 +8,12 @@
 #pragma once
 
 #include "Unknown.h"
+#include "Direct3DEnum9.h"
 
 namespace d3d12
 {
 
 #include "Direct3DBaseTexture9.h"
-#include "Direct3DEnum9.h"
 
 struct Direct3DSurface9;
 struct Direct3DCubeTexture9 : public Direct3DBaseTexture9<IDirect3DCubeTexture9>

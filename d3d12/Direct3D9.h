@@ -8,11 +8,10 @@
 #pragma once
 
 #include "Unknown.h"
+#include "Direct3DEnum9.h"
 
 namespace d3d12
 {
-
-#include "Direct3DEnum9.h"
 
 struct Direct3D9 : public Unknown<IDirect3D9Ex>
                  , public Direct3DEnum9

@@ -7,11 +7,5 @@
 //------------------------------------------------------------------------------
 #pragma once
 
-struct Direct3DEnum9
-{
-    template<typename R, typename A = int, typename B = int, typename C = int, typename D = int>
-    static R to(A = 0, B = 0, C = 0, D = 0);
-};
-
-#include "base/Direct3DEnum9.inl"
+#include "base/Direct3DEnum9.h"
 #include "d3d11/Direct3DEnum9.inl"
