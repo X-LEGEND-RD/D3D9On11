@@ -14,8 +14,8 @@
 namespace d3d12
 {
 
+struct D3D12Shader;
 struct Direct3D9;
-struct Direct3DShader9;
 struct Direct3DSurface9;
 struct Direct3DSwapChain9;
 struct Direct3DIndexBuffer9;
@@ -58,8 +58,8 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     UINT64 d3d12FenceCurrent = 0;
     UINT64 d3d12FenceComplete = 0;
 
-    ComPtr<Direct3DShader9> d3d12VertexShader;
-    ComPtr<Direct3DShader9> d3d12PixelShader;
+    ComPtr<D3D12Shader> d3d12VertexShader;
+    ComPtr<D3D12Shader> d3d12PixelShader;
     Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12VertexConstants[4] = {};
     Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12PixelConstants[4] = {};
     void* d3d12VertexConstant = nullptr;
@@ -84,8 +84,8 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     WORD copyBlendStateKey = 0;
     BYTE copyDepthStencilStateKey = 0;
     char copyRasterizerStateKey = 0;
-    ComPtr<Direct3DShader9> d3d12CopyVertexShader;
-    ComPtr<Direct3DShader9> d3d12CopyPixelShader;
+    ComPtr<D3D12Shader> d3d12CopyVertexShader;
+    ComPtr<D3D12Shader> d3d12CopyPixelShader;
 
     ComPtr<ID3D12DescriptorHeap> d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES];
     Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};

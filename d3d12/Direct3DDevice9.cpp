@@ -13,7 +13,6 @@
 #include "Direct3DCubeTexture9.h"
 #include "Direct3DIndexBuffer9.h"
 #include "Direct3DQuery9.h"
-#include "Direct3DShader9.h"
 #include "Direct3DSurface9.h"
 #include "Direct3DSwapChain9.h"
 #include "Direct3DTexture9.h"
@@ -21,12 +20,13 @@
 #include "Direct3DVertexDeclaration9.h"
 #include "Direct3DVolume9.h"
 #include "Direct3DVolumeTexture9.h"
+#include "D3D12Shader.h"
 
 //------------------------------------------------------------------------------
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-    Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode) : base::Direct3DDevice9(Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, pFullscreenDisplayMode)
+Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode) : base::Direct3DDevice9(Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, pFullscreenDisplayMode)
 {
     d3d9 = pD3D9;
     d3d12Device = d3d9->d3d12Device;
@@ -97,8 +97,8 @@ namespace d3d12
     copyBlendStateKey = blendStateKey;
     copyDepthStencilStateKey = depthStencilStateKey;
     copyRasterizerStateKey = rasterizerStateKey;
-    d3d12CopyVertexShader = new Direct3DShader9(this, copyVertexShader);
-    d3d12CopyPixelShader = new Direct3DShader9(this, copyPixelShader);
+    d3d12CopyVertexShader = new D3D12Shader(this, copyVertexShader);
+    d3d12CopyPixelShader = new D3D12Shader(this, copyPixelShader);
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
@@ -447,8 +447,12 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     };
     d3d12CommandList->RSSetScissorRects(1, &scissorRect);
 
-    ComPtr<Direct3DShader9> d3d12BackupVertexShader = d3d12VertexShader;
-    ComPtr<Direct3DShader9> d3d12BackupPixelShader = d3d12PixelShader;
+    ComPtr<Direct3DSurface9> backupDepthStencil = depthStencil;
+    ComPtr<Direct3DVertexDeclaration9> backupVertexDeclaration = vertexDeclaration;
+    ComPtr<D3D12Shader> backupD3D12VertexShader = d3d12VertexShader;
+    ComPtr<D3D12Shader> backupD3D12PixelShader = d3d12PixelShader;
+    vertexDeclaration = nullptr;
+    depthStencil = nullptr;
     d3d12VertexShader = d3d12CopyVertexShader;
     d3d12PixelShader = d3d12CopyPixelShader;
 
@@ -461,8 +465,10 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     }
     d3d12CommandList->DrawInstanced(3, 1, 0, 0);
 
-    d3d12VertexShader = d3d12BackupVertexShader;
-    d3d12PixelShader = d3d12BackupPixelShader;
+    depthStencil = backupDepthStencil;
+    vertexDeclaration = backupVertexDeclaration;
+    d3d12VertexShader = backupD3D12VertexShader;
+    d3d12PixelShader = backupD3D12PixelShader;
 
     renderTargetDirty = TRUE;
     blendStateDirty = TRUE;
@@ -478,6 +484,19 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
 {
     renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
     renderTargetDirty = TRUE;
+
+    if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTargets[0] && renderTargets[0]->swapChain)
+    {
+        renderTargets[0]->swapChain->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
+        if (d3d12CommandList)
+        {
+            d3d12CommandList->SetGraphicsRootSignature(d3d12RootSignature);
+
+            ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
+            d3d12CommandList->SetDescriptorHeaps(_ARRAYSIZE(heaps), heaps);
+        }
+    }
+
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -510,18 +529,6 @@ HRESULT Direct3DDevice9::GetDepthStencilSurface(IDirect3DSurface9** ppZStencilSu
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::BeginScene()
 {
-    if (swapChain == nullptr)
-        return D3DERR_NOTAVAILABLE;
-
-    d3d12CommandList = nullptr;
-    swapChain->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
-    if (d3d12CommandList == nullptr)
-        return D3DERR_NOTAVAILABLE;
-    d3d12CommandList->SetGraphicsRootSignature(d3d12RootSignature);
-
-    ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
-    d3d12CommandList->SetDescriptorHeaps(_ARRAYSIZE(heaps), heaps);
-
     viewportDirty = TRUE;
     scissorDirty = TRUE;
     renderTargetDirty = TRUE;
@@ -728,7 +735,7 @@ HRESULT Direct3DDevice9::GetVertexDeclaration(IDirect3DVertexDeclaration9** ppDe
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader)
 {
-    Direct3DShader9* shader = new Direct3DShader9(this, pFunction);
+    D3D12Shader* shader = new D3D12Shader(this, pFunction);
     if (shader == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -739,7 +746,7 @@ HRESULT Direct3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVer
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetVertexShader(IDirect3DVertexShader9* pShader)
 {
-    d3d12VertexShader = (Direct3DShader9*)pShader;
+    d3d12VertexShader = (D3D12Shader*)pShader;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -896,7 +903,7 @@ HRESULT Direct3DDevice9::GetIndices(IDirect3DIndexBuffer9** ppIndexData)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreatePixelShader(CONST DWORD* pFunction, IDirect3DPixelShader9** ppShader)
 {
-    Direct3DShader9* shader = new Direct3DShader9(this, pFunction);
+    D3D12Shader* shader = new D3D12Shader(this, pFunction);
     if (shader == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -907,7 +914,7 @@ HRESULT Direct3DDevice9::CreatePixelShader(CONST DWORD* pFunction, IDirect3DPixe
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetPixelShader(IDirect3DPixelShader9* pShader)
 {
-    d3d12PixelShader = (Direct3DShader9*)pShader;
+    d3d12PixelShader = (D3D12Shader*)pShader;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

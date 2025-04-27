@@ -23,6 +23,7 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
     device = pDevice;
 
     backBuffer = new Direct3DSurface9(device);
+    backBuffer->swapChain = this;
 
     presentationParameters = (*pPresentationParameters);
 
@@ -162,15 +163,8 @@ HRESULT Direct3DSwapChain9::GetFrontBufferData(IDirect3DSurface9* pDestSurface)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::GetBackBuffer(UINT iBackBuffer, D3DBACKBUFFER_TYPE Type, IDirect3DSurface9** ppBackBuffer)
 {
-    if (backBuffer == nullptr)
-        return D3DERR_NOTAVAILABLE;
     backBuffer->AddRef();
     (*ppBackBuffer) = backBuffer;
-
-    // Hack
-    if (device->swapChain == nullptr)
-        device->swapChain = this;
-
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -251,6 +245,10 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
             continue;
 
         backBuffers[i] = new Direct3DSurface9(device, resource, D3D12_RESOURCE_STATE_PRESENT);
+        if (backBuffers[i] == nullptr)
+            continue;
+        backBuffers[i]->swapChain = this;
+
         device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[i].ref()));
         if (d3d12CommandAllocators[i] == nullptr)
             continue;

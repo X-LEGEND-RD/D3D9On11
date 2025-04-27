@@ -15,15 +15,15 @@ namespace d3d12
 
 #include "Direct3DResource9.h"
 
-struct Direct3DShader9 : public Direct3DResource9<IDirect3DResource9>
-                       , public Direct3DEnum9
+struct D3D12Shader : public Direct3DResource9<IDirect3DResource9>
+                   , public Direct3DEnum9
 {
     D3D12_SHADER_BYTECODE d3d12ShaderCode;
 
     void* pipelineStates = nullptr;
 
-    Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction);
-    virtual ~Direct3DShader9();
+    D3D12Shader(Direct3DDevice9* pDevice, CONST DWORD* pFunction);
+    virtual ~D3D12Shader();
 
     /*** IUnknown methods ***/
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;

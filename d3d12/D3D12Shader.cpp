@@ -12,9 +12,9 @@
 #include <d3d12.h>
 #include "Direct3D9.h"
 #include "Direct3DDevice9.h"
-#include "Direct3DShader9.h"
 #include "Direct3DSurface9.h"
 #include "Direct3DVertexDeclaration9.h"
+#include "D3D12Shader.h"
 
 typedef std::pair<void*, size_t> Key;
 typedef std::unordered_map<Key, ComPtr<ID3D12PipelineState>> ShaderMap;
@@ -31,7 +31,7 @@ namespace std {
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DShader9::Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunction) : Direct3DResource9(pDevice)
+D3D12Shader::D3D12Shader(Direct3DDevice9* pDevice, CONST DWORD* pFunction) : Direct3DResource9(pDevice)
 {
     SIZE_T length = pFunction[6];
     DWORD* function = new DWORD[length];
@@ -42,13 +42,13 @@ Direct3DShader9::Direct3DShader9(Direct3DDevice9* pDevice, CONST DWORD* pFunctio
     d3d12ShaderCode = { function, length };
 }
 //------------------------------------------------------------------------------
-Direct3DShader9::~Direct3DShader9()
+D3D12Shader::~D3D12Shader()
 {
     delete[] d3d12ShaderCode.pShaderBytecode;
     delete (ShaderMap*)pipelineStates;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DShader9::QueryInterface(REFIID riid, void** ppvObj)
+HRESULT D3D12Shader::QueryInterface(REFIID riid, void** ppvObj)
 {
     if (riid == __uuidof(IUnknown))
     {
@@ -60,7 +60,7 @@ HRESULT Direct3DShader9::QueryInterface(REFIID riid, void** ppvObj)
     return E_NOINTERFACE;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DShader9::SetPipelineState(ID3D12GraphicsCommandList* pCommandList)
+HRESULT D3D12Shader::SetPipelineState(ID3D12GraphicsCommandList* pCommandList)
 {
     if (pipelineStates == nullptr)
     {
@@ -89,7 +89,7 @@ HRESULT Direct3DShader9::SetPipelineState(ID3D12GraphicsCommandList* pCommandLis
     auto& pipelineState = map[key];
     if (pipelineState == nullptr)
     {
-        Direct3DShader9* pixelShader = device->d3d12PixelShader;
+        auto* pixelShader = device->d3d12PixelShader.ref();
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc =
         {
