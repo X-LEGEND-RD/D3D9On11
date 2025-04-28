@@ -199,7 +199,8 @@ HRESULT Direct3DSurface9::LockRect(D3DLOCKED_RECT* pLockedRect, CONST RECT* pRec
     if (d3d12Upload == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    d3d12Upload->Map(0, nullptr, &pLockedRect->pBits);
+    D3D12_RANGE range = {};
+    d3d12Upload->Map(0, &range, &pLockedRect->pBits);
     return pLockedRect->pBits ? D3D_OK : D3DERR_OUTOFVIDEOMEMORY;
 }
 //------------------------------------------------------------------------------

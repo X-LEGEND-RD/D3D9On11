@@ -161,7 +161,8 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
     if (d3d12Upload == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    d3d12Upload->Map(0, nullptr, &pLockedVolume->pBits);
+    D3D12_RANGE range = {};
+    d3d12Upload->Map(0, &range, &pLockedVolume->pBits);
     return pLockedVolume->pBits ? D3D_OK : D3DERR_OUTOFVIDEOMEMORY;
 }
 //------------------------------------------------------------------------------

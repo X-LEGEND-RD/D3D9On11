@@ -53,7 +53,8 @@ HRESULT D3D12ConstantBuffer::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT D3D12ConstantBuffer::Map(void** ppData)
 {
-    return d3d12Resource->Map(0, nullptr, ppData);
+    D3D12_RANGE range = {};
+    return d3d12Resource->Map(0, &range, ppData);
 }
 //------------------------------------------------------------------------------
 HRESULT D3D12ConstantBuffer::Unmap()

@@ -47,8 +47,9 @@ D3DRESOURCETYPE Direct3DVertexBuffer9::GetType()
 //------------------------------------------------------------------------------
 HRESULT Direct3DVertexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags)
 {
+    D3D12_RANGE range = {};
     void* data = nullptr;
-    if (d3d12Resource->Map(0, nullptr, &data) != S_OK)
+    if (d3d12Resource->Map(0, &range, &data) != S_OK)
         return D3DERR_NOTAVAILABLE;
 
     (*ppbData) = (char*)data + OffsetToLock;

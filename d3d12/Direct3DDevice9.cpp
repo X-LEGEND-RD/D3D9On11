@@ -1183,11 +1183,11 @@ HRESULT Direct3DDevice9::SetupRenderState()
         {
             if (depthStencil == nullptr)
                 break;
-            depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
             if (width != 0 && depthStencil->d3d12ResourceDesc.Width != width)
                 break;
             if (height != 0 && depthStencil->d3d12ResourceDesc.Height != height)
                 break;
+            depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
             width = depthStencil->d3d12ResourceDesc.Width;
             height = depthStencil->d3d12ResourceDesc.Height;
             dsv = depthStencilReadOnly ? depthStencil->d3d12DepthStencilViewReadOnly.left : depthStencil->d3d12DepthStencilView.left;
