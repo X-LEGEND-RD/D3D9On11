@@ -805,6 +805,7 @@ HRESULT Direct3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVer
 HRESULT Direct3DDevice9::SetVertexShader(IDirect3DVertexShader9* pShader)
 {
     d3d12VertexShader = (D3D12Shader*)pShader;
+    blendStateDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -954,6 +955,7 @@ HRESULT Direct3DDevice9::CreatePixelShader(CONST DWORD* pFunction, IDirect3DPixe
 HRESULT Direct3DDevice9::SetPixelShader(IDirect3DPixelShader9* pShader)
 {
     d3d12PixelShader = (D3D12Shader*)pShader;
+    blendStateDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
