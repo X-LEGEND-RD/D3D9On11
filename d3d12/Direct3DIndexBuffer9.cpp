@@ -23,7 +23,7 @@ Direct3DIndexBuffer9::Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resou
 //------------------------------------------------------------------------------
 Direct3DIndexBuffer9::~Direct3DIndexBuffer9()
 {
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, d3d12Resource.ref() });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resource);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DIndexBuffer9::QueryInterface(REFIID riid, void** ppvObj)

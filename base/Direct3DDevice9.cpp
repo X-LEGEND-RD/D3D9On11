@@ -412,9 +412,14 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
         break;
     case D3DRS_FILLMODE:
     case D3DRS_CULLMODE:
+        to<void>(&rasterizerStateKey, renderStates, State, Value);
+        rasterizerStateDirty = TRUE;
+        break;
     case D3DRS_SCISSORTESTENABLE:
         to<void>(&rasterizerStateKey, renderStates, State, Value);
         rasterizerStateDirty = TRUE;
+        scissorTest = (Value != FALSE);
+        scissorDirty = TRUE;
         break;
     case D3DRS_SLOPESCALEDEPTHBIAS:
         to<void>(&rasterizerStateKey, renderStates, State, Value);

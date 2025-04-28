@@ -38,10 +38,6 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     D3DVIEWPORT9 viewport = {};
 
-    BOOL viewportDirty = FALSE;
-    BOOL scissorDirty = FALSE;
-    BOOL textureDirty = FALSE;
-
     ComPtr<Direct3DSurface9> renderTargets[8];
     ComPtr<Direct3DSurface9> depthStencil;
 

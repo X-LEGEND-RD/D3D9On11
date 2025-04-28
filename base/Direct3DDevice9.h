@@ -34,6 +34,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
 
     DWORD renderStates[256] = {};
     BOOL depthStencilReadOnly = FALSE;
+    BOOL scissorTest = FALSE;
     WORD blendStateKey = 0;
     BYTE depthStencilStateKey = 0;
     char rasterizerStateKey = 0;
@@ -45,6 +46,10 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     DWORD samplers[16][16] = {};
     BYTE samplerKeys[16] = {};
     WORD samplerDirty = 0;
+
+    BOOL viewportDirty = FALSE;
+    BOOL scissorDirty = FALSE;
+    BOOL textureDirty = FALSE;
 
     BOOL presentDeviceRemoved = FALSE;
 

@@ -29,9 +29,10 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     ComPtr<ID3D12GraphicsCommandList> d3d12CommandList;
     UINT64 d3d12Fences[4] = {};
     UINT d3d12CurrentBackBufferIndex = 0;
+    BOOL d3d12CommandListOpen = FALSE;
 
-    Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12VertexConstants[4] = {};
-    Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12PixelConstants[4] = {};
+    Direct3DDevice9::D3D12ConstantBuffer d3d12VertexConstants[4] = {};
+    Direct3DDevice9::D3D12ConstantBuffer d3d12PixelConstants[4] = {};
     UINT d3d12VertexConstantSize = 0;
     UINT d3d12PixelConstantSize = 0;
 
@@ -56,8 +57,8 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
     HRESULT STDMETHODCALLTYPE GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT64* pFenceValue);
-    HRESULT STDMETHODCALLTYPE GetVertexConstantBuffer(Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE>* pConstantBuffer, UINT* pSize, BOOL Expand);
-    HRESULT STDMETHODCALLTYPE GetPixelConstantBuffer(Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE>* pConstantBuffer, UINT* pSize, BOOL Expand);
+    HRESULT STDMETHODCALLTYPE GetVertexConstantBuffer(Direct3DDevice9::D3D12ConstantBuffer* pConstantBuffer, UINT* pSize, BOOL Expand);
+    HRESULT STDMETHODCALLTYPE GetPixelConstantBuffer(Direct3DDevice9::D3D12ConstantBuffer* pConstantBuffer, UINT* pSize, BOOL Expand);
     HRESULT STDMETHODCALLTYPE Push();
     HRESULT STDMETHODCALLTYPE Pop();
 };

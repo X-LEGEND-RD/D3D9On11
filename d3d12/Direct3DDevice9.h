@@ -39,10 +39,6 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     D3DVIEWPORT9 viewport = {};
 
-    BOOL viewportDirty = FALSE;
-    BOOL scissorDirty = FALSE;
-    BOOL textureDirty = FALSE;
-
     ComPtr<Direct3DSurface9> renderTargets[8];
     ComPtr<Direct3DSurface9> depthStencil;
 
@@ -58,8 +54,16 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     ComPtr<D3D12Shader> d3d12VertexShader;
     ComPtr<D3D12Shader> d3d12PixelShader;
-    Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12VertexConstant = {};
-    Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12PixelConstant = {};
+
+    struct D3D12ConstantBuffer
+    {
+        Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* handles = nullptr;
+        ComPtr<ID3D12Resource> resource;
+        UINT offset = 0;
+    };
+
+    D3D12ConstantBuffer d3d12VertexConstant = {};
+    D3D12ConstantBuffer d3d12PixelConstant = {};
     void* d3d12VertexConstantCurrent = nullptr;
     void* d3d12PixelConstantCurrent = nullptr;
     UINT d3d12VertexConstantOffset = 0;
@@ -84,7 +88,7 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     ComPtr<D3D12Shader> d3d12CopyPixelShader;
 
     ComPtr<ID3D12DescriptorHeap> d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES];
-    Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
+    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
     UINT d3d12HeapAvailables[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
     BOOL* d3d12SamplerPool = nullptr;
 
@@ -93,7 +97,8 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
         UINT64 fence;
         D3D12RecycleResource* next;
         D3D12_DESCRIPTOR_HEAP_TYPE type;
-        Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<IUnknown>, D3D12_GPU_DESCRIPTOR_HANDLE> resource;
+        Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> handle;
+        ComPtr<IUnknown> resource;
     };
     D3D12RecycleResource* d3d12RecycleResourceHead = nullptr;
     D3D12RecycleResource* d3d12RecycleResourceTail = nullptr;
@@ -240,9 +245,9 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE Fence(BOOL Wait);
-    HRESULT STDMETHODCALLTYPE HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* pHandle);
-    HRESULT STDMETHODCALLTYPE HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
-    HRESULT STDMETHODCALLTYPE Destroy(D3D12_DESCRIPTOR_HEAP_TYPE Type, Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<IUnknown>, D3D12_GPU_DESCRIPTOR_HANDLE> Resource);
+    HRESULT STDMETHODCALLTYPE HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* pHandle);
+    HRESULT STDMETHODCALLTYPE HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
+    HRESULT STDMETHODCALLTYPE Destroy(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle, IUnknown* Resource);
     HRESULT STDMETHODCALLTYPE Recycle(BOOL Wait);
 };
 

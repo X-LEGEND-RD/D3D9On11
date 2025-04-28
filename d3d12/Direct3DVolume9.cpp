@@ -61,7 +61,7 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D1
 //------------------------------------------------------------------------------
 Direct3DVolume9::~Direct3DVolume9()
 {
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12ShaderResourceView, d3d12Resource.ref() });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView, d3d12Resource);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::QueryInterface(REFIID riid, void** ppvObj)
@@ -220,7 +220,9 @@ HRESULT Direct3DVolume9::UnlockBox()
 
         commandList->Close();
         device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, d3d12Upload.ref() });
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Upload);
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
 
         d3d12Upload = nullptr;
         return D3D_OK;

@@ -43,10 +43,7 @@ template<class T>
 using ComPtr = std::retain_ptr<T, retain_traits<T> >;
 
 template<class A, class B>
-struct Duo { A left; B right; };
-
-template<class A, class B, class C>
-struct Trio : public Duo<A, C> { B middle; };
+struct Pair { A left; B right; };
 
 interface DECLSPEC_UUID("1bc6ea02-ef36-464f-bf0c-21ca39e5168a") IDXGIFactory4;
 interface DECLSPEC_UUID("b1ea4862-778a-4a1d-956a-26d3cc1f8516") IDirect3DDevice9On11;
