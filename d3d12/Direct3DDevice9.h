@@ -59,7 +59,6 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     {
         Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* handles = nullptr;
         ComPtr<ID3D12Resource> resource;
-        UINT offset = 0;
     };
 
     D3D12ConstantBuffer d3d12VertexConstant = {};

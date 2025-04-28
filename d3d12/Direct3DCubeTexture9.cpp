@@ -20,7 +20,6 @@ Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resou
 {
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
-    d3d12ResourceAddress = pD3D12Resource->GetGPUVirtualAddress();
 
     for (UINT face = 0; face < 6; ++face)
     {

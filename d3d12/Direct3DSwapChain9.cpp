@@ -112,14 +112,14 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
         return D3DERR_INVALIDCALL;
     d3d12CommandListOpen = FALSE;
 
-    backBuffer->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
-
     UINT index = d3d12CurrentBackBufferIndex;
-    d3d12Fences[index] = device->d3d12FenceCurrent;
-    device->Fence(FALSE);
+    backBuffer->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
 
     d3d12CommandList->Close();
     device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&d3d12CommandList.ref());
+
+    d3d12Fences[index] = device->d3d12FenceCurrent;
+    device->Fence(FALSE);
 
     Pop();
     HRESULT result = dxgiSwapChain->Present(0, 0);
@@ -284,15 +284,14 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
         device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[i].ref()));
         if (d3d12CommandAllocators[i] == nullptr)
             continue;
-        if (d3d12CommandList == nullptr)
-        {
-            device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, d3d12CommandAllocators[i], nullptr, IID_PPV_ARGS(&d3d12CommandList.ref()));
-            if (d3d12CommandList)
-                d3d12CommandList->Close();
-            d3d12CommandListOpen = FALSE;
-        }
+        if (d3d12CommandList)
+            continue;
+        device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, d3d12CommandAllocators[i], nullptr, IID_PPV_ARGS(&d3d12CommandList.ref()));
+        if (d3d12CommandList)
+            d3d12CommandList->Close();
     }
     d3d12CurrentBackBufferIndex = dxgiSwapChain->GetCurrentBackBufferIndex();
+    d3d12CommandListOpen = FALSE;
 
     Push();
     return D3D_OK;
@@ -304,16 +303,8 @@ HRESULT Direct3DSwapChain9::GetCommandList(ID3D12GraphicsCommandList** pCommandL
     if (d3d12CommandListOpen == FALSE)
     {
         d3d12CommandListOpen = TRUE;
-        UINT64 value = device->d3d12Fence->GetCompletedValue();
 
-        // TODO
-        if (value == d3d12Fences[index])
-        {
-            d3d12Fences[index] = device->d3d12FenceCurrent;
-            device->Fence(FALSE);
-        }
-
-        if (value < d3d12Fences[index])
+        if (device->d3d12Fence->GetCompletedValue() < d3d12Fences[index])
         {
             device->d3d12Fence->SetEventOnCompletion(d3d12Fences[index], device->d3d12FenceEvent);
             WaitForSingleObject(device->d3d12FenceEvent, INFINITE);

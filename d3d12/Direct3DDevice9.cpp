@@ -552,13 +552,12 @@ HRESULT Direct3DDevice9::BeginScene()
     viewportDirty = TRUE;
     scissorDirty = TRUE;
     renderTargetDirty = TRUE;
-#if defined(_DEBUG)
+
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
     textureDirty = TRUE;
     samplerDirty = TRUE;
-#endif
 
     swapChainCurrent = swapChain;
     d3d12CommandList = nullptr;
@@ -570,6 +569,8 @@ HRESULT Direct3DDevice9::BeginScene()
         swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
         swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant, &d3d12VertexConstantSize, FALSE);
         swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant, &d3d12PixelConstantSize, FALSE);
+        SetRenderTarget(0, swapChainCurrent->backBuffer);
+        SetDepthStencilSurface(swapChainCurrent->depthStencil);
         if (d3d12CommandList)
         {
             ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
@@ -1178,10 +1179,10 @@ HRESULT Direct3DDevice9::ResetEx(D3DPRESENT_PARAMETERS* pPresentationParameters,
         return D3DERR_OUTOFVIDEOMEMORY;
 
     D3DSURFACE_DESC desc = {};
-    swapChain->backBuffers[0]->GetDesc(&desc);
+    swapChain->backBuffer->GetDesc(&desc);
     CreateDepthStencilSurfaceEx(desc.Width, desc.Height, D3DFMT_D24S8, D3DMULTISAMPLE_NONMASKABLE, 0, FALSE, (IDirect3DSurface9**)&swapChain->depthStencil.ref(), nullptr, 0);
 
-    SetRenderTarget(0, swapChain->backBuffers[0]);
+    SetRenderTarget(0, swapChain->backBuffer);
     SetDepthStencilSurface(swapChain->depthStencil);
     return D3D_OK;
 }
@@ -1418,8 +1419,9 @@ HRESULT Direct3DDevice9::Recycle(BOOL Wait)
     if (Wait)
     {
         Fence(TRUE);
+        d3d12FenceComplete = d3d12Fence->GetCompletedValue();
     }
-    while (d3d12RecycleResourceHead && d3d12RecycleResourceHead->fence < d3d12FenceCurrent)
+    while (d3d12RecycleResourceHead && d3d12RecycleResourceHead->fence <= d3d12FenceComplete)
     {
         auto* recycle = d3d12RecycleResourceHead;
         d3d12RecycleResourceHead = recycle->next;

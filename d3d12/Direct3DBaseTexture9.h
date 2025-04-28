@@ -14,7 +14,6 @@ struct Direct3DBaseTexture9 : public Direct3DResource9<T>
 {
     ComPtr<ID3D12Resource> d3d12Resource;
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
-    D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
 
     D3D12_GPU_DESCRIPTOR_HANDLE d3d12ShaderResourceView = {};
 
