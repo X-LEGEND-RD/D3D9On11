@@ -55,20 +55,8 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     ComPtr<D3D12Shader> d3d12VertexShader;
     ComPtr<D3D12Shader> d3d12PixelShader;
-
-#if DIRECT
-    struct D3D12ConstantBuffer
-    {
-        Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* handles = nullptr;
-        ComPtr<ID3D12Resource> resource;
-        UINT64 resourceAddress = 0;
-    };
-    D3D12ConstantBuffer d3d12VertexConstant = {};
-    D3D12ConstantBuffer d3d12PixelConstant = {};
-#else
     ComPtr<D3D12ConstantBuffer> d3d12VertexConstant;
     ComPtr<D3D12ConstantBuffer> d3d12PixelConstant;
-#endif
     void* d3d12VertexConstantCurrent = nullptr;
     void* d3d12PixelConstantCurrent = nullptr;
     UINT d3d12VertexConstantOffset = 0;
@@ -77,9 +65,6 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     UINT d3d12PixelConstantWrite = 0;
     UINT d3d12VertexConstantSize = 0;
     UINT d3d12PixelConstantSize = 0;
-
-    D3D12_GPU_DESCRIPTOR_HANDLE d3d12Textures[16] = {};
-    D3D12_GPU_DESCRIPTOR_HANDLE d3d12Samplers[16] = {};
 
     D3D12_VIEWPORT d3d12Viewport = {};
     D3D12_RECT d3d12ScissorRect = {};
