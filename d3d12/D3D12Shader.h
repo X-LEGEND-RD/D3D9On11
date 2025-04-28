@@ -28,7 +28,7 @@ struct D3D12Shader : public Direct3DResource9<IDirect3DResource9>
     /*** IUnknown methods ***/
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 
-    /*** ID3D12PipelineState ***/
+    /*** D3D12Shader methods ***/
     HRESULT STDMETHODCALLTYPE SetPipelineState(ID3D12GraphicsCommandList* pCommandList);
 };
 

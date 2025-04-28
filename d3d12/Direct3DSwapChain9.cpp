@@ -13,6 +13,7 @@
 #include "Direct3DDevice9.h"
 #include "Direct3DSurface9.h"
 #include "Direct3DSwapChain9.h"
+#include "D3D12ConstantBuffer.h"
 
 //------------------------------------------------------------------------------
 namespace d3d12
@@ -69,6 +70,7 @@ Direct3DSwapChain9::~Direct3DSwapChain9()
 
     for (UINT i = 0; i < 4; ++i)
     {
+#if DIRECT
         if (d3d12VertexConstants[i].handles)
         {
             for (UINT offset = 0; offset < d3d12VertexConstantSize; offset += 65536)
@@ -87,6 +89,10 @@ Direct3DSwapChain9::~Direct3DSwapChain9()
         }
         d3d12VertexConstants[i] = {};
         d3d12PixelConstants[i] = {};
+#else
+        d3d12VertexConstants[i] = nullptr;
+        d3d12PixelConstants[i] = nullptr;
+#endif
     }
 
     device->Recycle(TRUE);
@@ -112,14 +118,19 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
         return D3DERR_INVALIDCALL;
     d3d12CommandListOpen = FALSE;
 
-    UINT index = d3d12CurrentBackBufferIndex;
     backBuffer->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
-
     d3d12CommandList->Close();
     device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&d3d12CommandList.ref());
 
+    UINT index = d3d12CurrentBackBufferIndex;
     d3d12Fences[index] = device->d3d12FenceCurrent;
     device->Fence(FALSE);
+
+#if DIRECT
+#else
+    d3d12VertexConstants[index]->Present();
+    d3d12PixelConstants[index]->Present();
+#endif
 
     Pop();
     HRESULT result = dxgiSwapChain->Present(0, 0);
@@ -281,6 +292,14 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
             continue;
         backBuffers[i]->swapChain = this;
 
+#if DIRECT
+#else
+        if (d3d12VertexConstants[i] == nullptr)
+            d3d12VertexConstants[i] = new D3D12ConstantBuffer(device);
+        if (d3d12PixelConstants[i] == nullptr)
+            d3d12PixelConstants[i] = new D3D12ConstantBuffer(device);
+#endif
+
         device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[i].ref()));
         if (d3d12CommandAllocators[i] == nullptr)
             continue;
@@ -319,6 +338,7 @@ HRESULT Direct3DSwapChain9::GetCommandList(ID3D12GraphicsCommandList** pCommandL
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
+#if DIRECT
 HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(Direct3DDevice9::D3D12ConstantBuffer* pConstantBuffer, UINT* pSize, BOOL Expand)
 {
     if (pConstantBuffer == nullptr || pSize == nullptr)
@@ -361,6 +381,7 @@ HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(Direct3DDevice9::D3D12Consta
             device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].resource.ref()));
             if (d3d12VertexConstants[i].resource == nullptr)
                 continue;
+            d3d12VertexConstants[i].resourceAddress = d3d12VertexConstants[i].resource->GetGPUVirtualAddress();
 
             UINT count = d3d12VertexConstantSize / 65536 + 1;
             d3d12VertexConstants[i].handles = new Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[count]{};
@@ -425,6 +446,7 @@ HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(Direct3DDevice9::D3D12Constan
             device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].resource.ref()));
             if (d3d12PixelConstants[i].resource == nullptr)
                 continue;
+            d3d12PixelConstants[i].resourceAddress = d3d12PixelConstants[i].resource->GetGPUVirtualAddress();
 
             UINT count = d3d12PixelConstantSize / 65536 + 1;
             d3d12PixelConstants[i].handles = new Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[count] {};
@@ -446,6 +468,25 @@ HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(Direct3DDevice9::D3D12Constan
     (*pSize) = d3d12PixelConstantSize;
     return D3D_OK;
 }
+#else
+HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(D3D12ConstantBuffer** pConstantBuffer, UINT* pSize)
+{
+    UINT index = d3d12CurrentBackBufferIndex;
+    d3d12VertexConstants[index]->AddRef();
+    (*pConstantBuffer) = d3d12VertexConstants[index].ref();
+    d3d12VertexConstants[index]->GetSize(pSize, FALSE);
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(D3D12ConstantBuffer** pConstantBuffer, UINT* pSize)
+{
+    UINT index = d3d12CurrentBackBufferIndex;
+    d3d12PixelConstants[index]->AddRef();
+    (*pConstantBuffer) = d3d12PixelConstants[index].ref();
+    d3d12PixelConstants[index]->GetSize(pSize, FALSE);
+    return D3D_OK;
+}
+#endif
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Push()
 {

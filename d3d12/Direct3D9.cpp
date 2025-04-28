@@ -52,7 +52,7 @@ Direct3D9::Direct3D9()
             if (hResult == S_OK)
             {
                 debug->EnableDebugLayer();
-                debug->SetEnableGPUBasedValidation(TRUE);
+//              debug->SetEnableGPUBasedValidation(TRUE);
 //              debug->SetEnableSynchronizedCommandQueueValidation(TRUE);
                 debug->Release();
             }
@@ -89,7 +89,7 @@ Direct3D9::Direct3D9()
     d3d12Device->QueryInterface(IID_PPV_ARGS(&d3d12DebugDevice.ref()));
     if (d3d12DebugDevice)
     {
-        d3d12DebugDevice->SetFeatureMask(D3D12_DEBUG_FEATURE_NONE);
+//      d3d12DebugDevice->SetFeatureMask(D3D12_DEBUG_FEATURE_NONE);
     }
 #endif
 
@@ -100,9 +100,9 @@ Direct3D9::Direct3D9()
         parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
         parameters[i].DescriptorTable.NumDescriptorRanges = 1;
         parameters[i].DescriptorTable.pDescriptorRanges = &ranges[i];
-        parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
         if (i >= INDEX_CONSTANT_PIXEL)
         {
+            parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
             ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
             ranges[i].BaseShaderRegister = i - INDEX_CONSTANT_PIXEL;
         }

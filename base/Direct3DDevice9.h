@@ -43,13 +43,14 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BOOL rasterizerStateDirty = FALSE;
     BOOL slopeScaledDepthBiasDirty = FALSE;
 
+    WORD textureDirty = 0;
+
     DWORD samplers[16][16] = {};
     BYTE samplerKeys[16] = {};
     WORD samplerDirty = 0;
 
     BOOL viewportDirty = FALSE;
     BOOL scissorDirty = FALSE;
-    BOOL textureDirty = FALSE;
 
     BOOL presentDeviceRemoved = FALSE;
 

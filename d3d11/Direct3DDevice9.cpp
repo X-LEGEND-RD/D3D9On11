@@ -573,7 +573,7 @@ HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture
     Stage = DWORD(Stage & 0xF);
     pixelTextures[Stage] = pTexture;
     d3d11Textures[Stage] = d3d11ShaderResourceView;
-    textureDirty = TRUE;
+    textureDirty |= (1 << Stage);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1102,6 +1102,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
         d3d11DeviceContext->RSSetScissorRects(1, &d3d11ScissorRect);
     }
 
+    static const UINT block = 4096;
 #if defined(_DEBUG) || defined(_RELEASE)
     if (d3d11VertexConstantCurrent)
     {
@@ -1116,18 +1117,16 @@ HRESULT Direct3DDevice9::SetupRenderState()
 #endif
     if (d3d11VertexConstantWrite)
     {
-        static const UINT block = 4096;
         d3d11DeviceContext->VSSetConstantBuffers1(0, 1, &d3d11VertexConstant.ref(), &d3d11VertexConstantOffset, &block);
+        d3d11VertexConstantOffset += (d3d11VertexConstantWrite + 15) & ~15;
+        d3d11VertexConstantWrite = 0;
     }
     if (d3d11PixelConstantWrite)
     {
-        static const UINT block = 4096;
         d3d11DeviceContext->PSSetConstantBuffers1(0, 1, &d3d11PixelConstant.ref(), &d3d11PixelConstantOffset, &block);
+        d3d11PixelConstantOffset += (d3d11PixelConstantWrite + 15) & ~15;
+        d3d11PixelConstantWrite = 0;
     }
-    d3d11VertexConstantOffset += (d3d11VertexConstantWrite + 15) & ~15;
-    d3d11PixelConstantOffset += (d3d11PixelConstantWrite + 15) & ~15;
-    d3d11VertexConstantWrite = 0;
-    d3d11PixelConstantWrite = 0;
 
     if (textureDirty)
     {
