@@ -32,12 +32,10 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     d3d12Device = d3d9->d3d12Device;
     d3d12RootSignature = d3d9->d3d12RootSignature;
 
-    D3D12_COMMAND_QUEUE_DESC queueDesc = {};
-    queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
-    queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
-    d3d12Device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&d3d12CommandQueue.ref()));
+    D3D12_COMMAND_QUEUE_DESC desc = { .Type = D3D12_COMMAND_LIST_TYPE_DIRECT };
+    d3d12Device->CreateCommandQueue(&desc, IID_PPV_ARGS(&d3d12CommandQueue.ref()));
     d3d12Device->CreateFence(d3d12FenceCurrent, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&d3d12Fence.ref()));
-    d3d12FenceEvent = CreateEventA(nullptr, FALSE, TRUE, nullptr);
+    d3d12FenceEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     d3d12FenceCurrent++;
 
     for (int i = 0; i < D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES; ++i)
@@ -503,7 +501,6 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
             d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_CONSTANT_PIXEL, d3d12PixelConstant.right);
         }
     }
-
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1193,7 +1190,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
             break;
         }
 
-        d3d12CommandList->OMSetRenderTargets(count, rtv, TRUE, &dsv);
+        d3d12CommandList->OMSetRenderTargets(count, rtv, FALSE, &dsv);
 
         if (viewportDirty == FALSE)
         {
@@ -1335,7 +1332,7 @@ HRESULT Direct3DDevice9::HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Duo<D3D12_CPU
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::Destroy(D3D12_DESCRIPTOR_HEAP_TYPE Type, Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> Resource)
+HRESULT Direct3DDevice9::Destroy(D3D12_DESCRIPTOR_HEAP_TYPE Type, Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<IUnknown>, D3D12_GPU_DESCRIPTOR_HANDLE> Resource)
 {
     if (Resource.middle == nullptr)
         return D3D_OK;

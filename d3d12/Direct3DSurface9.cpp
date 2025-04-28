@@ -114,11 +114,11 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice) : Direct3DResource9
 //------------------------------------------------------------------------------
 Direct3DSurface9::~Direct3DSurface9()
 {
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, { d3d12RenderTargetView, d3d12Resource });
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, { d3d12DepthStencilView, d3d12Resource });
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, { d3d12DepthStencilViewReadOnly, d3d12Resource });
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12ShaderResourceView, d3d12Resource });
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12UnorderedAccessView, d3d12Resource });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, { d3d12RenderTargetView, d3d12Resource.ref() });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, { d3d12DepthStencilView, d3d12Resource.ref() });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, { d3d12DepthStencilViewReadOnly, d3d12Resource.ref() });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12ShaderResourceView, d3d12Resource.ref() });
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, { d3d12UnorderedAccessView, d3d12Resource.ref() });
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::QueryInterface(REFIID riid, void** ppvObj)
@@ -255,7 +255,9 @@ HRESULT Direct3DSurface9::UnlockRect()
 
         commandList->Close();
         device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, d3d12Upload });
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, d3d12Upload.ref() });
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, commandList.ref() });
+        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), { {}, commandAllocator.ref() });
 
         d3d12Upload = nullptr;
         return D3D_OK;

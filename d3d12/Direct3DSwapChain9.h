@@ -28,6 +28,7 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     ComPtr<ID3D12CommandAllocator> d3d12CommandAllocators[4];
     ComPtr<ID3D12GraphicsCommandList> d3d12CommandList;
     UINT64 d3d12Fences[4] = {};
+    UINT d3d12CurrentBackBufferIndex = 0;
 
     Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12VertexConstants[4] = {};
     Trio<D3D12_CPU_DESCRIPTOR_HANDLE, ComPtr<ID3D12Resource>, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12PixelConstants[4] = {};

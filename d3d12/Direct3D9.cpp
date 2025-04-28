@@ -12,6 +12,7 @@
 #include "Direct3DDevice9.h"
 
 typedef HRESULT(WINAPI* PFN_CREATE_DXGI_FACTORY1)(REFIID, void**);
+typedef HRESULT(WINAPI* PFN_CREATE_DXGI_FACTORY2)(UINT, REFIID, void**);
 
 //------------------------------------------------------------------------------
 namespace d3d12
@@ -40,7 +41,7 @@ Direct3D9::Direct3D9()
         return;
 
 #if defined(_DEBUG)
-    ID3D12Debug* debug = nullptr;
+    ID3D12Debug1* debug = nullptr;
     if (debug == nullptr)
     {
         PFN_D3D12_GET_DEBUG_INTERFACE D3D12GetDebugInterface;
@@ -51,6 +52,8 @@ Direct3D9::Direct3D9()
             if (hResult == S_OK)
             {
                 debug->EnableDebugLayer();
+                debug->SetEnableGPUBasedValidation(TRUE);
+//              debug->SetEnableSynchronizedCommandQueueValidation(TRUE);
                 debug->Release();
             }
         }
@@ -61,7 +64,7 @@ Direct3D9::Direct3D9()
     if (dxgiFactory == nullptr)
         return;
 
-    for (int i = 0; dxgiFactory->EnumAdapters1(i, &dxgiAdapter.ref()) != DXGI_ERROR_NOT_FOUND; ++i)
+    for (UINT i = 0; dxgiFactory->EnumAdapters1(i, &dxgiAdapter.ref()) != DXGI_ERROR_NOT_FOUND; ++i)
     {
         DXGI_ADAPTER_DESC1 desc = {};
         dxgiAdapter->GetDesc1(&desc);
@@ -78,6 +81,17 @@ Direct3D9::Direct3D9()
 
         dxgiAdapter = nullptr;
     }
+    if (d3d12Device == nullptr)
+        return;
+
+#if defined(_DEBUG)
+    ComPtr<ID3D12DebugDevice> d3d12DebugDevice;
+    d3d12Device->QueryInterface(IID_PPV_ARGS(&d3d12DebugDevice.ref()));
+    if (d3d12DebugDevice)
+    {
+        d3d12DebugDevice->SetFeatureMask(D3D12_DEBUG_FEATURE_NONE);
+    }
+#endif
 
     D3D12_DESCRIPTOR_RANGE ranges[INDEX_MAX] = {};
     D3D12_ROOT_PARAMETER parameters[INDEX_MAX] = {};
