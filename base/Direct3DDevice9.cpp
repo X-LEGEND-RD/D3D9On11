@@ -498,6 +498,7 @@ HRESULT Direct3DDevice9::SetSamplerState(DWORD Sampler, D3DSAMPLERSTATETYPE Type
     samplers[Sampler][Type] = Value;
     to<void>(&samplerKeys[Sampler], samplers[Sampler], Type, Value);
     samplerDirty |= (1 << Sampler);
+    samplerSet |= (1 << Sampler);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

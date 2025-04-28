@@ -390,8 +390,8 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
-    textureDirty = TRUE;
-    samplerDirty = TRUE;
+    textureDirty = textureSet;
+    samplerDirty = samplerSet;
 
     return D3D_OK;
 }
@@ -448,8 +448,8 @@ HRESULT Direct3DDevice9::BeginScene()
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
-    textureDirty = TRUE;
-    samplerDirty = TRUE;
+    textureDirty = textureSet;
+    samplerDirty = samplerSet;
 #endif
 
     swapChainCurrent = swapChain;
@@ -574,6 +574,7 @@ HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture
     pixelTextures[Stage] = pTexture;
     d3d11Textures[Stage] = d3d11ShaderResourceView;
     textureDirty |= (1 << Stage);
+    textureSet |= (1 << Stage);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1036,7 +1037,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
 #if defined(_DEBUG)
         static ID3D11ShaderResourceView* const dummy[16] = {};
         d3d11DeviceContext->PSSetShaderResources(0, 16, dummy);
-        textureDirty = TRUE;
+        textureDirty = textureSet;
 #endif
         UINT width = 0;
         UINT height = 0;

@@ -251,8 +251,6 @@ HRESULT Direct3DSurface9::UnlockRect()
         };
         Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
         commandList->CopyTextureRegion(&textureLocation, 0, 0, 0, &uploadLocation, nullptr);
-//      Barrier(commandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-
         commandList->Close();
         device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
         device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Upload);

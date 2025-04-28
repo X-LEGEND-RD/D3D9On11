@@ -44,10 +44,12 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BOOL slopeScaledDepthBiasDirty = FALSE;
 
     WORD textureDirty = 0;
+    WORD textureSet = 0;
 
     DWORD samplers[16][16] = {};
     BYTE samplerKeys[16] = {};
     WORD samplerDirty = 0;
+    WORD samplerSet = 0;
 
     BOOL viewportDirty = FALSE;
     BOOL scissorDirty = FALSE;
