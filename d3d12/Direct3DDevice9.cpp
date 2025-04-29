@@ -374,39 +374,89 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST RECT* pSourceRect, IDirect3DSurface9* pDestinationSurface, CONST POINT* pDestPoint)
 {
-    if (d3d12CommandList == nullptr)
-        return D3DERR_NOTAVAILABLE;
-
+    ComPtr<ID3D12CommandAllocator> commandAllocator;
+    ComPtr<ID3D12GraphicsCommandList> commandList = d3d12CommandList;
+    if (commandList == nullptr)
+    {
+        d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
+        d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator, nullptr, IID_PPV_ARGS(&commandList.ref()));
+    }
     auto sourceSurface = (Direct3DSurface9*)pSourceSurface;
     auto destinationSurface = (Direct3DSurface9*)pDestinationSurface;
+    ID3D12Resource* sourceResource = sourceSurface->d3d12Resource;
+    ID3D12Resource* destinationResource = destinationSurface->d3d12Resource;
     D3D12_TEXTURE_COPY_LOCATION source =
     {
-        .pResource = sourceSurface->d3d12Resource,
+        .pResource = sourceResource,
         .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
         .SubresourceIndex = D3D12CalcSubresource(sourceSurface->mipSlice, 0, 0, sourceSurface->mipLevels, 1),
     };
     D3D12_TEXTURE_COPY_LOCATION destination =
     {
-        .pResource = destinationSurface->d3d12Resource,
+        .pResource = destinationResource,
         .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
         .SubresourceIndex = D3D12CalcSubresource(destinationSurface->mipSlice, 0, 0, destinationSurface->mipLevels, 1),
     };
-    sourceSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
-    destinationSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_DEST);
-    d3d12CommandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+    sourceSurface->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
+    destinationSurface->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
+    commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+    if (commandAllocator)
+    {
+        commandList->Close();
+        d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
+        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
+        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
+    }
+#if 0
+    for (UINT i = 0; i < 16; ++i)
+    {
+        auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
+        if (texture == nullptr)
+            continue;
+        if (texture->d3d12Resource == sourceResource)
+            texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        if (texture->d3d12Resource == destinationResource)
+            texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    }
+    for (UINT i = 0; i < 8; ++i)
+    {
+        auto renderTarget = renderTargets[i].ref();
+        if (renderTarget == nullptr)
+            break;
+        if (renderTarget == sourceSurface)
+            renderTarget->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        if (renderTarget == destinationSurface)
+            renderTarget->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    }
+    if (depthStencil == sourceSurface)
+        depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    if (depthStencil == destinationSurface)
+        depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+#endif
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, IDirect3DBaseTexture9* pDestinationTexture)
 {
-    if (d3d12CommandList == nullptr)
-        return D3DERR_NOTAVAILABLE;
-
+    ComPtr<ID3D12CommandAllocator> commandAllocator;
+    ComPtr<ID3D12GraphicsCommandList> commandList = d3d12CommandList;
+    if (commandList == nullptr)
+    {
+        d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
+        d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator, nullptr, IID_PPV_ARGS(&commandList.ref()));
+    }
     auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
     auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
-    sourceTexture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
-    destinationTexture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_COPY_DEST);
-    d3d12CommandList->CopyResource(destinationTexture->d3d12Resource, sourceTexture->d3d12Resource);
+    sourceTexture->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
+    destinationTexture->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
+    commandList->CopyResource(destinationTexture->d3d12Resource, sourceTexture->d3d12Resource);
+    if (commandAllocator)
+    {
+        commandList->Close();
+        d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
+        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
+        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
+    }
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -501,13 +551,27 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurface9* pRenderTarget)
 {
-    renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
+    auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
+    renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
-
-    // Second Entry
-    if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTargets[0] && renderTargets[0]->swapChain)
+#if 0
+    if (renderTarget)
     {
-        swapChainCurrent = renderTargets[0]->swapChain;
+        for (UINT i = 0; i < 16; ++i)
+        {
+            auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
+            if (texture == nullptr)
+                continue;
+            if (texture->d3d12Resource.ref() == renderTarget->d3d12Resource.ref())
+                pixelTextures[i] = nullptr;
+        }
+        textureDirty = textureSet;
+    }
+#endif
+    // Second Entry
+    if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
+    {
+        swapChainCurrent = renderTarget->swapChain;
         swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
         swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize);
         swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize);
@@ -535,6 +599,20 @@ HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
     renderTargetDirty = TRUE;
+#if 0
+    if (depthStencil)
+    {
+        for (UINT i = 0; i < 16; ++i)
+        {
+            auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
+            if (texture == nullptr)
+                continue;
+            if (texture->d3d12Resource.ref() == depthStencil->d3d12Resource.ref())
+                pixelTextures[i] = nullptr;
+        }
+        textureDirty = textureSet;
+    }
+#endif
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -672,6 +750,7 @@ HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
     d3d12Viewport.MinDepth = pViewport->MinZ;
     d3d12Viewport.MaxDepth = pViewport->MaxZ;
     viewportDirty = TRUE;
+    scissorDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -871,18 +950,22 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetStreamSource(UINT StreamNumber, IDirect3DVertexBuffer9* pStreamData, UINT OffsetInBytes, UINT Stride)
 {
+    auto* vertexBuffer = (Direct3DVertexBuffer9*)pStreamData;
     StreamNumber = UINT(StreamNumber & 0x7);
-    vertexBuffers[StreamNumber] = (Direct3DVertexBuffer9*)pStreamData;
+    vertexBuffers[StreamNumber] = vertexBuffer;
     vertexBufferOffsets[StreamNumber] = OffsetInBytes;
     vertexBufferStrides[StreamNumber] = Stride;
 
     if (d3d12CommandList == nullptr)
         return D3DERR_NOTAVAILABLE;
 
+    if (vertexBuffer == nullptr)
+        return D3D_OK;
+
     D3D12_VERTEX_BUFFER_VIEW d3d12VertexBufferView =
     {
-        .BufferLocation = vertexBuffers[StreamNumber] ? vertexBuffers[StreamNumber]->d3d12ResourceAddress + OffsetInBytes : 0,
-        .SizeInBytes = vertexBuffers[StreamNumber] ? UINT(vertexBuffers[StreamNumber]->d3d12ResourceDesc.Width) : 0,
+        .BufferLocation = vertexBuffer->d3d12ResourceAddress + OffsetInBytes,
+        .SizeInBytes = UINT(vertexBuffer->d3d12ResourceDesc.Width - OffsetInBytes),
         .StrideInBytes = Stride,
     };
     d3d12CommandList->IASetVertexBuffers(StreamNumber, 1, &d3d12VertexBufferView);
@@ -923,10 +1006,13 @@ HRESULT Direct3DDevice9::SetIndices(IDirect3DIndexBuffer9* pIndexData)
     if (d3d12CommandList == nullptr)
         return D3DERR_NOTAVAILABLE;
 
+    if (indexBuffer == nullptr)
+        return D3D_OK;
+
     D3D12_INDEX_BUFFER_VIEW d3d12IndexBufferView =
     {
-        .BufferLocation = indexBuffer ? indexBuffer->d3d12ResourceAddress : 0,
-        .SizeInBytes = indexBuffer ? UINT(indexBuffer->d3d12ResourceDesc.Width) : 0,
+        .BufferLocation = indexBuffer->d3d12ResourceAddress,
+        .SizeInBytes = UINT(indexBuffer->d3d12ResourceDesc.Width),
         .Format = DXGI_FORMAT_R16_UINT,
     };
     d3d12CommandList->IASetIndexBuffer(&d3d12IndexBufferView);
@@ -1203,6 +1289,16 @@ HRESULT Direct3DDevice9::SetupRenderState()
             d3d12CommandList->OMSetRenderTargets(pRTV ? count : 0, pRTV, FALSE, pDSV);
         }
 
+        if (scissorDirty == FALSE)
+        {
+            RECT scissorRect =
+            {
+                .right = LONG(width),
+                .bottom = LONG(height),
+            };
+            SetScissorRect(&scissorRect);
+        }
+
         if (viewportDirty == FALSE)
         {
             D3DVIEWPORT9 viewport =
@@ -1212,16 +1308,6 @@ HRESULT Direct3DDevice9::SetupRenderState()
                 .MaxZ = 1.0f,
             };
             SetViewport(&viewport);
-        }
-
-        if (scissorDirty == FALSE || scissorTest == FALSE)
-        {
-            RECT scissorRect =
-            {
-                .right = LONG(width),
-                .bottom = LONG(height),
-            };
-            SetScissorRect(&scissorRect);
         }
     }
 
@@ -1244,8 +1330,10 @@ HRESULT Direct3DDevice9::SetupRenderState()
         {
             RECT scissorRect =
             {
-                .right = LONG(d3d12Viewport.Width),
-                .bottom = LONG(d3d12Viewport.Height),
+                .left = LONG(d3d12Viewport.TopLeftX),
+                .top = LONG(d3d12Viewport.TopLeftY),
+                .right = LONG(d3d12Viewport.TopLeftX + d3d12Viewport.Width),
+                .bottom = LONG(d3d12Viewport.TopLeftY + d3d12Viewport.Height),
             };
             d3d12CommandList->RSSetScissorRects(1, &scissorRect);
         }

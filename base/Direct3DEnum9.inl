@@ -104,8 +104,8 @@ UINT Direct3DEnum9::to(D3DPRIMITIVETYPE Type, UINT PrimitiveCount, int, int)
     case D3DPT_LINESTRIP:       return PrimitiveCount + 1;
     case D3DPT_TRIANGLELIST:    return PrimitiveCount * 3;
     case D3DPT_TRIANGLESTRIP:   return PrimitiveCount + 2;
-    case D3DPT_TRIANGLEFAN:     return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
-    default:                    return D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    case D3DPT_TRIANGLEFAN:     return 0;
+    default:                    return 0;
     }
 }
 //------------------------------------------------------------------------------

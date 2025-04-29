@@ -398,13 +398,14 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurface9* pRenderTarget)
 {
-    renderTargets[RenderTargetIndex] = (Direct3DSurface9*)pRenderTarget;
+    auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
+    renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
 
     // Second Entry
-    if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTargets[0] && renderTargets[0]->swapChain)
+    if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
     {
-        swapChainCurrent = renderTargets[0]->swapChain;
+        swapChainCurrent = renderTarget->swapChain;
         swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, FALSE);
         swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, FALSE);
     }
@@ -545,6 +546,7 @@ HRESULT Direct3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
     d3d11Viewport.MinDepth = pViewport->MinZ;
     d3d11Viewport.MaxDepth = pViewport->MaxZ;
     viewportDirty = TRUE;
+    scissorDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1067,6 +1069,16 @@ HRESULT Direct3DDevice9::SetupRenderState()
 
         d3d11DeviceContext->OMSetRenderTargets(8, rtv, dsv);
 
+        if (scissorDirty == FALSE)
+        {
+            RECT scissorRect =
+            {
+                .right = LONG(width),
+                .bottom = LONG(height),
+            };
+            SetScissorRect(&scissorRect);
+        }
+
         if (viewportDirty == FALSE)
         {
             D3DVIEWPORT9 viewport =
@@ -1076,16 +1088,6 @@ HRESULT Direct3DDevice9::SetupRenderState()
                 .MaxZ = 1.0f,
             };
             SetViewport(&viewport);
-        }
-
-        if (scissorDirty == FALSE)
-        {
-            RECT scissorRect =
-            {
-                .right = LONG(width),
-                .bottom = LONG(height),
-            };
-            SetScissorRect(&scissorRect);
         }
     }
 
