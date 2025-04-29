@@ -32,7 +32,7 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D
 
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
     {
-        D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc =
+        D3D11_SHADER_RESOURCE_VIEW_DESC desc =
         {
             .Format = d3d11TextureDesc.Format,
             .ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D,
@@ -42,7 +42,7 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D11Texture3D* pD3D
             },
         };
 
-        device->d3d11Device->CreateShaderResourceView(d3d11Texture, &shaderResourceViewDesc, &d3d11ShaderResourceView.ref());
+        device->d3d11Device->CreateShaderResourceView(d3d11Texture, &desc, &d3d11ShaderResourceView.ref());
     }
 }
 //------------------------------------------------------------------------------

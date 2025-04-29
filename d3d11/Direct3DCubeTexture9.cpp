@@ -87,28 +87,18 @@ HRESULT Direct3DCubeTexture9::GetCubeMapSurface(D3DCUBEMAP_FACES FaceType, UINT 
 //------------------------------------------------------------------------------
 HRESULT Direct3DCubeTexture9::LockRect(D3DCUBEMAP_FACES FaceType, UINT Level, D3DLOCKED_RECT* pLockedRect, CONST RECT* pRect, DWORD Flags)
 {
-    UINT subresource = D3D11CalcSubresource(Level, FaceType, d3d11TextureDesc.MipLevels);
-    D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->Enter() != D3D_OK)
+    if (FaceType >= 6 || Level >= 16 || surfaces[FaceType][Level] == nullptr)
         return D3DERR_NOTAVAILABLE;
-    if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_CUBETEXTURE), 0, &mappedSubresource) == S_OK)
-    {
-        device->Leave();
-        pLockedRect->Pitch = mappedSubresource.RowPitch;
-        pLockedRect->pBits = mappedSubresource.pData;
-        return D3D_OK;
-    }
-    device->Leave();
-    return D3DERR_NOTAVAILABLE;
+
+    return surfaces[FaceType][Level]->LockRect(pLockedRect, pRect, Flags);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DCubeTexture9::UnlockRect(D3DCUBEMAP_FACES FaceType, UINT Level)
 {
-    UINT subresource = D3D11CalcSubresource(Level, FaceType, d3d11TextureDesc.MipLevels);
-    device->Enter();
-    device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
-    device->Leave();
-    return D3D_OK;
+    if (FaceType >= 6 || Level >= 16 || surfaces[FaceType][Level] == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
+    return surfaces[FaceType][Level]->UnlockRect();
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DCubeTexture9::AddDirtyRect(D3DCUBEMAP_FACES FaceType, CONST RECT* pDirtyRect)

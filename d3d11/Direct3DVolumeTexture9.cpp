@@ -85,29 +85,18 @@ HRESULT Direct3DVolumeTexture9::GetVolumeLevel(UINT Level, IDirect3DVolume9** pp
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::LockBox(UINT Level, D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags)
 {
-    UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
-    D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->Enter() != D3D_OK)
+    if (volumes[Level] == nullptr)
         return D3DERR_NOTAVAILABLE;
-    if (device->d3d11DeviceContext->Map(d3d11Texture, subresource, to<D3D11_MAP>(Flags, D3DRTYPE_VOLUMETEXTURE), 0, &mappedSubresource) == S_OK)
-    {
-        device->Leave();
-        pLockedVolume->RowPitch = mappedSubresource.RowPitch;
-        pLockedVolume->SlicePitch = mappedSubresource.DepthPitch;
-        pLockedVolume->pBits = mappedSubresource.pData;
-        return D3D_OK;
-    }
-    device->Leave();
-    return D3DERR_NOTAVAILABLE;
+
+    return volumes[Level]->LockBox(pLockedVolume, pBox, Flags);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::UnlockBox(UINT Level)
 {
-    UINT subresource = D3D11CalcSubresource(Level, 0, d3d11TextureDesc.MipLevels);
-    device->Enter();
-    device->d3d11DeviceContext->Unmap(d3d11Texture, subresource);
-    device->Leave();
-    return D3D_OK;
+    if (volumes[Level] == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
+    return volumes[Level]->UnlockBox();
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::AddDirtyBox(CONST D3DBOX* pDirtyBox)

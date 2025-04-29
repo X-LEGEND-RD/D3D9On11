@@ -46,33 +46,37 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
     }
     if (d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET)
     {
-        D3D12_RENDER_TARGET_VIEW_DESC renderTargetViewDesc = {};
-        renderTargetViewDesc.Format = d3d12ResourceDesc.Format;
-        renderTargetViewDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
+        D3D12_RENDER_TARGET_VIEW_DESC desc =
+        {
+            .Format = d3d12ResourceDesc.Format,
+            .ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D,
+        };
 
         device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, &d3d12RenderTargetView);
-        device->d3d12Device->CreateRenderTargetView(pD3D12Resource, &renderTargetViewDesc, d3d12RenderTargetView.left);
+        device->d3d12Device->CreateRenderTargetView(pD3D12Resource, &desc, d3d12RenderTargetView.left);
     }
     if (d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)
     {
-        D3D12_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc = {};
-        depthStencilViewDesc.Format = d3d12ResourceDesc.Format;
-        depthStencilViewDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+        D3D12_DEPTH_STENCIL_VIEW_DESC desc =
+        {
+            .Format = d3d12ResourceDesc.Format,
+            .ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D,
+        };
 
-        if (depthStencilViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
-            depthStencilViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        if (desc.Format == DXGI_FORMAT_R24G8_TYPELESS)
+            desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
         device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, &d3d12DepthStencilView);
-        device->d3d12Device->CreateDepthStencilView(pD3D12Resource, &depthStencilViewDesc, d3d12DepthStencilView.left);
+        device->d3d12Device->CreateDepthStencilView(pD3D12Resource, &desc, d3d12DepthStencilView.left);
 
-        depthStencilViewDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH | D3D12_DSV_FLAG_READ_ONLY_STENCIL;
+        desc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH | D3D12_DSV_FLAG_READ_ONLY_STENCIL;
 
         device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, &d3d12DepthStencilViewReadOnly);
-        device->d3d12Device->CreateDepthStencilView(pD3D12Resource, &depthStencilViewDesc, d3d12DepthStencilViewReadOnly.left);
+        device->d3d12Device->CreateDepthStencilView(pD3D12Resource, &desc, d3d12DepthStencilViewReadOnly.left);
     }
     if ((d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE) == 0)
     {
-        D3D12_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc =
+        D3D12_SHADER_RESOURCE_VIEW_DESC desc =
         {
             .Format = d3d12ResourceDesc.Format,
             .ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
@@ -83,17 +87,17 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
             },
         };
 
-        if (shaderResourceViewDesc.Format == DXGI_FORMAT_D24_UNORM_S8_UINT)
-            shaderResourceViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
-        if (shaderResourceViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
-            shaderResourceViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+        if (desc.Format == DXGI_FORMAT_R24G8_TYPELESS)
+            desc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+        if (desc.Format == DXGI_FORMAT_D24_UNORM_S8_UINT)
+            desc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
 
         device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, &d3d12ShaderResourceView);
-        device->d3d12Device->CreateShaderResourceView(pD3D12Resource, &shaderResourceViewDesc, d3d12ShaderResourceView.left);
+        device->d3d12Device->CreateShaderResourceView(pD3D12Resource, &desc, d3d12ShaderResourceView.left);
     }
     if (d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS)
     {
-        D3D12_UNORDERED_ACCESS_VIEW_DESC unorderedAccessViewDesc =
+        D3D12_UNORDERED_ACCESS_VIEW_DESC desc =
         {
             .Format = d3d12ResourceDesc.Format,
             .ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D,
@@ -104,7 +108,7 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
         };
 
         device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, &d3d12UnorderedAccessView);
-        device->d3d12Device->CreateUnorderedAccessView(pD3D12Resource, nullptr, &unorderedAccessViewDesc, d3d12UnorderedAccessView.left);
+        device->d3d12Device->CreateUnorderedAccessView(pD3D12Resource, nullptr, &desc, d3d12UnorderedAccessView.left);
     }
 }
 //------------------------------------------------------------------------------

@@ -40,22 +40,24 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
     }
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_DEPTH_STENCIL)
     {
-        D3D11_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc = {};
-        depthStencilViewDesc.Format = d3d11TextureDesc.Format;
-        depthStencilViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+        D3D11_DEPTH_STENCIL_VIEW_DESC desc =
+        {
+            .Format = d3d11TextureDesc.Format,
+            .ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D,
+        };
 
-        if (depthStencilViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
-            depthStencilViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        if (desc.Format == DXGI_FORMAT_R24G8_TYPELESS)
+            desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &depthStencilViewDesc, &d3d11DepthStencilView.ref());
+        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &desc, &d3d11DepthStencilView.ref());
 
-        depthStencilViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL;
+        desc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL;
 
-        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &depthStencilViewDesc, &d3d11DepthStencilViewReadOnly.ref());
+        device->d3d11Device->CreateDepthStencilView(pD3D11Texture, &desc, &d3d11DepthStencilViewReadOnly.ref());
     }
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
     {
-        D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc =
+        D3D11_SHADER_RESOURCE_VIEW_DESC desc =
         {
             .Format = d3d11TextureDesc.Format,
             .ViewDimension = (d3d11TextureDesc.MiscFlags & D3D11_RESOURCE_MISC_TEXTURECUBE) ? D3D11_SRV_DIMENSION_TEXTURECUBE : D3D11_SRV_DIMENSION_TEXTURE2D,
@@ -65,14 +67,16 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
             },
         };
 
-        if (shaderResourceViewDesc.Format == DXGI_FORMAT_R24G8_TYPELESS)
-            shaderResourceViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+        if (desc.Format == DXGI_FORMAT_R24G8_TYPELESS)
+            desc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+        if (desc.Format == DXGI_FORMAT_D24_UNORM_S8_UINT)
+            desc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
 
-        device->d3d11Device->CreateShaderResourceView(d3d11Texture, &shaderResourceViewDesc, &d3d11ShaderResourceView.ref());
+        device->d3d11Device->CreateShaderResourceView(d3d11Texture, &desc, &d3d11ShaderResourceView.ref());
     }
     if (d3d11TextureDesc.BindFlags & D3D11_BIND_UNORDERED_ACCESS)
     {
-        D3D11_UNORDERED_ACCESS_VIEW_DESC unorderedAccessViewDesc =
+        D3D11_UNORDERED_ACCESS_VIEW_DESC desc =
         {
             .Format = d3d11TextureDesc.Format,
             .ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D,
@@ -82,7 +86,7 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
             },
         };
 
-        device->d3d11Device->CreateUnorderedAccessView(d3d11Texture, &unorderedAccessViewDesc, &d3d11UnorderedAccessView.ref());
+        device->d3d11Device->CreateUnorderedAccessView(d3d11Texture, &desc, &d3d11UnorderedAccessView.ref());
     }
 }
 //------------------------------------------------------------------------------
