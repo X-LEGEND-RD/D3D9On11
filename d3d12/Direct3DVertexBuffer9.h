@@ -22,11 +22,7 @@ struct Direct3DVertexBuffer9 : public Direct3DResource9<IDirect3DVertexBuffer9>
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
     D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
 
-    ComPtr<ID3D12Resource> d3d12Resources[4];
-    D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddresses[4] = {};
-    UINT d3d12ResourceIndex = 0;
-
-    Direct3DVertexBuffer9(Direct3DDevice9* pDevice, UINT Count, ID3D12Resource** pD3D12Resource);
+    Direct3DVertexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource);
     virtual ~Direct3DVertexBuffer9();
 
     /*** IUnknown methods ***/

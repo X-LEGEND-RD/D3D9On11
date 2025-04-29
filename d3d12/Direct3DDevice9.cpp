@@ -332,16 +332,11 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
 
-    ComPtr<ID3D12Resource> d3d12Resources[4];
-    for (UINT i = 0; i < 4; ++i)
-    {
-        if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resources[i].ref())) != S_OK)
-            return D3DERR_OUTOFVIDEOMEMORY;
-        if ((Usage & D3DUSAGE_DYNAMIC) == 0)
-            break;
-    }
+    ComPtr<ID3D12Resource> d3d12Resource;
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
+        return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, 4, &d3d12Resources[0].ref());
+    ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, d3d12Resource);
     if (buffer == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -364,16 +359,11 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
 
-    ComPtr<ID3D12Resource> d3d12Resources[4];
-    for (UINT i = 0; i < 4; ++i)
-    {
-        if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resources[i].ref())) != S_OK)
-            return D3DERR_OUTOFVIDEOMEMORY;
-        if ((Usage & D3DUSAGE_DYNAMIC) == 0)
-            break;
-    }
+    ComPtr<ID3D12Resource> d3d12Resource;
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
+        return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, 4, &d3d12Resources[0].ref());
+    ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, d3d12Resource);
     if (buffer == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -417,32 +407,6 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
         Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
         Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
     }
-#if 0
-    for (UINT i = 0; i < 16; ++i)
-    {
-        auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
-        if (texture == nullptr)
-            continue;
-        if (texture->d3d12Resource == sourceResource)
-            texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-        if (texture->d3d12Resource == destinationResource)
-            texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    }
-    for (UINT i = 0; i < 8; ++i)
-    {
-        auto renderTarget = renderTargets[i].ref();
-        if (renderTarget == nullptr)
-            break;
-        if (renderTarget == sourceSurface)
-            renderTarget->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
-        if (renderTarget == destinationSurface)
-            renderTarget->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    }
-    if (depthStencil == sourceSurface)
-        depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
-    if (depthStencil == destinationSurface)
-        depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
-#endif
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -564,20 +528,7 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
     renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
-#if 0
-    if (renderTarget)
-    {
-        for (UINT i = 0; i < 16; ++i)
-        {
-            auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
-            if (texture == nullptr)
-                continue;
-            if (texture->d3d12Resource.ref() == renderTarget->d3d12Resource.ref())
-                pixelTextures[i] = nullptr;
-        }
-        textureDirty = textureSet;
-    }
-#endif
+
     // Second Entry
     if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
     {
@@ -609,20 +560,7 @@ HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
     renderTargetDirty = TRUE;
-#if 0
-    if (depthStencil)
-    {
-        for (UINT i = 0; i < 16; ++i)
-        {
-            auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
-            if (texture == nullptr)
-                continue;
-            if (texture->d3d12Resource.ref() == depthStencil->d3d12Resource.ref())
-                pixelTextures[i] = nullptr;
-        }
-        textureDirty = textureSet;
-    }
-#endif
+
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

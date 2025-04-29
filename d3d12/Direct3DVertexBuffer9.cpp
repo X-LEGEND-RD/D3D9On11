@@ -14,28 +14,16 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DVertexBuffer9::Direct3DVertexBuffer9(Direct3DDevice9* pDevice, UINT Count, ID3D12Resource** pD3D12Resource) : Direct3DResource9<IDirect3DVertexBuffer9>(pDevice)
+Direct3DVertexBuffer9::Direct3DVertexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource) : Direct3DResource9<IDirect3DVertexBuffer9>(pDevice)
 {
-    d3d12Resource = pD3D12Resource[0];
-    d3d12ResourceDesc = pD3D12Resource[0]->GetDesc();
-    d3d12ResourceAddress = pD3D12Resource[0]->GetGPUVirtualAddress();
-
-    for (UINT i = 0; i < Count; ++i)
-    {
-        if (pD3D12Resource[i] == nullptr)
-            break;
-        d3d12Resources[i] = pD3D12Resource[i];
-        d3d12ResourceAddresses[i] = pD3D12Resource[i]->GetGPUVirtualAddress();
-    }
-    d3d12ResourceIndex = 0;
+    d3d12Resource = pD3D12Resource;
+    d3d12ResourceDesc = pD3D12Resource->GetDesc();
+    d3d12ResourceAddress = pD3D12Resource->GetGPUVirtualAddress();
 }
 //------------------------------------------------------------------------------
 Direct3DVertexBuffer9::~Direct3DVertexBuffer9()
 {
-    for (UINT i = 0; i < 4; ++i)
-    {
-        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resources[i]);
-    }
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resource);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVertexBuffer9::QueryInterface(REFIID riid, void** ppvObj)
@@ -59,16 +47,6 @@ D3DRESOURCETYPE Direct3DVertexBuffer9::GetType()
 //------------------------------------------------------------------------------
 HRESULT Direct3DVertexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags)
 {
-    if (Flags & D3DLOCK_DISCARD)
-    {
-        d3d12ResourceIndex = (d3d12ResourceIndex + 1) % 4;
-        if (d3d12Resources[d3d12ResourceIndex])
-        {
-            d3d12Resource = d3d12Resources[d3d12ResourceIndex];
-            d3d12ResourceAddress = d3d12ResourceAddresses[d3d12ResourceIndex];
-        }
-    }
-
     D3D12_RANGE range = {};
     void* data = nullptr;
     if (d3d12Resource->Map(0, &range, &data) != S_OK)
