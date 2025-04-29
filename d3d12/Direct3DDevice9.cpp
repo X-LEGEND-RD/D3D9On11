@@ -33,6 +33,9 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     d3d12Device = d3d9->d3d12Device;
     d3d12RootSignature = d3d9->d3d12RootSignature;
 
+    d3d12ThreadID = GetCurrentThreadId();
+    InitializeCriticalSection(&d3d12CriticalSection);
+
     D3D12_COMMAND_QUEUE_DESC desc = { .Type = D3D12_COMMAND_LIST_TYPE_DIRECT };
     d3d12Device->CreateCommandQueue(&desc, IID_PPV_ARGS(&d3d12CommandQueue.ref()));
     d3d12Device->CreateFence(d3d12FenceCurrent, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&d3d12Fence.ref()));
@@ -116,6 +119,8 @@ Direct3DDevice9::~Direct3DDevice9()
     for (auto handles : d3d12HeapHandles)
         delete[] handles;
     delete[] d3d12SamplerPool;
+
+    DeleteCriticalSection(&d3d12CriticalSection);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::QueryInterface(REFIID riid, void** ppvObj)
@@ -375,7 +380,7 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
 HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST RECT* pSourceRect, IDirect3DSurface9* pDestinationSurface, CONST POINT* pDestPoint)
 {
     ComPtr<ID3D12CommandAllocator> commandAllocator;
-    ComPtr<ID3D12GraphicsCommandList> commandList = d3d12CommandList;
+    ComPtr<ID3D12GraphicsCommandList> commandList = (d3d12ThreadID == GetCurrentThreadId()) ? d3d12CommandList : nullptr;
     if (commandList == nullptr)
     {
         d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
@@ -413,7 +418,7 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
 HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, IDirect3DBaseTexture9* pDestinationTexture)
 {
     ComPtr<ID3D12CommandAllocator> commandAllocator;
-    ComPtr<ID3D12GraphicsCommandList> commandList = d3d12CommandList;
+    ComPtr<ID3D12GraphicsCommandList> commandList = (d3d12ThreadID == GetCurrentThreadId()) ? d3d12CommandList : nullptr;
     if (commandList == nullptr)
     {
         d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
@@ -1395,8 +1400,8 @@ HRESULT Direct3DDevice9::HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_C
         return D3DERR_INVALIDCALL;
     if (d3d12HeapAvailables[Type] == 0)
         return D3DERR_OUTOFVIDEOMEMORY;
-    d3d12HeapAvailables[Type]--;
-    (*pHandle) = d3d12HeapHandles[Type][d3d12HeapAvailables[Type]];
+    UINT index = InterlockedDecrement(&d3d12HeapAvailables[Type]);
+    (*pHandle) = d3d12HeapHandles[Type][index];
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1404,8 +1409,8 @@ HRESULT Direct3DDevice9::HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CP
 {
     if (Handle.left.ptr == 0)
         return D3D_OK;
-    d3d12HeapHandles[Type][d3d12HeapAvailables[Type]] = Handle;
-    d3d12HeapAvailables[Type]++;
+    UINT index = InterlockedExchangeAdd(&d3d12HeapAvailables[Type], 1);
+    d3d12HeapHandles[Type][index] = Handle;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1421,11 +1426,13 @@ HRESULT Direct3DDevice9::Destroy(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU
     recycle->handle = Handle;
     recycle->resource = Resource;
 
+    EnterCriticalSection(&d3d12CriticalSection);
     if (d3d12RecycleResourceTail)
         d3d12RecycleResourceTail->next = recycle;
     else
         d3d12RecycleResourceHead = recycle;
     d3d12RecycleResourceTail = recycle;
+    LeaveCriticalSection(&d3d12CriticalSection);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1436,6 +1443,8 @@ HRESULT Direct3DDevice9::Recycle(BOOL Wait)
         Fence(TRUE);
         d3d12FenceComplete = d3d12Fence->GetCompletedValue();
     }
+    if (TryEnterCriticalSection(&d3d12CriticalSection) == FALSE)
+        return D3D_OK;
     while (d3d12RecycleResourceHead && d3d12RecycleResourceHead->fence <= d3d12FenceComplete)
     {
         auto* recycle = d3d12RecycleResourceHead;
@@ -1446,6 +1455,7 @@ HRESULT Direct3DDevice9::Recycle(BOOL Wait)
         HeapFree(recycle->type, recycle->handle);
         delete recycle;
     }
+    LeaveCriticalSection(&d3d12CriticalSection);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

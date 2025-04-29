@@ -46,6 +46,9 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     ComPtr<ID3D12Device> d3d12Device;
     ComPtr<ID3D12RootSignature> d3d12RootSignature;
 
+    DWORD d3d12ThreadID = 0;
+    CRITICAL_SECTION d3d12CriticalSection = {};
+
     ComPtr<ID3D12CommandQueue> d3d12CommandQueue;
     ComPtr<ID3D12GraphicsCommandList> d3d12CommandList;
     ComPtr<ID3D12Fence> d3d12Fence;
@@ -79,7 +82,7 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     ComPtr<ID3D12DescriptorHeap> d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES];
     Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
-    UINT d3d12HeapAvailables[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
+    LONG d3d12HeapAvailables[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
     BOOL* d3d12SamplerPool = nullptr;
 
     struct D3D12RecycleResource
