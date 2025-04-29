@@ -93,13 +93,14 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
-    if (d3d12CommandListOpen == FALSE)
-        return D3DERR_INVALIDCALL;
-    d3d12CommandListOpen = FALSE;
+    if (d3d12CommandListOpen)
+    {
+        d3d12CommandListOpen = FALSE;
 
-    backBuffer->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
-    d3d12CommandList->Close();
-    device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&d3d12CommandList.ref());
+        backBuffer->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
+        d3d12CommandList->Close();
+        device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&d3d12CommandList.ref());
+    }
 
     UINT index = d3d12CurrentBackBufferIndex;
     d3d12Fences[index] = device->d3d12FenceCurrent;
