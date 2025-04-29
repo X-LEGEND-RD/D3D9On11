@@ -391,27 +391,41 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
     auto destinationSurface = (Direct3DSurface9*)pDestinationSurface;
     ID3D12Resource* sourceResource = sourceSurface->d3d12Resource;
     ID3D12Resource* destinationResource = destinationSurface->d3d12Resource;
-    D3D12_TEXTURE_COPY_LOCATION source =
-    {
-        .pResource = sourceResource,
-        .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-        .SubresourceIndex = D3D12CalcSubresource(sourceSurface->mipSlice, 0, 0, sourceSurface->mipLevels, 1),
-    };
-    D3D12_TEXTURE_COPY_LOCATION destination =
-    {
-        .pResource = destinationResource,
-        .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-        .SubresourceIndex = D3D12CalcSubresource(destinationSurface->mipSlice, 0, 0, destinationSurface->mipLevels, 1),
-    };
     sourceSurface->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
     destinationSurface->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
-    commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+    if (sourceSurface->mipLevels == 1 && destinationSurface->mipLevels == 1)
+    {
+        commandList->CopyResource(destinationResource, sourceResource);
+    }
+    else
+    {
+        D3D12_TEXTURE_COPY_LOCATION source =
+        {
+            .pResource = sourceResource,
+            .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+            .SubresourceIndex = D3D12CalcSubresource(sourceSurface->mipSlice, 0, 0, sourceSurface->mipLevels, 1),
+        };
+        D3D12_TEXTURE_COPY_LOCATION destination =
+        {
+            .pResource = destinationResource,
+            .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+            .SubresourceIndex = D3D12CalcSubresource(destinationSurface->mipSlice, 0, 0, destinationSurface->mipLevels, 1),
+        };
+        commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+    }
     if (commandAllocator)
     {
         commandList->Close();
         d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
-        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
+        if (d3d12ThreadID != GetCurrentThreadId())
+        {
+            Fence(TRUE, nullptr);
+        }
+        else
+        {
+            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
+            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
+        }
     }
     return D3D_OK;
 }
@@ -434,8 +448,15 @@ HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, ID
     {
         commandList->Close();
         d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
-        Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
+        if (d3d12ThreadID != GetCurrentThreadId())
+        {
+            Fence(TRUE, nullptr);
+        }
+        else
+        {
+            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
+            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
+        }
     }
     return D3D_OK;
 }
@@ -1168,7 +1189,7 @@ HRESULT Direct3DDevice9::ResetEx(D3DPRESENT_PARAMETERS* pPresentationParameters,
     if (pPresentationParameters->hDeviceWindow == GetDesktopWindow())
         return D3D_OK;
 
-    Fence(TRUE);
+    Fence(TRUE, nullptr);
 
     for (DWORD i = 0; i < 8; ++i)
         renderTargets[i] = nullptr;
@@ -1383,15 +1404,29 @@ HRESULT Direct3DDevice9::SetupRenderState()
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DDevice9::Fence(BOOL Wait)
+HRESULT Direct3DDevice9::Fence(BOOL Wait, UINT64* pValue)
 {
-    d3d12CommandQueue->Signal(d3d12Fence, d3d12FenceCurrent);
+    UINT64 value = InterlockedExchangeAdd64((LONG64*)&d3d12FenceCurrent, 1);
+    d3d12CommandQueue->Signal(d3d12Fence, value);
     if (Wait)
     {
-        d3d12Fence->SetEventOnCompletion(d3d12FenceCurrent, d3d12FenceEvent);
-        WaitForSingleObject(d3d12FenceEvent, INFINITE);
+        if (d3d12ThreadID != GetCurrentThreadId())
+        {
+            HANDLE event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+            d3d12Fence->SetEventOnCompletion(value, event);
+            WaitForSingleObject(event, INFINITE);
+            CloseHandle(event);
+        }
+        else
+        {
+            d3d12Fence->SetEventOnCompletion(value, d3d12FenceEvent);
+            WaitForSingleObject(d3d12FenceEvent, INFINITE);
+        }
     }
-    d3d12FenceCurrent++;
+    if (pValue)
+    {
+        (*pValue) = value;
+    }
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1441,8 +1476,7 @@ HRESULT Direct3DDevice9::Recycle(BOOL Wait)
 {
     if (Wait)
     {
-        Fence(TRUE);
-        d3d12FenceComplete = d3d12Fence->GetCompletedValue();
+        Fence(TRUE, &d3d12FenceComplete);
     }
     if (TryEnterCriticalSection(&d3d12CriticalSection) == FALSE)
         return D3D_OK;

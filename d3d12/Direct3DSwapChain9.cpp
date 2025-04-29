@@ -103,8 +103,7 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
     }
 
     UINT index = d3d12CurrentBackBufferIndex;
-    d3d12Fences[index] = device->d3d12FenceCurrent;
-    device->Fence(FALSE);
+    device->Fence(FALSE, &d3d12Fences[index]);
 
     d3d12VertexConstants[index]->Present();
     d3d12PixelConstants[index]->Present();
