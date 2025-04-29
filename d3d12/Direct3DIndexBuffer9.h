@@ -22,7 +22,11 @@ struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
     D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
 
-    Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource);
+    ComPtr<ID3D12Resource> d3d12Resources[4];
+    D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddresses[4] = {};
+    UINT d3d12ResourceIndex = 0;
+
+    Direct3DIndexBuffer9(Direct3DDevice9* pDevice, UINT Count, ID3D12Resource** pD3D12Resource);
     virtual ~Direct3DIndexBuffer9();
 
     /*** IUnknown methods ***/

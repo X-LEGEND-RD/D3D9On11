@@ -332,11 +332,16 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
 
-    ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
-        return D3DERR_OUTOFVIDEOMEMORY;
+    ComPtr<ID3D12Resource> d3d12Resources[4];
+    for (UINT i = 0; i < 4; ++i)
+    {
+        if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resources[i].ref())) != S_OK)
+            return D3DERR_OUTOFVIDEOMEMORY;
+        if ((Usage & D3DUSAGE_DYNAMIC) == 0)
+            break;
+    }
 
-    ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, d3d12Resource);
+    ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, 4, &d3d12Resources[0].ref());
     if (buffer == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -359,11 +364,16 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
 
-    ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
-        return D3DERR_OUTOFVIDEOMEMORY;
+    ComPtr<ID3D12Resource> d3d12Resources[4];
+    for (UINT i = 0; i < 4; ++i)
+    {
+        if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resources[i].ref())) != S_OK)
+            return D3DERR_OUTOFVIDEOMEMORY;
+        if ((Usage & D3DUSAGE_DYNAMIC) == 0)
+            break;
+    }
 
-    ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, d3d12Resource);
+    ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, 4, &d3d12Resources[0].ref());
     if (buffer == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
