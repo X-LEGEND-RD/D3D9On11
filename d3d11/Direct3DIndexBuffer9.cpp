@@ -64,7 +64,7 @@ HRESULT Direct3DIndexBuffer9::GetDesc(D3DINDEXBUFFER_DESC* pDesc)
 {
     pDesc->Format = D3DFMT_INDEX16;
     pDesc->Type = D3DRTYPE_INDEXBUFFER;
-    pDesc->Usage = D3DUSAGE_DYNAMIC;
+    pDesc->Usage = D3DUSAGE_WRITEONLY;
     pDesc->Pool = D3DPOOL_DEFAULT;
     pDesc->Size = d3d11BufferDesc.ByteWidth;
 

@@ -36,6 +36,16 @@ Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resou
 //------------------------------------------------------------------------------
 Direct3DCubeTexture9::~Direct3DCubeTexture9()
 {
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resource);
+    d3d12Resource = nullptr;
+
+    for (UINT face = 0; face < 6; ++face)
+    {
+        for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+        {
+            surfaces[face][mip]->d3d12Resource = nullptr;
+        }
+    }
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DCubeTexture9::QueryInterface(REFIID riid, void** ppvObj)

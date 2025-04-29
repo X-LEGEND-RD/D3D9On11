@@ -64,7 +64,7 @@ HRESULT Direct3DVertexBuffer9::GetDesc(D3DVERTEXBUFFER_DESC* pDesc)
 {
     pDesc->Format = D3DFMT_VERTEXDATA;
     pDesc->Type = D3DRTYPE_VERTEXBUFFER;
-    pDesc->Usage = D3DUSAGE_DYNAMIC;
+    pDesc->Usage = D3DUSAGE_WRITEONLY;
     pDesc->Pool = D3DPOOL_DEFAULT;
     pDesc->Size = d3d11BufferDesc.ByteWidth;
     pDesc->FVF = 0;

@@ -33,6 +33,13 @@ Direct3DVolumeTexture9::Direct3DVolumeTexture9(Direct3DDevice9* pDevice, ID3D12R
 //------------------------------------------------------------------------------
 Direct3DVolumeTexture9::~Direct3DVolumeTexture9()
 {
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resource);
+    d3d12Resource = nullptr;
+
+    for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+    {
+        volumes[mip]->d3d12Resource = nullptr;
+    }
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::QueryInterface(REFIID riid, void** ppvObj)

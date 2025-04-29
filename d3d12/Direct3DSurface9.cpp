@@ -119,10 +119,10 @@ Direct3DSurface9::Direct3DSurface9(Direct3DDevice9* pDevice) : Direct3DResource9
 Direct3DSurface9::~Direct3DSurface9()
 {
     device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, d3d12RenderTargetView, d3d12Resource);
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilView, d3d12Resource);
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilViewReadOnly, d3d12Resource);
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView, d3d12Resource);
-    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12UnorderedAccessView, d3d12Resource);
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilView, nullptr);
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, d3d12DepthStencilViewReadOnly, nullptr);
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12ShaderResourceView, nullptr);
+    device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12UnorderedAccessView, nullptr);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DSurface9::QueryInterface(REFIID riid, void** ppvObj)

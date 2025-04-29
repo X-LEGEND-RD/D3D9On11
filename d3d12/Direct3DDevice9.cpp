@@ -120,6 +120,7 @@ Direct3DDevice9::~Direct3DDevice9()
         delete[] handles;
     delete[] d3d12SamplerPool;
 
+    CloseHandle(d3d12FenceEvent);
     DeleteCriticalSection(&d3d12CriticalSection);
 }
 //------------------------------------------------------------------------------
@@ -338,7 +339,7 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
     };
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
     ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, d3d12Resource);
@@ -365,7 +366,7 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
     };
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_INDEX_BUFFER, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
     ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, d3d12Resource);
