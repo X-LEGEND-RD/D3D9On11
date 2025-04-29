@@ -91,6 +91,26 @@ Direct3D9::Direct3D9()
     {
 //      d3d12DebugDevice->SetFeatureMask(D3D12_DEBUG_FEATURE_NONE);
     }
+
+    ComPtr<ID3D12InfoQueue> d3d12InfoQueue;
+    d3d12Device->QueryInterface(IID_PPV_ARGS(&d3d12InfoQueue.ref()));
+    if (d3d12InfoQueue)
+    {
+        D3D12_MESSAGE_SEVERITY severities[] = { D3D12_MESSAGE_SEVERITY_INFO };
+        D3D12_MESSAGE_ID denyIds[] = { D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE };
+        D3D12_INFO_QUEUE_FILTER filter =
+        {
+            .DenyList =
+            {
+                .NumSeverities = ARRAYSIZE(severities),
+                .pSeverityList = severities,
+                .NumIDs = ARRAYSIZE(denyIds),
+                .pIDList = denyIds,
+            }
+        };
+
+        d3d12InfoQueue->PushStorageFilter(&filter);
+    }
 #endif
 
     D3D12_DESCRIPTOR_RANGE ranges[INDEX_MAX] = {};

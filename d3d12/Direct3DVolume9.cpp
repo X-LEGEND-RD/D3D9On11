@@ -106,14 +106,10 @@ HRESULT Direct3DVolume9::GetContainer(REFIID riid, void** ppContainer)
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::GetDesc(D3DVOLUME_DESC* pDesc)
 {
-    D3D12_HEAP_PROPERTIES prop = {};
-    if (d3d12Resource)
-        d3d12Resource->GetHeapProperties(&prop, nullptr);
-
     pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
     pDesc->Type = D3DRTYPE_VOLUME;
-    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags, prop.CPUPageProperty);
-    pDesc->Pool = to<D3DPOOL>(prop.Type);
+    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags);
+    pDesc->Pool = D3DPOOL_DEFAULT;
     pDesc->Width = UINT(d3d12ResourceDesc.Width >> mipSlice);
     pDesc->Height = d3d12ResourceDesc.Height >> mipSlice;
     pDesc->Depth = d3d12ResourceDesc.DepthOrArraySize >> mipSlice;

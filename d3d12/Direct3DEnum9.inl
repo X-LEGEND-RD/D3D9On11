@@ -32,39 +32,22 @@ D3D12_HEAP_TYPE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3DPOOL Direct3DEnum9::to(D3D12_HEAP_TYPE Type, int, int, int)
-{
-    if (Type == D3D12_HEAP_TYPE_DEFAULT)    return D3DPOOL_DEFAULT;
-    if (Type == D3D12_HEAP_TYPE_UPLOAD)     return D3DPOOL_SYSTEMMEM;
-    return D3DPOOL_DEFAULT;
-}
-//------------------------------------------------------------------------------
-template<> inline
-DWORD Direct3DEnum9::to(D3D12_RESOURCE_FLAGS Flags, D3D12_CPU_PAGE_PROPERTY Property, int, int)
+DWORD Direct3DEnum9::to(D3D12_RESOURCE_FLAGS Flags, int, int, int)
 {
     DWORD usage = 0;
     if (Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET)    usage |= D3DUSAGE_RENDERTARGET;
     if (Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)    usage |= D3DUSAGE_DEPTHSTENCIL;
-//  if (Property == D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE)  usage |= D3DUSAGE_DYNAMIC;
     return usage;
 }
 //------------------------------------------------------------------------------
 template<> inline
 D3D12_RESOURCE_FLAGS Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
-    if (Usage & D3DUSAGE_DEPTHSTENCIL)  return D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
-    if (Usage & D3DUSAGE_RENDERTARGET)  return D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
-    if (Pool == D3DPOOL_SYSTEMMEM)      return D3D12_RESOURCE_FLAG_NONE;
-    return D3D12_RESOURCE_FLAG_NONE;
-}
-//------------------------------------------------------------------------------
-template<> inline
-D3D12_CPU_PAGE_PROPERTY Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
-{
-//  if (Usage & D3DUSAGE_WRITEONLY) return D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE;
-//  if (Usage & D3DUSAGE_DYNAMIC)   return D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE;
-    if (Pool == D3DPOOL_SYSTEMMEM)  return D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-    return D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+    D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
+    if (Usage & D3DUSAGE_DEPTHSTENCIL)  flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL | flags;
+    if (Usage & D3DUSAGE_RENDERTARGET)  flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET | flags;
+    if (Pool == D3DPOOL_SYSTEMMEM)      flags = D3D12_RESOURCE_FLAG_NONE;
+    return flags;
 }
 //------------------------------------------------------------------------------
 template<> inline

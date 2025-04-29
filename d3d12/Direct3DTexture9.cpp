@@ -57,14 +57,10 @@ D3DRESOURCETYPE Direct3DTexture9::GetType()
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc)
 {
-    D3D12_HEAP_PROPERTIES prop = {};
-    if (d3d12Resource)
-        d3d12Resource->GetHeapProperties(&prop, nullptr);
-
     pDesc->Format = to<D3DFORMAT>(d3d12ResourceDesc.Format);
     pDesc->Type = D3DRTYPE_TEXTURE;
-    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags, prop.CPUPageProperty);
-    pDesc->Pool = to<D3DPOOL>(prop.Type);
+    pDesc->Usage = to<DWORD>(d3d12ResourceDesc.Flags);
+    pDesc->Pool = D3DPOOL_DEFAULT;
     pDesc->MultiSampleType = D3DMULTISAMPLE_TYPE(d3d12ResourceDesc.SampleDesc.Count);
     pDesc->MultiSampleQuality = d3d12ResourceDesc.SampleDesc.Quality;
     pDesc->Width = UINT(d3d12ResourceDesc.Width >> Level);

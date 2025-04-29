@@ -66,10 +66,11 @@ DWORD Direct3DEnum9::to(UINT BindFlags, D3D11_USAGE Usage, int, int)
 template<> inline
 D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
-    if (Usage & D3DUSAGE_DEPTHSTENCIL)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_DEPTH_STENCIL);
-    if (Usage & D3DUSAGE_RENDERTARGET)  return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
-    if (Pool == D3DPOOL_SYSTEMMEM)      return D3D11_BIND_FLAG(0);
-    return D3D11_BIND_FLAG(D3D11_BIND_SHADER_RESOURCE);
+    D3D11_BIND_FLAG flags = D3D11_BIND_SHADER_RESOURCE;
+    if (Usage & D3DUSAGE_DEPTHSTENCIL)  flags = D3D11_BIND_FLAG(D3D11_BIND_DEPTH_STENCIL | flags);
+    if (Usage & D3DUSAGE_RENDERTARGET)  flags = D3D11_BIND_FLAG(D3D11_BIND_RENDER_TARGET | flags);
+    if (Pool == D3DPOOL_SYSTEMMEM)      flags = D3D11_BIND_FLAG(0);
+    return flags;
 }
 //------------------------------------------------------------------------------
 template<> inline
