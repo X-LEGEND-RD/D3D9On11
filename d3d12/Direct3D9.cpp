@@ -52,8 +52,8 @@ Direct3D9::Direct3D9()
             if (hResult == S_OK)
             {
                 debug->EnableDebugLayer();
-//              debug->SetEnableGPUBasedValidation(TRUE);
-//              debug->SetEnableSynchronizedCommandQueueValidation(TRUE);
+                debug->SetEnableGPUBasedValidation(TRUE);
+                debug->SetEnableSynchronizedCommandQueueValidation(TRUE);
                 debug->Release();
             }
         }
@@ -148,8 +148,21 @@ Direct3D9::~Direct3D9()
     dxgiFactory = nullptr;
     dxgiAdapter = nullptr;
 
-    d3d12Device = nullptr;
     d3d12RootSignature = nullptr;
+
+    if (d3d12Device)
+    {
+#if defined(_DEBUG)
+        ComPtr<ID3D12DebugDevice1> debug;
+        d3d12Device->QueryInterface(IID_PPV_ARGS(&debug.ref()));
+        if (debug)
+        {
+            debug->ReportLiveDeviceObjects(D3D12_RLDO_DETAIL);
+            debug = nullptr;
+        }
+#endif
+        d3d12Device = nullptr;
+    }
 
     if (d3d12)
     {

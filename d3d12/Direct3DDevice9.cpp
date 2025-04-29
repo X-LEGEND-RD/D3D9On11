@@ -58,7 +58,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
             desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_RTV:
-            desc.NumDescriptors = 1024;
+            desc.NumDescriptors = 256;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_DSV:
             desc.NumDescriptors = 64;
@@ -73,18 +73,20 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 
         UINT size = d3d12Device->GetDescriptorHandleIncrementSize(desc.Type);
         D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = d3d12Heaps[i]->GetCPUDescriptorHandleForHeapStart();
+        cpuHandle.ptr += size * desc.NumDescriptors;
         for (UINT i = 0; i < desc.NumDescriptors; ++i)
         {
+            cpuHandle.ptr -= size;
             d3d12HeapHandles[desc.Type][i].left = cpuHandle;
-            cpuHandle.ptr += size;
         }
         if (desc.Flags == D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE)
         {
             D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = d3d12Heaps[i]->GetGPUDescriptorHandleForHeapStart();
+            gpuHandle.ptr += size * desc.NumDescriptors;
             for (UINT i = 0; i < desc.NumDescriptors; ++i)
             {
+                gpuHandle.ptr -= size;
                 d3d12HeapHandles[desc.Type][i].right = gpuHandle;
-                gpuHandle.ptr += size;
             }
         }
     }
