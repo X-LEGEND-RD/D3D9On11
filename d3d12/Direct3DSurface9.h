@@ -28,6 +28,7 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     ComPtr<ID3D12Resource> d3d12Resource;
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
     D3D12_RESOURCE_BARRIER d3d12ResourceBarrier = {};
+    D3D12_HEAP_PROPERTIES d3d12ResourceHeapProperties = {};
 
     ComPtr<ID3D12Resource> d3d12Upload;
 

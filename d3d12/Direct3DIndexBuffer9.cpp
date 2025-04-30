@@ -14,11 +14,24 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DIndexBuffer9::Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource) : Direct3DResource9<IDirect3DIndexBuffer9>(pDevice)
+Direct3DIndexBuffer9::Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States) : Direct3DResource9<IDirect3DIndexBuffer9>(pDevice)
 {
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
+    d3d12ResourceBarrier =
+    {
+        .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+        .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
+        .Transition =
+        {
+            .pResource = d3d12Resource,
+            .Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+            .StateBefore = States,
+            .StateAfter = States,
+        },
+    };
     d3d12ResourceAddress = pD3D12Resource->GetGPUVirtualAddress();
+    pD3D12Resource->GetHeapProperties(&d3d12ResourceHeapProperties, nullptr);
 }
 //------------------------------------------------------------------------------
 Direct3DIndexBuffer9::~Direct3DIndexBuffer9()
@@ -47,9 +60,31 @@ D3DRESOURCETYPE Direct3DIndexBuffer9::GetType()
 //------------------------------------------------------------------------------
 HRESULT Direct3DIndexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags)
 {
+    ID3D12Resource* resource = d3d12Resource;
+    if (d3d12ResourceHeapProperties.Type == D3D12_HEAP_TYPE_DEFAULT)
+    {
+        D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
+        D3D12_RESOURCE_DESC desc =
+        {
+            .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+            .Width = d3d12ResourceDesc.Width,
+            .Height = 1,
+            .DepthOrArraySize = 1,
+            .MipLevels = 1,
+            .SampleDesc = {.Count = 1 },
+            .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+        };
+
+        device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_SOURCE, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
+        if (d3d12Upload == nullptr)
+            return D3DERR_OUTOFVIDEOMEMORY;
+
+        resource = d3d12Upload;
+    }
+
     D3D12_RANGE range = {};
     void* data = nullptr;
-    if (d3d12Resource->Map(0, &range, &data) != S_OK)
+    if (resource->Map(0, &range, &data) != S_OK)
         return D3DERR_NOTAVAILABLE;
 
     (*ppbData) = (char*)data + OffsetToLock;
@@ -58,7 +93,24 @@ HRESULT Direct3DIndexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** pp
 //------------------------------------------------------------------------------
 HRESULT Direct3DIndexBuffer9::Unlock()
 {
-    d3d12Resource->Unmap(0, nullptr);
+    if (d3d12Upload == nullptr)
+    {
+        d3d12Resource->Unmap(0, nullptr);
+        return D3D_OK;
+    }
+    d3d12Upload->Unmap(0, nullptr);
+
+    ComPtr<ID3D12CommandAllocator> commandAllocator;
+    ComPtr<ID3D12GraphicsCommandList> commandList;
+    device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
+
+    Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
+    commandList->CopyResource(d3d12Resource, d3d12Upload);
+    Barrier(commandList, D3D12_RESOURCE_STATE_INDEX_BUFFER);
+
+    device->EndImmediatedCommandList(commandList, commandAllocator, d3d12Upload);
+
+    d3d12Upload = nullptr;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -70,6 +122,17 @@ HRESULT Direct3DIndexBuffer9::GetDesc(D3DINDEXBUFFER_DESC* pDesc)
     pDesc->Pool = D3DPOOL_DEFAULT;
     pDesc->Size = UINT(d3d12ResourceDesc.Width);
 
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DIndexBuffer9::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)
+{
+    if (d3d12ResourceBarrier.Transition.StateAfter != State)
+    {
+        d3d12ResourceBarrier.Transition.StateBefore = d3d12ResourceBarrier.Transition.StateAfter;
+        d3d12ResourceBarrier.Transition.StateAfter = State;
+        pD3D12CommandList->ResourceBarrier(1, &d3d12ResourceBarrier);
+    }
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

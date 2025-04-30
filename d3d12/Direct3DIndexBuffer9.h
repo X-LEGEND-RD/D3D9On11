@@ -21,8 +21,12 @@ struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
     ComPtr<ID3D12Resource> d3d12Resource;
     D3D12_RESOURCE_DESC d3d12ResourceDesc = {};
     D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
+    D3D12_RESOURCE_BARRIER d3d12ResourceBarrier = {};
+    D3D12_HEAP_PROPERTIES d3d12ResourceHeapProperties = {};
 
-    Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource);
+    ComPtr<ID3D12Resource> d3d12Upload;
+
+    Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
     virtual ~Direct3DIndexBuffer9();
 
     /*** IUnknown methods ***/
@@ -35,6 +39,9 @@ struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
     HRESULT STDMETHODCALLTYPE Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags) override;
     HRESULT STDMETHODCALLTYPE Unlock() override;
     HRESULT STDMETHODCALLTYPE GetDesc(D3DINDEXBUFFER_DESC* pDesc) override;
+
+    /*** Barrier ***/
+    HRESULT STDMETHODCALLTYPE Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State);
 };
 
 }   // namespace d3d12

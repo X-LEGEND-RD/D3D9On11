@@ -21,17 +21,6 @@ D3D12_QUERY_TYPE Direct3DEnum9::to(D3DQUERYTYPE Type, int, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D12_HEAP_TYPE Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
-{
-    if (Usage & D3DUSAGE_DYNAMIC)   return D3D12_HEAP_TYPE_DEFAULT;
-    if (Pool == D3DPOOL_DEFAULT)    return D3D12_HEAP_TYPE_DEFAULT;
-    if (Pool == D3DPOOL_MANAGED)    return D3D12_HEAP_TYPE_CUSTOM;
-    if (Pool == D3DPOOL_SYSTEMMEM)  return D3D12_HEAP_TYPE_UPLOAD;
-    if (Pool == D3DPOOL_SCRATCH)    return D3D12_HEAP_TYPE_UPLOAD;
-    return D3D12_HEAP_TYPE_CUSTOM;
-}
-//------------------------------------------------------------------------------
-template<> inline
 DWORD Direct3DEnum9::to(D3D12_RESOURCE_FLAGS Flags, int, int, int)
 {
     DWORD usage = 0;
@@ -48,6 +37,13 @@ D3D12_RESOURCE_FLAGS Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
     if (Usage & D3DUSAGE_RENDERTARGET)  flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET | flags;
     if (Pool == D3DPOOL_SYSTEMMEM)      flags = D3D12_RESOURCE_FLAG_NONE;
     return flags;
+}
+//------------------------------------------------------------------------------
+template<> inline
+D3D12_HEAP_TYPE Direct3DEnum9::to(DWORD Usage, int, int, int)
+{
+    if (Usage & D3DUSAGE_DYNAMIC)   return D3D12_HEAP_TYPE_UPLOAD;
+    return D3D12_HEAP_TYPE_DEFAULT;
 }
 //------------------------------------------------------------------------------
 template<> inline

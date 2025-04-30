@@ -238,6 +238,8 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE Fence(BOOL Wait, UINT64* pValue);
+    HRESULT STDMETHODCALLTYPE BeginImmediatedCommandList(ID3D12GraphicsCommandList** pCommandList, ID3D12CommandAllocator** pCommandAllocator);
+    HRESULT STDMETHODCALLTYPE EndImmediatedCommandList(ID3D12GraphicsCommandList* pCommandList, ID3D12CommandAllocator* pCommandAllocator, ID3D12Resource* pResource);
     HRESULT STDMETHODCALLTYPE HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* pHandle);
     HRESULT STDMETHODCALLTYPE HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);
     HRESULT STDMETHODCALLTYPE Destroy(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle, IUnknown* Resource);

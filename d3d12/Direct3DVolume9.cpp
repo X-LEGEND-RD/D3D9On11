@@ -37,6 +37,7 @@ Direct3DVolume9::Direct3DVolume9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D1
             .StateAfter = States,
         },
     };
+    pD3D12Resource->GetHeapProperties(&d3d12ResourceHeapProperties, nullptr);
 
     if (mipSlice != 0 || arraySlice != 0)
         return;
@@ -127,7 +128,9 @@ HRESULT Direct3DVolume9::GetDesc(D3DVOLUME_DESC* pDesc)
 HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBox, DWORD Flags)
 {
     if (d3d12Upload)
+    {
         return D3DERR_INVALIDCALL;
+    }
 
     UINT width = UINT(d3d12ResourceDesc.Width >> mipSlice);
     UINT height = d3d12ResourceDesc.Height >> mipSlice;
@@ -165,72 +168,58 @@ HRESULT Direct3DVolume9::LockBox(D3DLOCKED_BOX* pLockedVolume, CONST D3DBOX* pBo
 HRESULT Direct3DVolume9::UnlockBox()
 {
     if (d3d12Upload == nullptr)
+    {
         return D3DERR_INVALIDCALL;
-
+    }
     d3d12Upload->Unmap(0, nullptr);
 
     ComPtr<ID3D12CommandAllocator> commandAllocator;
     ComPtr<ID3D12GraphicsCommandList> commandList;
-    device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
-    device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator, nullptr, IID_PPV_ARGS(&commandList.ref()));
-    if (commandList)
+    device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
+
+    UINT width = UINT(d3d12ResourceDesc.Width >> mipSlice);
+    UINT height = d3d12ResourceDesc.Height >> mipSlice;
+    UINT depth = d3d12ResourceDesc.DepthOrArraySize >> mipSlice;
+    if (width == 0)
+        width = 1;
+    if (height == 0)
+        height = 1;
+    if (depth == 0)
+        depth = 1;
+
+    INT rowPitch = 0;
+    INT slicePitch = 0;
+    D3D12ComputePitch(d3d12ResourceDesc.Format, width, height, &rowPitch, &slicePitch);
+
+    D3D12_TEXTURE_COPY_LOCATION textureLocation =
     {
-        UINT width = UINT(d3d12ResourceDesc.Width >> mipSlice);
-        UINT height = d3d12ResourceDesc.Height >> mipSlice;
-        UINT depth = d3d12ResourceDesc.DepthOrArraySize >> mipSlice;
-        if (width == 0)
-            width = 1;
-        if (height == 0)
-            height = 1;
-        if (depth == 0)
-            depth = 1;
-
-        INT rowPitch = 0;
-        INT slicePitch = 0;
-        D3D12ComputePitch(d3d12ResourceDesc.Format, width, height, &rowPitch, &slicePitch);
-
-        D3D12_TEXTURE_COPY_LOCATION textureLocation =
+        .pResource = d3d12Resource,
+        .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+        .SubresourceIndex = mipSlice,
+    };
+    D3D12_TEXTURE_COPY_LOCATION uploadLocation =
+    {
+        .pResource = d3d12Upload,
+        .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+        .PlacedFootprint =
         {
-            .pResource = d3d12Resource,
-            .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-            .SubresourceIndex = mipSlice,
-        };
-        D3D12_TEXTURE_COPY_LOCATION uploadLocation =
-        {
-            .pResource = d3d12Upload,
-            .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-            .PlacedFootprint =
+            .Footprint =
             {
-                .Footprint =
-                {
-                    .Format = d3d12ResourceDesc.Format,
-                    .Width = width,
-                    .Height = height,
-                    .Depth = depth,
-                    .RowPitch = UINT(rowPitch),
-                },
+                .Format = d3d12ResourceDesc.Format,
+                .Width = width,
+                .Height = height,
+                .Depth = depth,
+                .RowPitch = UINT(rowPitch),
             },
-        };
-        Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
-        commandList->CopyTextureRegion(&textureLocation, 0, 0, 0, &uploadLocation, nullptr);
-        commandList->Close();
-        device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        if (device->d3d12ThreadID != GetCurrentThreadId())
-        {
-            device->Fence(TRUE, nullptr);
-        }
-        else
-        {
-            device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Upload);
-            device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
-            device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
-        }
-        d3d12Upload = nullptr;
-        return D3D_OK;
-    }
+        },
+    };
+    Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
+    commandList->CopyTextureRegion(&textureLocation, 0, 0, 0, &uploadLocation, nullptr);
+
+    device->EndImmediatedCommandList(commandList, commandAllocator, d3d12Upload);
 
     d3d12Upload = nullptr;
-    return D3DERR_OUTOFVIDEOMEMORY;
+    return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolume9::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)

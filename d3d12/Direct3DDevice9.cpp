@@ -326,6 +326,7 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF, D3DPOOL Pool, IDirect3DVertexBuffer9** ppVertexBuffer, HANDLE* pSharedHandle)
 {
+//  D3D12_HEAP_PROPERTIES prop = { .Type = to<D3D12_HEAP_TYPE>(Usage) };
     D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
     D3D12_RESOURCE_DESC desc =
     {
@@ -339,10 +340,10 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
     };
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, d3d12Resource);
+    ComPtr<Direct3DVertexBuffer9> buffer = new Direct3DVertexBuffer9(this, d3d12Resource, D3D12_RESOURCE_STATE_COMMON);
     if (buffer == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -353,6 +354,7 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DIndexBuffer9** ppIndexBuffer, HANDLE* pSharedHandle)
 {
+//  D3D12_HEAP_PROPERTIES prop = { .Type = to<D3D12_HEAP_TYPE>(Usage) };
     D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
     D3D12_RESOURCE_DESC desc =
     {
@@ -366,10 +368,10 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
     };
 
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_INDEX_BUFFER, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != S_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, d3d12Resource);
+    ComPtr<Direct3DIndexBuffer9> buffer = new Direct3DIndexBuffer9(this, d3d12Resource, D3D12_RESOURCE_STATE_COMMON);
     if (buffer == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -381,12 +383,8 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
 HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST RECT* pSourceRect, IDirect3DSurface9* pDestinationSurface, CONST POINT* pDestPoint)
 {
     ComPtr<ID3D12CommandAllocator> commandAllocator;
-    ComPtr<ID3D12GraphicsCommandList> commandList = (d3d12ThreadID == GetCurrentThreadId()) ? d3d12CommandList : nullptr;
-    if (commandList == nullptr)
-    {
-        d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
-        d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator, nullptr, IID_PPV_ARGS(&commandList.ref()));
-    }
+    ComPtr<ID3D12GraphicsCommandList> commandList;
+    BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
     auto sourceSurface = (Direct3DSurface9*)pSourceSurface;
     auto destinationSurface = (Direct3DSurface9*)pDestinationSurface;
     ID3D12Resource* sourceResource = sourceSurface->d3d12Resource;
@@ -413,51 +411,21 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
         };
         commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
     }
-    if (commandAllocator)
-    {
-        commandList->Close();
-        d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        if (d3d12ThreadID != GetCurrentThreadId())
-        {
-            Fence(TRUE, nullptr);
-        }
-        else
-        {
-            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
-            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
-        }
-    }
+    EndImmediatedCommandList(commandList, commandAllocator, nullptr);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, IDirect3DBaseTexture9* pDestinationTexture)
 {
     ComPtr<ID3D12CommandAllocator> commandAllocator;
-    ComPtr<ID3D12GraphicsCommandList> commandList = (d3d12ThreadID == GetCurrentThreadId()) ? d3d12CommandList : nullptr;
-    if (commandList == nullptr)
-    {
-        d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator.ref()));
-        d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator, nullptr, IID_PPV_ARGS(&commandList.ref()));
-    }
+    ComPtr<ID3D12GraphicsCommandList> commandList;
+    BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
     auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
     auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
     sourceTexture->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
     destinationTexture->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
     commandList->CopyResource(destinationTexture->d3d12Resource, sourceTexture->d3d12Resource);
-    if (commandAllocator)
-    {
-        commandList->Close();
-        d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList.ref());
-        if (d3d12ThreadID != GetCurrentThreadId())
-        {
-            Fence(TRUE, nullptr);
-        }
-        else
-        {
-            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandList);
-            Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, commandAllocator);
-        }
-    }
+    EndImmediatedCommandList(commandList, commandAllocator, nullptr);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1427,6 +1395,38 @@ HRESULT Direct3DDevice9::Fence(BOOL Wait, UINT64* pValue)
     {
         (*pValue) = value;
     }
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DDevice9::BeginImmediatedCommandList(ID3D12GraphicsCommandList** pCommandList, ID3D12CommandAllocator** pCommandAllocator)
+{
+    if (d3d12CommandList == nullptr || d3d12ThreadID != GetCurrentThreadId())
+    {
+        d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(pCommandAllocator));
+        d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, *pCommandAllocator, nullptr, IID_PPV_ARGS(pCommandList));
+        return D3D_OK;
+    }
+    d3d12CommandList->AddRef();
+    (*pCommandList) = d3d12CommandList;
+    return D3D_OK;
+}
+//------------------------------------------------------------------------------
+HRESULT Direct3DDevice9::EndImmediatedCommandList(ID3D12GraphicsCommandList* pCommandList, ID3D12CommandAllocator* pCommandAllocator, ID3D12Resource* pResource)
+{
+    if (pCommandAllocator)
+    {
+        pCommandList->Close();
+        d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&pCommandList);
+        if (d3d12ThreadID != GetCurrentThreadId())
+        {
+            Fence(TRUE, nullptr);
+            return D3D_OK;
+        }
+    }
+    Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, pCommandList);
+    Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, pCommandAllocator);
+    Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, pResource);
+    Recycle(FALSE);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
