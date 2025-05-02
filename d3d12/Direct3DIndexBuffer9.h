@@ -25,6 +25,8 @@ struct Direct3DIndexBuffer9 : public Direct3DResource9<IDirect3DIndexBuffer9>
     D3D12_HEAP_PROPERTIES d3d12ResourceHeapProperties = {};
 
     ComPtr<ID3D12Resource> d3d12Upload;
+    UINT d3d12UploadOffset = 0;
+    UINT d3d12UploadSize = 0;
 
     Direct3DIndexBuffer9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
     virtual ~Direct3DIndexBuffer9();
