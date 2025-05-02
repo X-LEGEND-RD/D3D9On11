@@ -21,7 +21,7 @@ struct Direct3DCubeTexture9 : public Direct3DBaseTexture9<IDirect3DCubeTexture9>
 {
     ComPtr<Direct3DSurface9> surfaces[6][16];
 
-    Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
+    Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT Levels);
     virtual ~Direct3DCubeTexture9();
 
     /*** IUnknown methods ***/

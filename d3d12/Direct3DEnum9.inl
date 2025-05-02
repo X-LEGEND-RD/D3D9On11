@@ -381,3 +381,25 @@ inline void D3D12ComputePitch(DXGI_FORMAT Format, UINT64 Width, UINT Height, INT
     }
 }
 //------------------------------------------------------------------------------
+inline UINT64 D3D12ComputeSize(DXGI_FORMAT Format, UINT64 Width, UINT Height, UINT Depth, UINT Levels)
+{
+    UINT64 size = 0;
+    INT slicePitch = 0;
+    for (UINT i = 0; i < Levels; ++i)
+    {
+        D3D12ComputePitch(Format, Width, Height, nullptr, &slicePitch);
+        size += slicePitch * Depth;
+
+        Width >>= 1;
+        Height >>= 1;
+        Depth >>= 1;
+        if (Width == 0)
+            Width = 1;
+        if (Height == 0)
+            Height = 1;
+        if (Depth == 0)
+            Depth = 1;
+    }
+    return size;
+}
+//------------------------------------------------------------------------------

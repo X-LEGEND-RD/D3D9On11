@@ -16,16 +16,16 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States) : Direct3DBaseTexture9<IDirect3DCubeTexture9>(pDevice)
+Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT Levels) : Direct3DBaseTexture9<IDirect3DCubeTexture9>(pDevice)
 {
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
 
     for (UINT face = 0; face < 6; ++face)
     {
-        for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+        for (UINT mip = 0; mip < Levels; ++mip)
         {
-            surfaces[face][mip] = new Direct3DSurface9(pDevice, pD3D12Resource, States, mip, face, d3d12ResourceDesc.MipLevels);
+            surfaces[face][mip] = new Direct3DSurface9(pDevice, pD3D12Resource, States, mip, face, Levels);
         }
     }
 

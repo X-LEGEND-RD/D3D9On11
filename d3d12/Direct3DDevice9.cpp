@@ -249,13 +249,38 @@ HRESULT Direct3DDevice9::CreateTexture(UINT Width, UINT Height, UINT Levels, DWO
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
         return D3DERR_WRONGTEXTUREFORMAT;
 
+    if (Pool == D3DPOOL_SYSTEMMEM)
+    {
+        prop.Type = D3D12_HEAP_TYPE_UPLOAD;
+        desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        desc.Width = D3D12ComputeSize(desc.Format, Width, Height, 1, Levels);
+        desc.Height = 1;
+        desc.DepthOrArraySize = 1;
+        desc.MipLevels = 1;
+        desc.Format = DXGI_FORMAT_UNKNOWN;
+        desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    }
+
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, pClearValue, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, pClearValue, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DTexture9> texture = new Direct3DTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_COPY_DEST);
+    ComPtr<Direct3DTexture9> texture = new Direct3DTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_GENERIC_READ, Levels);
     if (texture == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
+
+    if (Pool == D3DPOOL_SYSTEMMEM)
+    {
+        texture->d3d12ResourceDesc.Width = Width;
+        texture->d3d12ResourceDesc.Height = Height;
+        texture->d3d12ResourceDesc.DepthOrArraySize = 1;
+        texture->d3d12ResourceDesc.MipLevels = UINT16(Levels);
+        texture->d3d12ResourceDesc.Format = to<DXGI_FORMAT>(Format);
+        for (UINT mip = 0; mip < Levels; ++mip)
+        {
+            texture->surfaces[mip]->d3d12ResourceDesc = texture->d3d12ResourceDesc;
+        }
+    }
 
     texture->AddRef();
     (*ppTexture) = texture;
@@ -280,13 +305,38 @@ HRESULT Direct3DDevice9::CreateVolumeTexture(UINT Width, UINT Height, UINT Depth
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
         return D3DERR_WRONGTEXTUREFORMAT;
 
+    if (Pool == D3DPOOL_SYSTEMMEM)
+    {
+        prop.Type = D3D12_HEAP_TYPE_UPLOAD;
+        desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        desc.Width = D3D12ComputeSize(desc.Format, Width, Height, Depth, Levels);
+        desc.Height = 1;
+        desc.DepthOrArraySize = 1;
+        desc.MipLevels = 1;
+        desc.Format = DXGI_FORMAT_UNKNOWN;
+        desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    }
+
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DVolumeTexture9> texture = new Direct3DVolumeTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_COPY_DEST);
+    ComPtr<Direct3DVolumeTexture9> texture = new Direct3DVolumeTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_GENERIC_READ, Levels);
     if (texture == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
+
+    if (Pool == D3DPOOL_SYSTEMMEM)
+    {
+        texture->d3d12ResourceDesc.Width = Width;
+        texture->d3d12ResourceDesc.Height = Height;
+        texture->d3d12ResourceDesc.DepthOrArraySize = Depth;
+        texture->d3d12ResourceDesc.MipLevels = UINT16(Levels);
+        texture->d3d12ResourceDesc.Format = to<DXGI_FORMAT>(Format);
+        for (UINT mip = 0; mip < Levels; ++mip)
+        {
+            texture->volumes[mip]->d3d12ResourceDesc = texture->d3d12ResourceDesc;
+        }
+    }
 
     texture->AddRef();
     (*ppVolumeTexture) = texture;
@@ -311,13 +361,41 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
         return D3DERR_WRONGTEXTUREFORMAT;
 
+    if (Pool == D3DPOOL_SYSTEMMEM)
+    {
+        prop.Type = D3D12_HEAP_TYPE_UPLOAD;
+        desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        desc.Width = D3D12ComputeSize(desc.Format, EdgeLength, EdgeLength, 6, Levels);
+        desc.Height = 1;
+        desc.DepthOrArraySize = 1;
+        desc.MipLevels = 1;
+        desc.Format = DXGI_FORMAT_UNKNOWN;
+        desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    }
+
     ComPtr<ID3D12Resource> d3d12Resource;
-    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
+    if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;
 
-    ComPtr<Direct3DCubeTexture9> texture = new Direct3DCubeTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_COPY_DEST);
+    ComPtr<Direct3DCubeTexture9> texture = new Direct3DCubeTexture9(this, d3d12Resource, D3D12_RESOURCE_STATE_GENERIC_READ, Levels);
     if (texture == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
+
+    if (Pool == D3DPOOL_SYSTEMMEM)
+    {
+        texture->d3d12ResourceDesc.Width = EdgeLength;
+        texture->d3d12ResourceDesc.Height = EdgeLength;
+        texture->d3d12ResourceDesc.DepthOrArraySize = 6;
+        texture->d3d12ResourceDesc.MipLevels = UINT16(Levels);
+        texture->d3d12ResourceDesc.Format = to<DXGI_FORMAT>(Format);
+        for (UINT face = 0; face < 6; ++face)
+        {
+            for (UINT mip = 0; mip < Levels; ++mip)
+            {
+                texture->surfaces[face][mip]->d3d12ResourceDesc = texture->d3d12ResourceDesc;
+            }
+        }
+    }
 
     texture->AddRef();
     (*ppCubeTexture) = texture;
@@ -382,13 +460,13 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST RECT* pSourceRect, IDirect3DSurface9* pDestinationSurface, CONST POINT* pDestPoint)
 {
-    ComPtr<ID3D12CommandAllocator> commandAllocator;
-    ComPtr<ID3D12GraphicsCommandList> commandList;
-    BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
     auto sourceSurface = (Direct3DSurface9*)pSourceSurface;
     auto destinationSurface = (Direct3DSurface9*)pDestinationSurface;
     ID3D12Resource* sourceResource = sourceSurface->d3d12Resource;
     ID3D12Resource* destinationResource = destinationSurface->d3d12Resource;
+    ComPtr<ID3D12CommandAllocator> commandAllocator;
+    ComPtr<ID3D12GraphicsCommandList> commandList;
+    BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
     sourceSurface->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
     destinationSurface->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
     if (sourceSurface->mipLevels == 1 && destinationSurface->mipLevels == 1)
@@ -417,14 +495,59 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::UpdateTexture(IDirect3DBaseTexture9* pSourceTexture, IDirect3DBaseTexture9* pDestinationTexture)
 {
+    auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
+    auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
     ComPtr<ID3D12CommandAllocator> commandAllocator;
     ComPtr<ID3D12GraphicsCommandList> commandList;
     BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
-    auto sourceTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pSourceTexture;
-    auto destinationTexture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pDestinationTexture;
     sourceTexture->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_SOURCE);
     destinationTexture->Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
-    commandList->CopyResource(destinationTexture->d3d12Resource, sourceTexture->d3d12Resource);
+    if (sourceTexture->d3d12ResourceDesc.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER)
+    {
+        UINT width = UINT(sourceTexture->d3d12ResourceDesc.Width);
+        UINT height = sourceTexture->d3d12ResourceDesc.Height;
+        UINT depth = sourceTexture->d3d12ResourceDesc.DepthOrArraySize;
+        D3D12_TEXTURE_COPY_LOCATION source =
+        {
+            .pResource = sourceTexture->d3d12Resource,
+            .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+            .PlacedFootprint =
+            {
+                .Footprint =
+                {
+                    .Format = sourceTexture->d3d12ResourceDesc.Format,
+                },
+            },
+        };
+        D3D12_TEXTURE_COPY_LOCATION destination =
+        {
+            .pResource = destinationTexture->d3d12Resource,
+            .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+        };
+        for (UINT mip = 0; mip < sourceTexture->d3d12ResourceDesc.MipLevels; ++mip)
+        {
+            source.PlacedFootprint.Footprint.Width = width;
+            source.PlacedFootprint.Footprint.Height = height;
+            source.PlacedFootprint.Footprint.Depth = depth;
+            D3D12ComputePitch(sourceTexture->d3d12ResourceDesc.Format, width, height, (INT*)&source.PlacedFootprint.Footprint.RowPitch, nullptr);
+            destination.SubresourceIndex = D3D12CalcSubresource(mip, 0, 0, destinationTexture->d3d12ResourceDesc.MipLevels, 1);
+            commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+            source.PlacedFootprint.Offset += D3D12ComputeSize(sourceTexture->d3d12ResourceDesc.Format, width, height, depth, 1);
+            width >>= 1;
+            height >>= 1;
+            depth >>= 1;
+            if (width == 0)
+                width = 1;
+            if (height == 0)
+                height = 1;
+            if (depth == 0)
+                depth = 1;
+        }
+    }
+    else
+    {
+        commandList->CopyResource(destinationTexture->d3d12Resource, sourceTexture->d3d12Resource);
+    }
     EndImmediatedCommandList(commandList, commandAllocator, nullptr);
     return D3D_OK;
 }

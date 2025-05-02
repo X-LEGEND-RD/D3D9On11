@@ -20,7 +20,7 @@ struct Direct3DTexture9 : public Direct3DBaseTexture9<IDirect3DTexture9>
 {
     ComPtr<Direct3DSurface9> surfaces[16];
 
-    Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States);
+    Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT Levels);
     virtual ~Direct3DTexture9();
 
     /*** IUnknown methods ***/

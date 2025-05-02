@@ -16,14 +16,14 @@
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-Direct3DTexture9::Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States) : Direct3DBaseTexture9<IDirect3DTexture9>(pDevice)
+Direct3DTexture9::Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT Levels) : Direct3DBaseTexture9<IDirect3DTexture9>(pDevice)
 {
     d3d12Resource = pD3D12Resource;
     d3d12ResourceDesc = pD3D12Resource->GetDesc();
 
-    for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+    for (UINT mip = 0; mip < Levels; ++mip)
     {
-        surfaces[mip] = new Direct3DSurface9(pDevice, pD3D12Resource, States, mip, 0, d3d12ResourceDesc.MipLevels);
+        surfaces[mip] = new Direct3DSurface9(pDevice, pD3D12Resource, States, mip, 0, Levels);
     }
 
     d3d12ShaderResourceView = surfaces[0]->d3d12ShaderResourceView.right;
