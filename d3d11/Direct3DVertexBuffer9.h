@@ -24,6 +24,10 @@ struct Direct3DVertexBuffer9 : public Direct3DResource9<IDirect3DVertexBuffer9>
     Direct3DVertexBuffer9(Direct3DDevice9* pDevice, ID3D11Buffer* pD3D11Buffer);
     virtual ~Direct3DVertexBuffer9();
 
+    ComPtr<ID3D11Buffer> d3d11Upload;
+    UINT d3d11UploadOffset = 0;
+    UINT d3d11UploadSize = 0;
+
     /*** IUnknown methods ***/
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObj) override;
 

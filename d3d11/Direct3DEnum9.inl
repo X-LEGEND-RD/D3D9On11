@@ -10,13 +10,12 @@
 
 //------------------------------------------------------------------------------
 template<> inline
-D3D11_MAP Direct3DEnum9::to(DWORD Flags, D3DRESOURCETYPE Type, int, int)
+D3D11_MAP Direct3DEnum9::to(D3D11_USAGE Usage, DWORD Flags, D3DRESOURCETYPE Type, int)
 {
     if (Flags & D3DLOCK_READONLY)       return D3D11_MAP_READ;
     if (Flags & D3DLOCK_NOOVERWRITE)    return D3D11_MAP_WRITE_NO_OVERWRITE;
     if (Flags & D3DLOCK_DISCARD)        return D3D11_MAP_WRITE_DISCARD;
-    if (Type == D3DRTYPE_VERTEXBUFFER)  return D3D11_MAP_WRITE_NO_OVERWRITE;
-    if (Type == D3DRTYPE_INDEXBUFFER)   return D3D11_MAP_WRITE_NO_OVERWRITE;
+    if (Usage == D3D11_USAGE_DYNAMIC)   return D3D11_MAP_WRITE_NO_OVERWRITE;
     return D3D11_MAP_WRITE;
 }
 //------------------------------------------------------------------------------
@@ -76,10 +75,12 @@ D3D11_BIND_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 template<> inline
 D3D11_CPU_ACCESS_FLAG Direct3DEnum9::to(DWORD Usage, D3DPOOL Pool, int, int)
 {
-    if (Usage & D3DUSAGE_WRITEONLY) return D3D11_CPU_ACCESS_WRITE;
-    if (Usage & D3DUSAGE_DYNAMIC)   return D3D11_CPU_ACCESS_WRITE;
-    if (Pool == D3DPOOL_SYSTEMMEM)  return D3D11_CPU_ACCESS_FLAG(D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE);
-    return D3D11_CPU_ACCESS_FLAG(0);
+    D3D11_CPU_ACCESS_FLAG flags = D3D11_CPU_ACCESS_FLAG(0);
+    if (Usage & D3DUSAGE_WRITEONLY) flags = D3D11_CPU_ACCESS_FLAG(D3D11_CPU_ACCESS_WRITE);
+    if (Pool == D3DPOOL_DEFAULT)    flags = D3D11_CPU_ACCESS_FLAG(0);
+    if (Usage & D3DUSAGE_DYNAMIC)   flags = D3D11_CPU_ACCESS_FLAG(D3D11_CPU_ACCESS_WRITE);
+    if (Pool == D3DPOOL_SYSTEMMEM)  flags = D3D11_CPU_ACCESS_FLAG(D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE);
+    return flags;
 }
 //------------------------------------------------------------------------------
 template<> inline

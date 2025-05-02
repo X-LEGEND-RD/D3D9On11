@@ -46,8 +46,29 @@ D3DRESOURCETYPE Direct3DIndexBuffer9::GetType()
 //------------------------------------------------------------------------------
 HRESULT Direct3DIndexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags)
 {
+    ID3D11Buffer* buffer = d3d11Buffer;
+    if (d3d11BufferDesc.Usage == D3D11_USAGE_DEFAULT)
+    {
+        D3D11_BUFFER_DESC desc =
+        {
+            .ByteWidth = SizeToLock,
+            .Usage = D3D11_USAGE_STAGING,
+            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+        };
+
+        if (device->d3d11Device->CreateBuffer(&desc, nullptr, &d3d11Upload.ref()) != S_OK)
+            return D3DERR_OUTOFVIDEOMEMORY;
+
+        d3d11UploadOffset = OffsetToLock;
+        d3d11UploadSize = SizeToLock;
+        OffsetToLock = 0;
+        Flags = 0;
+
+        buffer = d3d11Upload;
+    }
+
     D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
-    if (device->d3d11DeviceContext->Map(d3d11Buffer, 0, to<D3D11_MAP>(Flags, D3DRTYPE_INDEXBUFFER), 0, &mappedSubresource) != S_OK)
+    if (device->d3d11DeviceContext->Map(buffer, 0, to<D3D11_MAP>(d3d11BufferDesc.Usage, Flags, D3DRTYPE_INDEXBUFFER), 0, &mappedSubresource) != S_OK)
         return D3DERR_NOTAVAILABLE;
 
     (*ppbData) = (char*)mappedSubresource.pData + OffsetToLock;
@@ -56,7 +77,15 @@ HRESULT Direct3DIndexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** pp
 //------------------------------------------------------------------------------
 HRESULT Direct3DIndexBuffer9::Unlock()
 {
-    device->d3d11DeviceContext->Unmap(d3d11Buffer, 0);
+    if (d3d11Upload == nullptr)
+    {
+        device->d3d11DeviceContext->Unmap(d3d11Buffer, 0);
+        return D3D_OK;
+    }
+    device->d3d11DeviceContext->Unmap(d3d11Upload, 0);
+    device->d3d11DeviceContext->CopySubresourceRegion(d3d11Buffer, 0, d3d11UploadOffset, 0, 0, d3d11Upload, 0, nullptr);
+
+    d3d11Upload = nullptr;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
