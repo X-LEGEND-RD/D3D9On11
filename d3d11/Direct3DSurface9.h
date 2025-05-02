@@ -9,11 +9,10 @@
 
 #include "Unknown.h"
 #include "Direct3DEnum9.h"
+#include "Direct3DResource9.h"
 
 namespace d3d11
 {
-
-#include "Direct3DResource9.h"
 
 struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
                         , public Direct3DEnum9

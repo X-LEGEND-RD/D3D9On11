@@ -13,11 +13,12 @@
 namespace d3d12
 {
 
-#include "Direct3DResource9.h"
-
-struct D3D12Shader : public Direct3DResource9<IDirect3DResource9>
+struct Direct3DDevice9;
+struct D3D12Shader : public Unknown<IUnknown>
                    , public Direct3DEnum9
 {
+    Direct3DDevice9* device = nullptr;
+
     D3D12_SHADER_BYTECODE d3d12ShaderCode;
 
     void* pipelineStates = nullptr;

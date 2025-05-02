@@ -10,14 +10,14 @@
 #include "Direct3DResource9.h"
 
 //------------------------------------------------------------------------------
-template<class T>
-Direct3DResource9<T>::Direct3DResource9(Direct3DDevice9* pDevice)
+template<class T, class Direct3DDevice9>
+Direct3DResource9<T, Direct3DDevice9>::Direct3DResource9(Direct3DDevice9* pDevice)
 {
     device = pDevice;
 }
 //------------------------------------------------------------------------------
-template<class T>
-HRESULT Direct3DResource9<T>::QueryInterface(REFIID riid, void** ppvObj)
+template<class T, class Direct3DDevice9>
+HRESULT Direct3DResource9<T, Direct3DDevice9>::QueryInterface(REFIID riid, void** ppvObj)
 {
     if (riid == __uuidof(IDirect3DResource9) ||
         riid == __uuidof(IUnknown))
@@ -30,51 +30,51 @@ HRESULT Direct3DResource9<T>::QueryInterface(REFIID riid, void** ppvObj)
     return E_NOINTERFACE;
 }
 //------------------------------------------------------------------------------
-template<class T>
-HRESULT Direct3DResource9<T>::GetDevice(IDirect3DDevice9** ppDevice)
+template<class T, class Direct3DDevice9>
+HRESULT Direct3DResource9<T, Direct3DDevice9>::GetDevice(IDirect3DDevice9** ppDevice)
 {
     device->AddRef();
     (*ppDevice) = device;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-template<class T>
-HRESULT Direct3DResource9<T>::SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags)
+template<class T, class Direct3DDevice9>
+HRESULT Direct3DResource9<T, Direct3DDevice9>::SetPrivateData(REFGUID refguid, CONST void* pData, DWORD SizeOfData, DWORD Flags)
 {
     return D3DERR_NOTAVAILABLE;
 }
 //------------------------------------------------------------------------------
-template<class T>
-HRESULT Direct3DResource9<T>::GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData)
+template<class T, class Direct3DDevice9>
+HRESULT Direct3DResource9<T, Direct3DDevice9>::GetPrivateData(REFGUID refguid, void* pData, DWORD* pSizeOfData)
 {
     return D3DERR_NOTAVAILABLE;
 }
 //------------------------------------------------------------------------------
-template<class T>
-HRESULT Direct3DResource9<T>::FreePrivateData(REFGUID refguid)
+template<class T, class Direct3DDevice9>
+HRESULT Direct3DResource9<T, Direct3DDevice9>::FreePrivateData(REFGUID refguid)
 {
     return D3DERR_NOTAVAILABLE;
 }
 //------------------------------------------------------------------------------
-template<class T>
-DWORD Direct3DResource9<T>::SetPriority(DWORD PriorityNew)
+template<class T, class Direct3DDevice9>
+DWORD Direct3DResource9<T, Direct3DDevice9>::SetPriority(DWORD PriorityNew)
 {
     return 0;
 }
 //------------------------------------------------------------------------------
-template<class T>
-DWORD Direct3DResource9<T>::GetPriority()
+template<class T, class Direct3DDevice9>
+DWORD Direct3DResource9<T, Direct3DDevice9>::GetPriority()
 {
     return 0;
 }
 //------------------------------------------------------------------------------
-template<class T>
-void Direct3DResource9<T>::PreLoad()
+template<class T, class Direct3DDevice9>
+void Direct3DResource9<T, Direct3DDevice9>::PreLoad()
 {
 }
 //------------------------------------------------------------------------------
-template<class T>
-D3DRESOURCETYPE Direct3DResource9<T>::GetType()
+template<class T, class Direct3DDevice9>
+D3DRESOURCETYPE Direct3DResource9<T, Direct3DDevice9>::GetType()
 {
     return D3DRESOURCETYPE(0);
 }

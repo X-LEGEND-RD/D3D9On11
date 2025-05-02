@@ -9,7 +9,10 @@
 
 #include "Unknown.h"
 
-template<class T>
+namespace base
+{
+
+template<class T, class Direct3DDevice9>
 struct Direct3DResource9 : public Unknown<T>
 {
     Direct3DDevice9* device = nullptr;
@@ -32,3 +35,5 @@ struct Direct3DResource9 : public Unknown<T>
 };
 
 #include "Direct3DResource9.inl"
+
+}   // namespace base

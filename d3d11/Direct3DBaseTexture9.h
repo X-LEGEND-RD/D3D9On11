@@ -9,6 +9,9 @@
 
 #include "Direct3DResource9.h"
 
+namespace d3d11
+{
+
 template<class T>
 struct Direct3DBaseTexture9 : public Direct3DResource9<T>
 {
@@ -31,3 +34,5 @@ struct Direct3DBaseTexture9 : public Direct3DResource9<T>
 };
 
 #include "Direct3DBaseTexture9.inl"
+
+}   // namespace d3d11

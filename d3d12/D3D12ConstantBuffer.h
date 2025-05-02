@@ -9,11 +9,10 @@
 
 #include "Unknown.h"
 #include "Direct3DEnum9.h"
+#include "Direct3DResource9.h"
 
 namespace d3d12
 {
-
-#include "Direct3DResource9.h"
 
 struct D3D12ConstantBuffer : public Direct3DResource9<IDirect3DResource9>
                            , public Direct3DEnum9

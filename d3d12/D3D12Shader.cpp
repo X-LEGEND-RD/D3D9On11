@@ -31,8 +31,10 @@ namespace std {
 namespace d3d12
 {
 //------------------------------------------------------------------------------
-D3D12Shader::D3D12Shader(Direct3DDevice9* pDevice, CONST DWORD* pFunction) : Direct3DResource9(pDevice)
+D3D12Shader::D3D12Shader(Direct3DDevice9* pDevice, CONST DWORD* pFunction)
 {
+    device = pDevice;
+
     SIZE_T length = pFunction[6];
     DWORD* function = new DWORD[length];
     for (SIZE_T i = 0, count = length / sizeof(DWORD); i < count; ++i)
