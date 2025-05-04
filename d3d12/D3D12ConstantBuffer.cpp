@@ -20,22 +20,10 @@ namespace d3d12
 D3D12ConstantBuffer::D3D12ConstantBuffer(Direct3DDevice9* pDevice) : Direct3DResource9(pDevice)
 {
     GetSize(&d3d12ResourceSize, TRUE);
-
-    d3d12Handles = new Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[256]{};
-    d3d12HandleAvailable = 256;
-    d3d12HandleSize = 256;
 }
 //------------------------------------------------------------------------------
 D3D12ConstantBuffer::~D3D12ConstantBuffer()
 {
-    for (UINT i = 0; i < d3d12HandleSize; ++i)
-    {
-        if (d3d12Handles[i].right.ptr == 0)
-            continue;
-        device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, d3d12Handles[i], nullptr);
-    }
-    delete[] d3d12Handles;
-
     device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resource);
 }
 //------------------------------------------------------------------------------
@@ -63,12 +51,6 @@ HRESULT D3D12ConstantBuffer::Unmap()
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT D3D12ConstantBuffer::Present()
-{
-    d3d12HandleAvailable = d3d12HandleSize;
-    return D3D_OK;
-}
-//------------------------------------------------------------------------------
 HRESULT D3D12ConstantBuffer::GetSize(UINT* pSize, BOOL Expand)
 {
     if (Expand)
@@ -76,6 +58,7 @@ HRESULT D3D12ConstantBuffer::GetSize(UINT* pSize, BOOL Expand)
         device->Destroy(D3D12_DESCRIPTOR_HEAP_TYPE(0), {}, d3d12Resource);
 
         d3d12Resource = nullptr;
+        d3d12ResourceAddress = 0;
         d3d12ResourceSize = d3d12ResourceSize ? d3d12ResourceSize * 2 : 256;
 
         D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
@@ -91,39 +74,17 @@ HRESULT D3D12ConstantBuffer::GetSize(UINT* pSize, BOOL Expand)
         };
 
         device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12Resource.ref()));
+        
+        d3d12ResourceAddress = d3d12Resource->GetGPUVirtualAddress();
     }
     (*pSize) = d3d12ResourceSize;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT D3D12ConstantBuffer::SetConstantBuffer(ID3D12GraphicsCommandList* pCommandList, UINT RootParameterIndex, D3D12_RANGE Range)
+HRESULT D3D12ConstantBuffer::SetConstantBuffer(ID3D12GraphicsCommandList* pCommandList, UINT RootParameterIndex, UINT Offset)
 {
-    if (d3d12HandleAvailable == 0)
-    {
-        Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* handles = new Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>[d3d12HandleSize * 2]{};
-        for (UINT i = 0; i < d3d12HandleSize; ++i)
-        {
-            handles[d3d12HandleSize + i] = d3d12Handles[i];
-        }
-        delete[] d3d12Handles;
-        d3d12Handles = handles;
-        d3d12HandleAvailable = d3d12HandleSize;
-        d3d12HandleSize = d3d12HandleSize * 2;
-    }
-    d3d12HandleAvailable--;
-    if (d3d12Handles[d3d12HandleAvailable].right.ptr == 0)
-    {
-        device->HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, &d3d12Handles[d3d12HandleAvailable]);
-    }
-
-    D3D12_CONSTANT_BUFFER_VIEW_DESC desc =
-    {
-        .BufferLocation = d3d12Resource->GetGPUVirtualAddress() + Range.Begin * sizeof(__m128),
-        .SizeInBytes = UINT(Range.End - Range.Begin) * sizeof(__m128),
-    };
-    device->d3d12Device->CreateConstantBufferView(&desc, d3d12Handles[d3d12HandleAvailable].left);
- 
-    pCommandList->SetGraphicsRootDescriptorTable(RootParameterIndex, d3d12Handles[d3d12HandleAvailable].right);
+    D3D12_GPU_VIRTUAL_ADDRESS address = d3d12ResourceAddress + Offset * sizeof(__m128);
+    pCommandList->SetGraphicsRootConstantBufferView(RootParameterIndex, address);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

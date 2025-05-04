@@ -53,7 +53,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
         switch (desc.Type)
         {
         case D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV:
-            desc.NumDescriptors = 1000000;
+            desc.NumDescriptors = 65536;
             desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER:
@@ -1419,22 +1419,14 @@ HRESULT Direct3DDevice9::SetupRenderState()
 #endif
     if (d3d12VertexConstantWrite)
     {
-        D3D12_RANGE range =
-        {
-            .Begin = d3d12VertexConstantOffset,
-            .End = d3d12VertexConstantOffset += (d3d12VertexConstantWrite + 15) & ~15,
-        };
-        d3d12VertexConstant->SetConstantBuffer(d3d12CommandList, Direct3D9::INDEX_CONSTANT_VERTEX, range);
+        d3d12VertexConstant->SetConstantBuffer(d3d12CommandList, Direct3D9::INDEX_CONSTANT_VERTEX, d3d12VertexConstantOffset);
+        d3d12VertexConstantOffset += (d3d12VertexConstantWrite + 15) & ~15,
         d3d12VertexConstantWrite = 0;
     }
     if (d3d12PixelConstantWrite)
     {
-        D3D12_RANGE range =
-        {
-            .Begin = d3d12PixelConstantOffset,
-            .End = d3d12PixelConstantOffset += (d3d12PixelConstantWrite + 15) & ~15,
-        };
-        d3d12PixelConstant->SetConstantBuffer(d3d12CommandList, Direct3D9::INDEX_CONSTANT_PIXEL, range);
+        d3d12PixelConstant->SetConstantBuffer(d3d12CommandList, Direct3D9::INDEX_CONSTANT_PIXEL, d3d12PixelConstantOffset);
+        d3d12PixelConstantOffset += (d3d12PixelConstantWrite + 15) & ~15,
         d3d12PixelConstantWrite = 0;
     }
 

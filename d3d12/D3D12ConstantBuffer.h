@@ -18,11 +18,8 @@ struct D3D12ConstantBuffer : public Direct3DResource9<IDirect3DResource9>
                            , public Direct3DEnum9
 {
     ComPtr<ID3D12Resource> d3d12Resource;
+    D3D12_GPU_VIRTUAL_ADDRESS d3d12ResourceAddress = 0;
     UINT d3d12ResourceSize = 0;
-
-    Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12Handles = nullptr;
-    UINT d3d12HandleAvailable = 0;
-    UINT d3d12HandleSize = 0;
 
     D3D12ConstantBuffer(Direct3DDevice9* pDevice);
     virtual ~D3D12ConstantBuffer();
@@ -33,9 +30,8 @@ struct D3D12ConstantBuffer : public Direct3DResource9<IDirect3DResource9>
     /*** D3D12ConstantBuffer methods ***/
     HRESULT STDMETHODCALLTYPE Map(void** ppData);
     HRESULT STDMETHODCALLTYPE Unmap();
-    HRESULT STDMETHODCALLTYPE Present();
     HRESULT STDMETHODCALLTYPE GetSize(UINT* pSize, BOOL Expand);
-    HRESULT STDMETHODCALLTYPE SetConstantBuffer(ID3D12GraphicsCommandList* pCommandList, UINT RootParameterIndex, D3D12_RANGE Range);
+    HRESULT STDMETHODCALLTYPE SetConstantBuffer(ID3D12GraphicsCommandList* pCommandList, UINT RootParameterIndex, UINT Offset);
 };
 
 }   // namespace d3d12

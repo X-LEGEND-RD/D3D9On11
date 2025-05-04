@@ -105,9 +105,6 @@ HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRe
     UINT index = d3d12CurrentBackBufferIndex;
     device->Fence(FALSE, &d3d12Fences[index]);
 
-    d3d12VertexConstants[index]->Present();
-    d3d12PixelConstants[index]->Present();
-
     Pop();
     HRESULT result = dxgiSwapChain->Present(0, 0);
     if (result == DXGI_ERROR_DEVICE_REMOVED)

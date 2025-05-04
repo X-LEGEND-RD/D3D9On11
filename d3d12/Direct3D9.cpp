@@ -122,15 +122,17 @@ Direct3D9::Direct3D9()
         parameters[i].DescriptorTable.pDescriptorRanges = &ranges[i];
         if (i >= INDEX_CONSTANT_PIXEL)
         {
+            parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
             parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-            ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
-            ranges[i].BaseShaderRegister = i - INDEX_CONSTANT_PIXEL;
+            parameters[i].Descriptor.ShaderRegister = i - INDEX_CONSTANT_PIXEL;
+            parameters[i].Descriptor.RegisterSpace = 0;
         }
         else if (i >= INDEX_CONSTANT_VERTEX)
         {
+            parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
             parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-            ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
-            ranges[i].BaseShaderRegister = i - INDEX_CONSTANT_VERTEX;
+            parameters[i].Descriptor.ShaderRegister = i - INDEX_CONSTANT_VERTEX;
+            parameters[i].Descriptor.RegisterSpace = 0;
         }
         else if (i >= INDEX_SAMPLE_PIXEL)
         {
