@@ -49,10 +49,6 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     ComPtr<ID3D11VertexShader> d3d11VertexShader;
     ComPtr<ID3D11PixelShader> d3d11PixelShader;
-//    ComPtr<ID3D11Buffer> d3d11VertexConstants[4];
-//    ComPtr<ID3D11Buffer> d3d11PixelConstants[4];
-//    void* d3d11VertexConstant = nullptr;
-//    void* d3d11PixelConstant = nullptr;
     ComPtr<ID3D11Buffer> d3d11VertexConstant;
     ComPtr<ID3D11Buffer> d3d11PixelConstant;
     void* d3d11VertexConstantCurrent = nullptr;

@@ -220,7 +220,7 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand)
+HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ID3D11Buffer** pConstantBuffer, UINT* pSize, BOOL Expand)
 {
     if (pConstantBuffer == nullptr || pSize == nullptr)
         return D3DERR_INVALIDCALL;
@@ -245,12 +245,13 @@ HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ComPtr<ID3D11Buffer>* pConst
     }
 
     UINT index = d3d11ConstantIndex;
+    d3d11VertexConstants[index]->AddRef();
     (*pConstantBuffer) = d3d11VertexConstants[index];
     (*pSize) = d3d11VertexConstantSize;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand)
+HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ID3D11Buffer** pConstantBuffer, UINT* pSize, BOOL Expand)
 {
     if (pConstantBuffer == nullptr || pSize == nullptr)
         return D3DERR_INVALIDCALL;
@@ -275,6 +276,7 @@ HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ComPtr<ID3D11Buffer>* pConsta
     }
 
     UINT index = d3d11ConstantIndex;
+    d3d11PixelConstants[index]->AddRef();
     (*pConstantBuffer) = d3d11PixelConstants[index];
     (*pSize) = d3d11PixelConstantSize;
     return D3D_OK;

@@ -20,7 +20,6 @@
 #include "Direct3DVertexDeclaration9.h"
 #include "Direct3DVolume9.h"
 #include "Direct3DVolumeTexture9.h"
-#include "D3D12ConstantBuffer.h"
 #include "D3D12Shader.h"
 
 //------------------------------------------------------------------------------
@@ -652,8 +651,8 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     {
         swapChainCurrent = renderTarget->swapChain;
         swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
-        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize);
-        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize);
+        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize, FALSE);
         if (d3d12CommandList)
         {
             ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
@@ -712,8 +711,8 @@ HRESULT Direct3DDevice9::BeginScene()
     if (swapChainCurrent)
     {
         swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), &d3d12FenceComplete);
-        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize);
-        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize);
+        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize, FALSE);
         SetRenderTarget(0, swapChainCurrent->backBuffer);
         SetDepthStencilSurface(swapChainCurrent->depthStencil);
         if (d3d12CommandList)
@@ -731,13 +730,13 @@ HRESULT Direct3DDevice9::EndScene()
     if (d3d12VertexConstantCurrent)
     {
         d3d12VertexConstantCurrent = nullptr;
-        d3d12VertexConstant->Unmap();
+        d3d12VertexConstant->Unmap(0, nullptr);
         d3d12VertexConstant = nullptr;
     }
     if (d3d12PixelConstantCurrent)
     {
         d3d12PixelConstantCurrent = nullptr;
-        d3d12PixelConstant->Unmap();
+        d3d12PixelConstant->Unmap(0, nullptr);
         d3d12PixelConstant = nullptr;
     }
     d3d12VertexConstantOffset = 0;
@@ -970,17 +969,18 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
 {
     if (d3d12VertexConstantSize < d3d12VertexConstantOffset + 256)
     {
+        if (swapChainCurrent == nullptr)
+            return D3DERR_OUTOFVIDEOMEMORY;
+
         if (d3d12VertexConstantCurrent)
         {
             d3d12VertexConstantCurrent = nullptr;
-            d3d12VertexConstant->Unmap();
+            d3d12VertexConstant->Unmap(0, nullptr);
+            d3d12VertexConstant = nullptr;
         }
         d3d12VertexConstantOffset = 0;
 
-        if (d3d12VertexConstant)
-        {
-            d3d12VertexConstant->GetSize(&d3d12VertexConstantSize, TRUE);
-        }
+        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize, TRUE);
     }
 
     if (d3d12VertexConstantCurrent == nullptr)
@@ -988,7 +988,8 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
         void* data = nullptr;
         if (d3d12VertexConstant)
         {
-            d3d12VertexConstant->Map(&data);
+            D3D12_RANGE range = {};
+            d3d12VertexConstant->Map(0, &range, &data);
         }
         if (data)
         {
@@ -1127,17 +1128,18 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
 {
     if (d3d12PixelConstantSize < d3d12PixelConstantOffset + 256)
     {
+        if (swapChainCurrent == nullptr)
+            return D3DERR_OUTOFVIDEOMEMORY;
+
         if (d3d12PixelConstantCurrent)
         {
             d3d12PixelConstantCurrent = nullptr;
-            d3d12PixelConstant->Unmap();
+            d3d12PixelConstant->Unmap(0, nullptr);
+            d3d12PixelConstant = nullptr;
         }
         d3d12PixelConstantOffset = 0;
 
-        if (d3d12PixelConstant)
-        {
-            d3d12PixelConstant->GetSize(&d3d12PixelConstantSize, TRUE);
-        }
+        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize, TRUE);
     }
 
     if (d3d12PixelConstantCurrent == nullptr)
@@ -1145,7 +1147,8 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
         void* data = nullptr;
         if (d3d12PixelConstant)
         {
-            d3d12PixelConstant->Map(&data);
+            D3D12_RANGE range = {};
+            d3d12PixelConstant->Map(0, &range, &data);
         }
         if (data)
         {
@@ -1409,23 +1412,25 @@ HRESULT Direct3DDevice9::SetupRenderState()
     if (d3d12VertexConstantCurrent)
     {
         d3d12VertexConstantCurrent = nullptr;
-        d3d12VertexConstant->Unmap();
+        d3d12VertexConstant->Unmap(0, nullptr);
     }
     if (d3d12PixelConstantCurrent)
     {
         d3d12PixelConstantCurrent = nullptr;
-        d3d12PixelConstant->Unmap();
+        d3d12PixelConstant->Unmap(0, nullptr);
     }
 #endif
     if (d3d12VertexConstantWrite)
     {
-        d3d12VertexConstant->SetConstantBuffer(d3d12CommandList, Direct3D9::INDEX_CONSTANT_VERTEX, d3d12VertexConstantOffset);
+        D3D12_GPU_VIRTUAL_ADDRESS address = d3d12VertexConstant->GetGPUVirtualAddress() + d3d12VertexConstantOffset * sizeof(__m128);
+        d3d12CommandList->SetGraphicsRootConstantBufferView(Direct3D9::INDEX_CONSTANT_VERTEX, address);
         d3d12VertexConstantOffset += (d3d12VertexConstantWrite + 15) & ~15,
         d3d12VertexConstantWrite = 0;
     }
     if (d3d12PixelConstantWrite)
     {
-        d3d12PixelConstant->SetConstantBuffer(d3d12CommandList, Direct3D9::INDEX_CONSTANT_PIXEL, d3d12PixelConstantOffset);
+        D3D12_GPU_VIRTUAL_ADDRESS address = d3d12PixelConstant->GetGPUVirtualAddress() + d3d12PixelConstantOffset * sizeof(__m128);
+        d3d12CommandList->SetGraphicsRootConstantBufferView(Direct3D9::INDEX_CONSTANT_PIXEL, address);
         d3d12PixelConstantOffset += (d3d12PixelConstantWrite + 15) & ~15,
         d3d12PixelConstantWrite = 0;
     }

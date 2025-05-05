@@ -51,8 +51,8 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
 
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
-    HRESULT STDMETHODCALLTYPE GetVertexConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand);
-    HRESULT STDMETHODCALLTYPE GetPixelConstantBuffer(ComPtr<ID3D11Buffer>* pConstantBuffer, UINT* pSize, BOOL Expand);
+    HRESULT STDMETHODCALLTYPE GetVertexConstantBuffer(ID3D11Buffer** pConstantBuffer, UINT* pSize, BOOL Expand);
+    HRESULT STDMETHODCALLTYPE GetPixelConstantBuffer(ID3D11Buffer** pConstantBuffer, UINT* pSize, BOOL Expand);
 };
 
 }   // namespace d3d11

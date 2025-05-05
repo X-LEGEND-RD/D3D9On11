@@ -410,8 +410,8 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
     {
         swapChainCurrent = renderTarget->swapChain;
-        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, FALSE);
-        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, FALSE);
+        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant.ref(), &d3d11VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant.ref(), &d3d11PixelConstantSize, FALSE);
     }
 
     return D3D_OK;
@@ -463,8 +463,8 @@ HRESULT Direct3DDevice9::BeginScene()
     // First Entry
     if (swapChainCurrent)
     {
-        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, FALSE);
-        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, FALSE);
+        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant.ref(), &d3d11VertexConstantSize, FALSE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant.ref(), &d3d11PixelConstantSize, FALSE);
     }
     return D3D_OK;
 }
@@ -716,7 +716,7 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
         }
         d3d11VertexConstantOffset = 0;
 
-        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant, &d3d11VertexConstantSize, TRUE);
+        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant.ref(), &d3d11VertexConstantSize, TRUE);
     }
 
     if (d3d11VertexConstantCurrent == nullptr)
@@ -842,13 +842,12 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
         if (d3d11PixelConstantCurrent)
         {
             d3d11PixelConstantCurrent = nullptr;
-            d3d11PixelConstantCurrent = nullptr;
             d3d11DeviceContext->Unmap(d3d11PixelConstant, 0);
             d3d11PixelConstant = nullptr;
         }
         d3d11PixelConstantOffset = 0;
 
-        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant, &d3d11PixelConstantSize, TRUE);
+        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant.ref(), &d3d11PixelConstantSize, TRUE);
     }
 
     if (d3d11PixelConstantCurrent == nullptr)

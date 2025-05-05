@@ -14,7 +14,6 @@
 namespace d3d12
 {
 
-struct D3D12ConstantBuffer;
 struct D3D12Shader;
 struct Direct3D9;
 struct Direct3DSurface9;
@@ -58,8 +57,8 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
 
     ComPtr<D3D12Shader> d3d12VertexShader;
     ComPtr<D3D12Shader> d3d12PixelShader;
-    ComPtr<D3D12ConstantBuffer> d3d12VertexConstant;
-    ComPtr<D3D12ConstantBuffer> d3d12PixelConstant;
+    ComPtr<ID3D12Resource> d3d12VertexConstant;
+    ComPtr<ID3D12Resource> d3d12PixelConstant;
     void* d3d12VertexConstantCurrent = nullptr;
     void* d3d12PixelConstantCurrent = nullptr;
     UINT d3d12VertexConstantOffset = 0;
