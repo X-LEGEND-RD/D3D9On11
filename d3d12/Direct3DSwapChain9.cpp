@@ -245,6 +245,8 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
         commandAllocator = nullptr;
     d3d12CommandList = nullptr;
 
+    device->Recycle(TRUE);
+
     UINT bufferCount = presentationParameters.BackBufferCount;
     UINT width = presentationParameters.BackBufferWidth;
     UINT height = presentationParameters.BackBufferHeight;

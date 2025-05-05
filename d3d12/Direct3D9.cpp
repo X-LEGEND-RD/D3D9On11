@@ -136,11 +136,13 @@ Direct3D9::Direct3D9()
         }
         else if (i >= INDEX_SAMPLE_PIXEL)
         {
+            parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
             ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER;
             ranges[i].BaseShaderRegister = i - INDEX_SAMPLE_PIXEL;
         }
         else if (i >= INDEX_TEXTURE_PIXEL)
         {
+            parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
             ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
             ranges[i].BaseShaderRegister = i - INDEX_TEXTURE_PIXEL;
         }
