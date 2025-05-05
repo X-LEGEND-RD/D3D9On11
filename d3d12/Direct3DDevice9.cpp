@@ -60,7 +60,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
             desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_RTV:
-            desc.NumDescriptors = 256;
+            desc.NumDescriptors = 1024;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_DSV:
             desc.NumDescriptors = 64;
