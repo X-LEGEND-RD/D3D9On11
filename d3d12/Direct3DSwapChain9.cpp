@@ -314,7 +314,7 @@ HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ID3D12Resource** pConstantBu
         d3d12VertexConstantSize = d3d12VertexConstantSize ? d3d12VertexConstantSize * 2 : 256;
 
         D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
-        D3D12_RESOURCE_DESC resourceDesc =
+        D3D12_RESOURCE_DESC desc =
         {
             .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
             .Width = (sizeof(__m128) * d3d12VertexConstantSize + D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT - 1) & ~(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT - 1),
@@ -331,7 +331,7 @@ HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ID3D12Resource** pConstantBu
             d3d12VertexConstants[i] = nullptr;
             if (backBuffers[i] == nullptr)
                 break;
-            device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].ref()));
+            device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12VertexConstants[i].ref()));
         }
     }
 
@@ -352,7 +352,7 @@ HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ID3D12Resource** pConstantBuf
         d3d12PixelConstantSize = d3d12PixelConstantSize ? d3d12PixelConstantSize * 2 : 256;
 
         D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
-        D3D12_RESOURCE_DESC resourceDesc =
+        D3D12_RESOURCE_DESC desc =
         {
             .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
             .Width = (sizeof(__m128) * d3d12PixelConstantSize + D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT - 1) & ~(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT - 1),
@@ -369,7 +369,7 @@ HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ID3D12Resource** pConstantBuf
             d3d12PixelConstants[i] = nullptr;
             if (backBuffers[i] == nullptr)
                 break;
-            device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].ref()));
+            device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12PixelConstants[i].ref()));
         }
     }
 

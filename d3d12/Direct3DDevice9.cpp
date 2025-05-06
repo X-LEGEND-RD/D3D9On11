@@ -92,7 +92,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
             }
         }
     }
-    d3d12SamplerPool = new BOOL[128]{};
+    d3d12SamplerPool = new BOOL[256]{};
 
     Reset(&presentationParameters);
 
@@ -488,6 +488,14 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
         };
         commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
     }
+
+    // Special case
+    if (d3d12ThreadID == GetCurrentThreadId())
+    {
+        if (sourceSurface->d3d12ResourceDesc.Flags & (D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET | D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL))
+            renderTargetDirty = TRUE;
+    }
+
     EndImmediatedCommandList(commandList, commandAllocator, nullptr);
     return D3D_OK;
 }
@@ -645,6 +653,13 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
     renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
+    textureDirty = 0;
+    textureSet = 0;
+    samplerDirty = 0;
+    samplerSet = 0;
+
+    // Pipeline
+    blendStateDirty = TRUE;
 
     // Second Entry
     if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
@@ -677,7 +692,13 @@ HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
     renderTargetDirty = TRUE;
+    textureDirty = 0;
+    textureSet = 0;
+    samplerDirty = 0;
+    samplerSet = 0;
 
+    // Pipeline
+    blendStateDirty = TRUE;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -700,8 +721,9 @@ HRESULT Direct3DDevice9::BeginScene()
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
-    textureDirty = textureSet;
-    samplerDirty = samplerSet;
+
+    textureDirty = textureSet = 0;
+    samplerDirty = samplerSet = 0;
 
     swapChainCurrent = swapChain;
     d3d12CommandList = nullptr;
@@ -842,6 +864,8 @@ HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture
     pixelTextures[Stage] = pTexture;
     textureDirty |= (1 << Stage);
     textureSet |= (1 << Stage);
+    samplerDirty |= (1 << Stage) & ~samplerSet;
+    samplerSet |= (1 << Stage);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -1344,7 +1368,7 @@ HRESULT Direct3DDevice9::SetupRenderState()
                 break;
             if (height != 0 && depthStencil->d3d12ResourceDesc.Height != height)
                 break;
-            depthStencil->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+            depthStencil->Barrier(d3d12CommandList, depthStencilReadOnly ? D3D12_RESOURCE_STATE_DEPTH_READ : D3D12_RESOURCE_STATE_DEPTH_WRITE);
             width = depthStencil->d3d12ResourceDesc.Width;
             height = depthStencil->d3d12ResourceDesc.Height;
             dsv = depthStencilReadOnly ? depthStencil->d3d12DepthStencilViewReadOnly.left : depthStencil->d3d12DepthStencilView.left;
@@ -1478,6 +1502,11 @@ HRESULT Direct3DDevice9::SetupRenderState()
                 d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_SAMPLE_PIXEL + i, handle);
             }
         } while (samplerDirty);
+    }
+
+    if (depthStencilStateDirty && renderStates[D3DRS_STENCILENABLE] == TRUE)
+    {
+        d3d12CommandList->OMSetStencilRef(renderStates[D3DRS_STENCILREF]);
     }
 
     if (blendStateDirty || depthStencilStateDirty || rasterizerStateDirty)

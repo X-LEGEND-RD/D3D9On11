@@ -405,6 +405,10 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
     renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
+    textureDirty = 0;
+    textureSet = 0;
+    samplerDirty = 0;
+    samplerSet = 0;
 
     // Second Entry
     if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
@@ -431,6 +435,10 @@ HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
     renderTargetDirty = TRUE;
+    textureDirty = 0;
+    textureSet = 0;
+    samplerDirty = 0;
+    samplerSet = 0;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -453,8 +461,9 @@ HRESULT Direct3DDevice9::BeginScene()
     blendStateDirty = TRUE;
     depthStencilStateDirty = TRUE;
     rasterizerStateDirty = TRUE;
-    textureDirty = textureSet;
-    samplerDirty = samplerSet;
+
+    textureDirty = textureSet = 0;
+    samplerDirty = samplerSet = 0;
 #endif
 
     swapChainCurrent = swapChain;
@@ -581,6 +590,8 @@ HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture
     d3d11Textures[Stage] = d3d11ShaderResourceView;
     textureDirty |= (1 << Stage);
     textureSet |= (1 << Stage);
+    samplerDirty |= (1 << Stage) & ~samplerSet;
+    samplerSet |= (1 << Stage);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

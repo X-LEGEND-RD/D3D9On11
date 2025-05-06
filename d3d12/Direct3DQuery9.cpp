@@ -39,7 +39,7 @@ Direct3DQuery9::Direct3DQuery9(Direct3DDevice9* pDevice, ID3D12QueryHeap* pD3D12
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     };
     device->d3d12Device->CreateCommittedResource(&propDefault, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12ResourceDefault.ref()));
-    device->d3d12Device->CreateCommittedResource(&propReadback, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&d3d12ResourceReadback.ref()));
+    device->d3d12Device->CreateCommittedResource(&propReadback, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12ResourceReadback.ref()));
 
     d3d12ResourceBarrier =
     {
