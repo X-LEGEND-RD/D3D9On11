@@ -43,7 +43,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     d3d11BlendStatePool = new ComPtr<ID3D11BlendState>[32768];
     d3d11DepthStencilPool = new ComPtr<ID3D11DepthStencilState>[256];
     d3d11RasterizerStatePool = new ComPtr<ID3D11RasterizerState>[32];
-    d3d11SamplerPool = new ComPtr<ID3D11SamplerState>[128];
+    d3d11SamplerPool = new ComPtr<ID3D11SamplerState>[256];
 
     rasterizerStateDirty = TRUE;
     SetupRenderState();
@@ -1179,9 +1179,22 @@ HRESULT Direct3DDevice9::SetupRenderState()
             samplerDirty &= ~(1 << i);
 
             BYTE key = samplerKeys[i];
+            if (samplerMipmapLODBiasDirty & (1 << i))
+            {
+                samplerMipmapLODBiasDirty &= ~(1 << i);
+                if (d3d11SamplerPool[key])
+                {
+                    D3D11_SAMPLER_DESC desc;
+                    d3d11SamplerPool[key]->GetDesc(&desc);
+                    if (desc.MipLODBias != *(FLOAT*)&samplers[i][D3DSAMP_MIPMAPLODBIAS])
+                    {
+                        d3d11SamplerPool[key] = nullptr;
+                    }
+                }
+            }
             if (d3d11SamplerPool[key] == nullptr)
             {
-                D3D11_SAMPLER_DESC desc = to<D3D11_SAMPLER_DESC>(key);
+                D3D11_SAMPLER_DESC desc = to<D3D11_SAMPLER_DESC>(key, samplers[i]);
                 d3d11Device->CreateSamplerState(&desc, &d3d11SamplerPool[key].ref());
             }
 

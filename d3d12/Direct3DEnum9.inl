@@ -219,7 +219,7 @@ D3D12_RASTERIZER_DESC Direct3DEnum9::to(char Key, int, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D12_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
+D3D12_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, DWORD* Sampler, int, int)
 {
     SamplerKey key = *(SamplerKey*)&Key;
     D3D12_SAMPLER_DESC desc =
@@ -234,6 +234,10 @@ D3D12_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
         .MinLOD = 0.0f,
         .MaxLOD = D3D12_FLOAT32_MAX,
     };
+    if (key.MIPMAPLODBIAS == 1)
+    {
+        desc.MipLODBias = *(FLOAT*)&Sampler[D3DSAMP_MIPMAPLODBIAS];
+    }
     if (key.ANISOTROPY == 1)
     {
         desc.Filter = D3D12_FILTER( (D3D12_FILTER_TYPE_LINEAR << D3D12_MAG_FILTER_SHIFT)

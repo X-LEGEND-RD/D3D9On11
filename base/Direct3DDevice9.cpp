@@ -499,6 +499,7 @@ HRESULT Direct3DDevice9::SetSamplerState(DWORD Sampler, D3DSAMPLERSTATETYPE Type
     to<void>(&samplerKeys[Sampler], samplers[Sampler], Type, Value);
     samplerDirty |= (1 << Sampler);
     samplerSet |= (1 << Sampler);
+    samplerMipmapLODBiasDirty |= ((Type == D3DSAMP_MIPMAPLODBIAS ? 1 : 0) << Sampler);
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

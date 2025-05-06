@@ -98,6 +98,11 @@ D3D11_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
         .BlendOpAlpha = D3D11_BLEND_OP_ADD,
         .RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL,
     };
+    D3D11_RENDER_TARGET_BLEND_DESC none =
+    {
+        .BlendEnable = FALSE,
+        .RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL,
+    };
     switch (key.SRCBLEND + D3DBLEND_ZERO)
     {
     case D3DBLEND_ZERO:             desc.SrcBlend = D3D11_BLEND_ZERO;                   break;
@@ -159,6 +164,7 @@ D3D11_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
     {
         desc.BlendEnable = FALSE;
         desc.RenderTargetWriteMask = 0;
+        none.RenderTargetWriteMask = 0;
     }
     else if ((key.SRCBLEND + D3DBLEND_ZERO) != D3DBLEND_ONE ||
         (key.DESTBLEND + D3DBLEND_ZERO) != D3DBLEND_ZERO ||
@@ -168,7 +174,7 @@ D3D11_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
     {
         desc.BlendEnable = TRUE;
     }
-    return D3D11_BLEND_DESC{ .RenderTarget = { desc } };
+    return D3D11_BLEND_DESC{ .IndependentBlendEnable = TRUE, .RenderTarget = { desc, none, none, none, none, none, none, none } };
 }
 //------------------------------------------------------------------------------
 template<> inline
@@ -258,7 +264,7 @@ D3D11_RASTERIZER_DESC Direct3DEnum9::to(char Key, int, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D11_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
+D3D11_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, DWORD* Sampler, int, int)
 {
     SamplerKey key = *(SamplerKey*)&Key;
     D3D11_SAMPLER_DESC desc =
@@ -273,6 +279,10 @@ D3D11_SAMPLER_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
         .MinLOD = 0.0f,
         .MaxLOD = D3D11_FLOAT32_MAX,
     };
+    if (key.MIPMAPLODBIAS == 1)
+    {
+        desc.MipLODBias = *(FLOAT*)&Sampler[D3DSAMP_MIPMAPLODBIAS];
+    }
     if (key.ANISOTROPY == 1)
     {
         desc.Filter = D3D11_FILTER( (D3D11_FILTER_TYPE_LINEAR << D3D11_MAG_FILTER_SHIFT)

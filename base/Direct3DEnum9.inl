@@ -294,6 +294,7 @@ union SamplerKey
         unsigned char ADDRESSU:1;
         unsigned char ADDRESSV:1;
         unsigned char ADDRESSW:1;
+        unsigned char MIPMAPLODBIAS:1;
     };
     unsigned char MAXANISOTROPY:2;
 };
@@ -334,6 +335,7 @@ void Direct3DEnum9::to(BYTE* pKey, DWORD* Sampler, D3DSAMPLERSTATETYPE Type, DWO
             key.MIPFILTER = Value > D3DTEXF_POINT;
         }
         break;
+    case D3DSAMP_MIPMAPLODBIAS:     key.MIPMAPLODBIAS = Value != 0;     break;
     case D3DSAMP_MAXANISOTROPY:
         if (key.ANISOTROPY == 1)
         {

@@ -50,6 +50,7 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BYTE samplerKeys[16] = {};
     WORD samplerDirty = 0;
     WORD samplerSet = 0;
+    WORD samplerMipmapLODBiasDirty = 0;
 
     BOOL viewportDirty = FALSE;
     BOOL scissorDirty = FALSE;

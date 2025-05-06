@@ -92,9 +92,12 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
             }
         }
     }
-    d3d12SamplerPool = new BOOL[256]{};
 
     Reset(&presentationParameters);
+
+    d3d12SamplerPool = new DWORD[256];
+    for (UINT i = 0; i < 256; ++i)
+        d3d12SamplerPool[i] = DWORD(-1);
 
     rasterizerStateDirty = TRUE;
     copyBlendStateKey = blendStateKey;
@@ -1489,10 +1492,15 @@ HRESULT Direct3DDevice9::SetupRenderState()
             samplerDirty &= ~(1 << i);
 
             BYTE key = samplerKeys[i];
-            if (d3d12SamplerPool[key] == FALSE)
+            if (samplerMipmapLODBiasDirty & (1 << i))
             {
-                d3d12SamplerPool[key] = TRUE;
-                D3D12_SAMPLER_DESC desc = to<D3D12_SAMPLER_DESC>(key);
+                samplerMipmapLODBiasDirty &= ~(1 << i);
+                d3d12SamplerPool[key] = DWORD(-1);
+            }
+            if (d3d12SamplerPool[key] != samplers[i][D3DSAMP_MIPMAPLODBIAS])
+            {
+                d3d12SamplerPool[key] = samplers[i][D3DSAMP_MIPMAPLODBIAS];
+                D3D12_SAMPLER_DESC desc = to<D3D12_SAMPLER_DESC>(key, samplers[i]);
                 d3d12Device->CreateSampler(&desc, d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER][key].left);
             }
 
