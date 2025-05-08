@@ -61,6 +61,11 @@ D3D12_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
         .BlendOpAlpha = D3D12_BLEND_OP_ADD,
         .RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL,
     };
+    D3D12_RENDER_TARGET_BLEND_DESC none =
+    {
+        .BlendEnable = FALSE,
+        .RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL,
+    };
     switch (key.SRCBLEND + D3DBLEND_ZERO)
     {
     case D3DBLEND_ZERO:             desc.SrcBlend = D3D12_BLEND_ZERO;                   break;
@@ -122,6 +127,7 @@ D3D12_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
     {
         desc.BlendEnable = FALSE;
         desc.RenderTargetWriteMask = 0;
+        none.RenderTargetWriteMask = 0;
     }
     else if ((key.SRCBLEND + D3DBLEND_ZERO) != D3DBLEND_ONE ||
         (key.DESTBLEND + D3DBLEND_ZERO) != D3DBLEND_ZERO ||
@@ -131,7 +137,7 @@ D3D12_BLEND_DESC Direct3DEnum9::to(WORD Key, int, int, int)
     {
         desc.BlendEnable = TRUE;
     }
-    return D3D12_BLEND_DESC{ .RenderTarget = { desc } };
+    return D3D12_BLEND_DESC{ .IndependentBlendEnable = TRUE, .RenderTarget = { desc, none, none, none, none, none, none, none } };
 }
 //------------------------------------------------------------------------------
 template<> inline
