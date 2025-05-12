@@ -423,7 +423,12 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
         break;
     case D3DRS_SLOPESCALEDEPTHBIAS:
         to<void>(&rasterizerStateKey, renderStates, State, Value);
-        slopeScaledDepthBiasDirty = TRUE;
+        rasterizerStateDirty = TRUE;
+        if (Value)
+        {
+            slopeScaledDepthBiasDirty |= (Value != slopeScaledDepthBias);
+            slopeScaledDepthBias = Value;
+        }
         break;
     default:
         break;

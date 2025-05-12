@@ -102,8 +102,8 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     copyBlendStateKey = blendStateKey;
     copyDepthStencilStateKey = depthStencilStateKey;
     copyRasterizerStateKey = rasterizerStateKey;
-    d3d12CopyVertexShader = new D3D12Shader(this, copyVertexShader);
-    d3d12CopyPixelShader = new D3D12Shader(this, copyPixelShader);
+    d3d12CopyVertexShader = new D3D12Shader(this, D3DVS_VERSION(4, 0), copyVertexShader);
+    d3d12CopyPixelShader = new D3D12Shader(this, D3DPS_VERSION(4, 0), copyPixelShader);
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
@@ -978,7 +978,7 @@ HRESULT Direct3DDevice9::GetVertexDeclaration(IDirect3DVertexDeclaration9** ppDe
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader)
 {
-    D3D12Shader* shader = new D3D12Shader(this, pFunction);
+    D3D12Shader* shader = new D3D12Shader(this, D3DVS_VERSION(4, 0), pFunction);
     if (shader == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
@@ -1137,7 +1137,7 @@ HRESULT Direct3DDevice9::GetIndices(IDirect3DIndexBuffer9** ppIndexData)
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreatePixelShader(CONST DWORD* pFunction, IDirect3DPixelShader9** ppShader)
 {
-    D3D12Shader* shader = new D3D12Shader(this, pFunction);
+    D3D12Shader* shader = new D3D12Shader(this, D3DPS_VERSION(4, 0), pFunction);
     if (shader == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 

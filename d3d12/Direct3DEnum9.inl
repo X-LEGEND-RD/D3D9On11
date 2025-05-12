@@ -201,7 +201,7 @@ D3D12_DEPTH_STENCIL_DESC Direct3DEnum9::to(BYTE Key, int, int, int)
 }
 //------------------------------------------------------------------------------
 template<> inline
-D3D12_RASTERIZER_DESC Direct3DEnum9::to(char Key, int, int, int)
+D3D12_RASTERIZER_DESC Direct3DEnum9::to(char Key, DWORD* State, int, int)
 {
     RasterizerStateKey key = *(RasterizerStateKey*)&Key;
     D3D12_RASTERIZER_DESC desc =
@@ -221,6 +221,7 @@ D3D12_RASTERIZER_DESC Direct3DEnum9::to(char Key, int, int, int)
     case D3DCULL_CW:            desc.CullMode = D3D12_CULL_MODE_FRONT;      break;
     case D3DCULL_CCW:           desc.CullMode = D3D12_CULL_MODE_BACK;       break;
     }
+    if (key.SLOPESCALEDEPTHBIAS)desc.SlopeScaledDepthBias = *(FLOAT*)&State[D3DRS_SLOPESCALEDEPTHBIAS];
     return desc;
 }
 //------------------------------------------------------------------------------

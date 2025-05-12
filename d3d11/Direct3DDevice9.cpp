@@ -1235,24 +1235,27 @@ HRESULT Direct3DDevice9::SetupRenderState()
     {
         rasterizerStateDirty = FALSE;
 
-        char key = rasterizerStateKey;
         if (slopeScaledDepthBiasDirty)
         {
             slopeScaledDepthBiasDirty = FALSE;
-            if (d3d11RasterizerStatePool[key])
+
+            for (UINT key = 0; key < 32; ++key)
             {
-                D3D11_RASTERIZER_DESC desc;
-                d3d11RasterizerStatePool[key]->GetDesc(&desc);
-                if (desc.SlopeScaledDepthBias != *(FLOAT*)&renderStates[D3DRS_SLOPESCALEDEPTHBIAS])
+                RasterizerStateKey state = *(RasterizerStateKey*)&key;
+                if (state.SLOPESCALEDEPTHBIAS)
                 {
                     d3d11RasterizerStatePool[key] = nullptr;
                 }
             }
+#if defined(_DEBUG) || defined(_RELEASE)
+            OutputDebugStringA("SlopeScaledDepthBias Updated\n");
+#endif
         }
+
+        char key = rasterizerStateKey;
         if (d3d11RasterizerStatePool[key] == nullptr)
         {
-            D3D11_RASTERIZER_DESC desc = to<D3D11_RASTERIZER_DESC>(key);
-            desc.SlopeScaledDepthBias = *(FLOAT*)&renderStates[D3DRS_SLOPESCALEDEPTHBIAS];
+            D3D11_RASTERIZER_DESC desc = to<D3D11_RASTERIZER_DESC>(key, renderStates);
             d3d11Device->CreateRasterizerState(&desc, &d3d11RasterizerStatePool[key].ref());
         }
 

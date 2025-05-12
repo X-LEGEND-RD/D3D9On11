@@ -19,11 +19,15 @@ struct D3D12Shader : public Unknown<IUnknown>
 {
     Direct3DDevice9* device = nullptr;
 
-    D3D12_SHADER_BYTECODE d3d12ShaderCode;
+    DWORD shaderType = 0;
+    DWORD shaderId = 0;
+
+    D3D12_SHADER_BYTECODE d3d12ShaderCode = {};
 
     void* pipelineStates = nullptr;
+    DWORD slopeScaledDepthBias = 0;
 
-    D3D12Shader(Direct3DDevice9* pDevice, CONST DWORD* pFunction);
+    D3D12Shader(Direct3DDevice9* pDevice, DWORD Type, CONST DWORD* pFunction);
     virtual ~D3D12Shader();
 
     /*** IUnknown methods ***/
