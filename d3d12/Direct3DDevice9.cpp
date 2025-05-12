@@ -56,7 +56,7 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
             desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER:
-            desc.NumDescriptors = 128;
+            desc.NumDescriptors = 256;
             desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
             break;
         case D3D12_DESCRIPTOR_HEAP_TYPE_RTV:
@@ -99,7 +99,6 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     for (UINT i = 0; i < 256; ++i)
         d3d12SamplerPool[i] = DWORD(-1);
 
-    rasterizerStateDirty = TRUE;
     copyBlendStateKey = blendStateKey;
     copyDepthStencilStateKey = depthStencilStateKey;
     copyRasterizerStateKey = rasterizerStateKey;
@@ -590,18 +589,19 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
         return D3D_OK;
     }
 
-    if (sourceSurface->d3d12ShaderResourceView.right.ptr == 0 || destinationSurface->d3d12RenderTargetView.right.ptr == 0)
+    if (sourceSurface->d3d12ShaderResourceView.right.ptr == 0 || destinationSurface->d3d12RenderTargetView.left.ptr == 0)
         return D3D_OK;
 
     if (d3d12CommandList == nullptr)
         return D3DERR_NOTAVAILABLE;
 
+    destinationSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_RENDER_TARGET);
     d3d12CommandList->OMSetRenderTargets(1, &destinationSurface->d3d12RenderTargetView.left, FALSE, nullptr);
 
     D3D12_VIEWPORT viewport =
     {
-        .TopLeftX = 0.5f,
-        .TopLeftY = 0.5f,
+        .TopLeftX = 0.0f,
+        .TopLeftY = 0.0f,
         .Width = FLOAT(destinationSurface->d3d12ResourceDesc.Width),
         .Height = FLOAT(destinationSurface->d3d12ResourceDesc.Height),
         .MinDepth = 0.0f,
@@ -618,16 +618,25 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     };
     d3d12CommandList->RSSetScissorRects(1, &scissorRect);
 
+    WORD backupBlendStateKey = blendStateKey;
+    BYTE backupDepthStencilStateKey = depthStencilStateKey;
+    char backupRasterizerStateKey = rasterizerStateKey;
     ComPtr<Direct3DSurface9> backupDepthStencil = depthStencil;
     ComPtr<Direct3DVertexDeclaration9> backupVertexDeclaration = vertexDeclaration;
     ComPtr<D3D12Shader> backupD3D12VertexShader = d3d12VertexShader;
     ComPtr<D3D12Shader> backupD3D12PixelShader = d3d12PixelShader;
+
+    blendStateKey = copyBlendStateKey;
+    depthStencilStateKey = copyDepthStencilStateKey;
+    rasterizerStateKey = copyRasterizerStateKey;
     vertexDeclaration = nullptr;
     depthStencil = nullptr;
     d3d12VertexShader = d3d12CopyVertexShader;
     d3d12PixelShader = d3d12CopyPixelShader;
 
     d3d12VertexShader->SetPipelineState(d3d12CommandList);
+
+    sourceSurface->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     d3d12CommandList->SetGraphicsRootDescriptorTable(Direct3D9::INDEX_TEXTURE_PIXEL, sourceSurface->d3d12ShaderResourceView.right);
     if (d3d12PrimitiveTopology != D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST && d3d12PrimitiveTopology != D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)
     {
@@ -636,6 +645,9 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     }
     d3d12CommandList->DrawInstanced(3, 1, 0, 0);
 
+    blendStateKey = backupBlendStateKey;
+    depthStencilStateKey = backupDepthStencilStateKey;
+    rasterizerStateKey = backupRasterizerStateKey;
     depthStencil = backupDepthStencil;
     vertexDeclaration = backupVertexDeclaration;
     d3d12VertexShader = backupD3D12VertexShader;
@@ -1246,7 +1258,7 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
         .MipLevels = 1,
         .Format = to<DXGI_FORMAT>(Format),
         .SampleDesc = { .Count = 1 },
-        .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,
+        .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET | D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
     };
     D3D12_CLEAR_VALUE clearValue =
     {

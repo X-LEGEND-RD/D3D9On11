@@ -45,7 +45,6 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     d3d11RasterizerStatePool = new ComPtr<ID3D11RasterizerState>[32];
     d3d11SamplerPool = new ComPtr<ID3D11SamplerState>[256];
 
-    rasterizerStateDirty = TRUE;
     SetupRenderState();
     d3d11CopyRasterizerState = d3d11RasterizerStatePool[rasterizerStateKey];
     d3d11Device->CreateVertexShader(copyVertexShader, copyVertexShader[6], nullptr, &d3d11CopyVertexShader.ref());
@@ -356,8 +355,8 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
 
     D3D11_VIEWPORT viewport =
     {
-        .TopLeftX = 0.5f,
-        .TopLeftY = 0.5f,
+        .TopLeftX = 0.0f,
+        .TopLeftY = 0.0f,
         .Width = FLOAT(destinationSurface->d3d11TextureDesc.Width),
         .Height = FLOAT(destinationSurface->d3d11TextureDesc.Height),
         .MinDepth = 0.0f,
@@ -936,7 +935,7 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
         .Format = to<DXGI_FORMAT>(Format),
         .SampleDesc = { .Count = 1 },
         .Usage = D3D11_USAGE_DEFAULT,
-        .BindFlags = D3D11_BIND_RENDER_TARGET,
+        .BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS,
     };
 
     if (desc.Format == DXGI_FORMAT_UNKNOWN)

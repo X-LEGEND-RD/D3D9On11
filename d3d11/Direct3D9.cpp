@@ -42,6 +42,36 @@ Direct3D9::Direct3D9()
     D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, featureLevels, ARRAYSIZE(featureLevels), D3D11_SDK_VERSION, &d3d11Device.ref(), nullptr, nullptr);
     if (d3d11Device == nullptr)
         return;
+
+#if defined(_DEBUG)
+    ComPtr<ID3D11InfoQueue> d3d11InfoQueue;
+    d3d11Device->QueryInterface(IID_PPV_ARGS(&d3d11InfoQueue.ref()));
+    if (d3d11InfoQueue)
+    {
+        D3D11_MESSAGE_SEVERITY severities[] = { D3D11_MESSAGE_SEVERITY_INFO };
+        D3D11_MESSAGE_ID denyIds[] =
+        {
+            D3D11_MESSAGE_ID_DEVICE_PSSETSHADERRESOURCES_HAZARD,
+            D3D11_MESSAGE_ID_DEVICE_OMSETRENDERTARGETS_HAZARD,
+            D3D11_MESSAGE_ID_DEVICE_CSSETSHADERRESOURCES_HAZARD,
+            D3D11_MESSAGE_ID_DEVICE_DRAW_RENDERTARGETVIEW_NOT_SET,
+        };
+
+        D3D11_INFO_QUEUE_FILTER filter =
+        {
+            .DenyList =
+            {
+                .NumSeverities = ARRAYSIZE(severities),
+                .pSeverityList = severities,
+                .NumIDs = ARRAYSIZE(denyIds),
+                .pIDList = denyIds,
+            }
+        };
+
+        d3d11InfoQueue->AddStorageFilterEntries(&filter);
+    }
+#endif
+
     if (d3d11Device->QueryInterface(IID_PPV_ARGS(&dxgiDevice.ref())) != S_OK)
         return;
     if (dxgiDevice->GetParent(IID_PPV_ARGS(&dxgiAdapter.ref())) != S_OK)

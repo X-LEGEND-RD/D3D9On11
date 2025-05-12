@@ -97,7 +97,11 @@ Direct3D9::Direct3D9()
     if (d3d12InfoQueue)
     {
         D3D12_MESSAGE_SEVERITY severities[] = { D3D12_MESSAGE_SEVERITY_INFO };
-        D3D12_MESSAGE_ID denyIds[] = { D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE };
+        D3D12_MESSAGE_ID denyIds[] =
+        {
+            D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE
+        };
+
         D3D12_INFO_QUEUE_FILTER filter =
         {
             .DenyList =
@@ -109,7 +113,7 @@ Direct3D9::Direct3D9()
             }
         };
 
-        d3d12InfoQueue->PushStorageFilter(&filter);
+        d3d12InfoQueue->AddStorageFilterEntries(&filter);
     }
 #endif
 
