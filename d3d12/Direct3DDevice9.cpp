@@ -405,8 +405,8 @@ HRESULT Direct3DDevice9::CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD U
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF, D3DPOOL Pool, IDirect3DVertexBuffer9** ppVertexBuffer, HANDLE* pSharedHandle)
 {
-//  D3D12_HEAP_PROPERTIES prop = { .Type = to<D3D12_HEAP_TYPE>(Usage) };
-    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
+    D3D12_HEAP_PROPERTIES prop = { .Type = to<D3D12_HEAP_TYPE>(Usage) };
+//  D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
@@ -433,8 +433,8 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT Format, D3DPOOL Pool, IDirect3DIndexBuffer9** ppIndexBuffer, HANDLE* pSharedHandle)
 {
-//  D3D12_HEAP_PROPERTIES prop = { .Type = to<D3D12_HEAP_TYPE>(Usage) };
-    D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
+    D3D12_HEAP_PROPERTIES prop = { .Type = to<D3D12_HEAP_TYPE>(Usage) };
+//  D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
     D3D12_RESOURCE_DESC desc =
     {
         .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,

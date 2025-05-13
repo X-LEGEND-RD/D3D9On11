@@ -105,7 +105,7 @@ HRESULT Direct3DVertexBuffer9::Unlock()
     d3d12Upload->Unmap(0, nullptr);
 
     ComPtr<ID3D12CommandAllocator> commandAllocator;
-    ComPtr<ID3D12GraphicsCommandList> commandList = device->d3d12CommandList;
+    ComPtr<ID3D12GraphicsCommandList> commandList;
     device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
 
     Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
