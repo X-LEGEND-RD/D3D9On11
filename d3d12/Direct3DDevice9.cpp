@@ -768,14 +768,14 @@ HRESULT Direct3DDevice9::EndScene()
     {
         d3d12VertexConstantCurrent = nullptr;
         d3d12VertexConstant->Unmap(0, nullptr);
-        d3d12VertexConstant = nullptr;
     }
     if (d3d12PixelConstantCurrent)
     {
         d3d12PixelConstantCurrent = nullptr;
         d3d12PixelConstant->Unmap(0, nullptr);
-        d3d12PixelConstant = nullptr;
     }
+    d3d12VertexConstant = nullptr;
+    d3d12PixelConstant = nullptr;
     d3d12VertexConstantOffset = 0;
     d3d12PixelConstantOffset = 0;
     d3d12VertexConstantWrite = 0;
@@ -1015,8 +1015,8 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
         {
             d3d12VertexConstantCurrent = nullptr;
             d3d12VertexConstant->Unmap(0, nullptr);
-            d3d12VertexConstant = nullptr;
         }
+        d3d12VertexConstant = nullptr;
         d3d12VertexConstantOffset = 0;
 
         swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize, TRUE);
@@ -1032,14 +1032,14 @@ HRESULT Direct3DDevice9::SetVertexShaderConstantF(UINT StartRegister, CONST floa
         }
         if (data)
         {
-            d3d12VertexConstantCurrent = (__m128*)data + d3d12VertexConstantOffset;
+            d3d12VertexConstantCurrent = data;
         }
     }
 
     if (d3d12VertexConstantCurrent)
     {
         __m128* source = (__m128*)pConstantData;
-        __m128* target = (__m128*)d3d12VertexConstantCurrent + StartRegister;
+        __m128* target = (__m128*)d3d12VertexConstantCurrent + d3d12VertexConstantOffset + StartRegister;
         for (UINT i = 0; i < Vector4fCount; ++i)
         {
             _mm_storeu_ps(target++, _mm_loadu_ps(source++));
@@ -1174,8 +1174,8 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
         {
             d3d12PixelConstantCurrent = nullptr;
             d3d12PixelConstant->Unmap(0, nullptr);
-            d3d12PixelConstant = nullptr;
         }
+        d3d12PixelConstant = nullptr;
         d3d12PixelConstantOffset = 0;
 
         swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize, TRUE);
@@ -1191,14 +1191,14 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
         }
         if (data)
         {
-            d3d12PixelConstantCurrent = (__m128*)data + d3d12PixelConstantOffset;
+            d3d12PixelConstantCurrent = data;
         }
     }
 
     if (d3d12PixelConstantCurrent)
     {
         __m128* source = (__m128*)pConstantData;
-        __m128* target = (__m128*)d3d12PixelConstantCurrent + StartRegister;
+        __m128* target = (__m128*)d3d12PixelConstantCurrent + d3d12PixelConstantOffset + StartRegister;
         for (UINT i = 0; i < Vector4fCount; ++i)
         {
             _mm_storeu_ps(target++, _mm_loadu_ps(source++));
