@@ -52,8 +52,6 @@ interface DECLSPEC_UUID("b1ea4862-778a-4a1d-956a-26d3cc1f8516") IDirect3DDevice9
 #define D3DFMT_NULL D3DFORMAT(MAKEFOURCC('N','U','L','L'))
 
 extern "C" void CalculateDXBCChecksum(const DWORD* pData, DWORD dwSize, DWORD dwHash[4]);
-extern "C" const DWORD copyVertexShader[];
-extern "C" const DWORD copyPixelShader[];
 
 #undef IID_PPV_ARGS
 #define IID_PPV_ARGS(ppType) __uuidof(decltype(**ppType)), IID_PPV_ARGS_Helper(ppType)

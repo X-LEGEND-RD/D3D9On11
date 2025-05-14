@@ -19,6 +19,8 @@
 #include "Direct3DVertexDeclaration9.h"
 #include "Direct3DVolume9.h"
 #include "Direct3DVolumeTexture9.h"
+#include "Shader/FullScreenVS.h"
+#include "Shader/FullScreenPS.h"
 
 //------------------------------------------------------------------------------
 namespace d3d11
@@ -47,8 +49,8 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
 
     SetupRenderState();
     d3d11CopyRasterizerState = d3d11RasterizerStatePool[rasterizerStateKey];
-    d3d11Device->CreateVertexShader(copyVertexShader, copyVertexShader[6], nullptr, &d3d11CopyVertexShader.ref());
-    d3d11Device->CreatePixelShader(copyPixelShader, copyPixelShader[6], nullptr, &d3d11CopyPixelShader.ref());
+    d3d11Device->CreateVertexShader(g_FullScreenVS, sizeof(g_FullScreenVS), nullptr, &d3d11CopyVertexShader.ref());
+    d3d11Device->CreatePixelShader(g_FullScreenPS, sizeof(g_FullScreenPS), nullptr, &d3d11CopyPixelShader.ref());
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()

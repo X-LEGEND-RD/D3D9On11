@@ -21,6 +21,8 @@
 #include "Direct3DVolume9.h"
 #include "Direct3DVolumeTexture9.h"
 #include "D3D12Shader.h"
+#include "Shader/FullScreenVS.h"
+#include "Shader/FullScreenPS.h"
 
 //------------------------------------------------------------------------------
 namespace d3d12
@@ -102,8 +104,8 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     copyBlendStateKey = blendStateKey;
     copyDepthStencilStateKey = depthStencilStateKey;
     copyRasterizerStateKey = rasterizerStateKey;
-    d3d12CopyVertexShader = new D3D12Shader(this, D3DVS_VERSION(4, 0), copyVertexShader);
-    d3d12CopyPixelShader = new D3D12Shader(this, D3DPS_VERSION(4, 0), copyPixelShader);
+    d3d12CopyVertexShader = new D3D12Shader(this, D3DVS_VERSION(4, 0), (DWORD*)g_FullScreenVS);
+    d3d12CopyPixelShader = new D3D12Shader(this, D3DPS_VERSION(4, 0), (DWORD*)g_FullScreenPS);
 }
 //------------------------------------------------------------------------------
 Direct3DDevice9::~Direct3DDevice9()
