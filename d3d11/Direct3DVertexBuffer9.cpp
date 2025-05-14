@@ -83,7 +83,15 @@ HRESULT Direct3DVertexBuffer9::Unlock()
         return D3D_OK;
     }
     device->d3d11DeviceContext->Unmap(d3d11Upload, 0);
-    device->d3d11DeviceContext->CopySubresourceRegion(d3d11Buffer, 0, d3d11UploadOffset, 0, 0, d3d11Upload, 0, nullptr);
+
+    D3D11_BOX box =
+    {
+        .left = 0,
+        .right = d3d11UploadSize,
+        .bottom = 1,
+        .back = 1,
+    };
+    device->d3d11DeviceContext->CopySubresourceRegion(d3d11Buffer, 0, d3d11UploadOffset, 0, 0, d3d11Upload, 0, &box);
 
     d3d11Upload = nullptr;
     return D3D_OK;
