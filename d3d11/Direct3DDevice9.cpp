@@ -249,11 +249,11 @@ HRESULT Direct3DDevice9::CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF,
     D3D11_BUFFER_DESC desc =
     {
         .ByteWidth = Length,
-//      .Usage = to<D3D11_USAGE>(Usage, Pool),
-        .Usage = D3D11_USAGE_DYNAMIC,
+        .Usage = to<D3D11_USAGE>(Usage, Pool),
+//      .Usage = D3D11_USAGE_DYNAMIC,
         .BindFlags = D3D11_BIND_VERTEX_BUFFER,
-//      .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
-        .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+        .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
+//      .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
     };
 
     ComPtr<ID3D11Buffer> d3d11Buffer;
@@ -274,11 +274,11 @@ HRESULT Direct3DDevice9::CreateIndexBuffer(UINT Length, DWORD Usage, D3DFORMAT F
     D3D11_BUFFER_DESC desc =
     {
         .ByteWidth = Length,
- //     .Usage = to<D3D11_USAGE>(Usage, Pool),
-        .Usage = D3D11_USAGE_DYNAMIC,
+        .Usage = to<D3D11_USAGE>(Usage, Pool),
+//      .Usage = D3D11_USAGE_DYNAMIC,
         .BindFlags = D3D11_BIND_INDEX_BUFFER,
-//      .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
-        .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+        .CPUAccessFlags = (UINT)to<D3D11_CPU_ACCESS_FLAG>(Usage, Pool),
+//      .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
     };
 
     ComPtr<ID3D11Buffer> d3d11Buffer;

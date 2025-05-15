@@ -63,25 +63,27 @@ HRESULT Direct3DVertexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** p
     ID3D12Resource* resource = d3d12Resource;
     if (d3d12ResourceHeapProperties.Type == D3D12_HEAP_TYPE_DEFAULT)
     {
-        D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
-        D3D12_RESOURCE_DESC desc =
-        {
-            .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
-            .Width = SizeToLock,
-            .Height = 1,
-            .DepthOrArraySize = 1,
-            .MipLevels = 1,
-            .SampleDesc = {.Count = 1 },
-            .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
-        };
-
-        device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_SOURCE, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
         if (d3d12Upload == nullptr)
-            return D3DERR_OUTOFVIDEOMEMORY;
+        {
+            D3D12_HEAP_PROPERTIES prop = { .Type = D3D12_HEAP_TYPE_UPLOAD };
+            D3D12_RESOURCE_DESC desc =
+            {
+                .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+                .Width = d3d12ResourceDesc.Width,
+                .Height = 1,
+                .DepthOrArraySize = 1,
+                .MipLevels = 1,
+                .SampleDesc = {.Count = 1 },
+                .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+            };
+
+            device->d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_SOURCE, nullptr, IID_PPV_ARGS(&d3d12Upload.ref()));
+            if (d3d12Upload == nullptr)
+                return D3DERR_OUTOFVIDEOMEMORY;
+        }
 
         d3d12UploadOffset = OffsetToLock;
         d3d12UploadSize = SizeToLock;
-        OffsetToLock = 0;
 
         resource = d3d12Upload;
     }
@@ -109,12 +111,10 @@ HRESULT Direct3DVertexBuffer9::Unlock()
     device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref());
 
     Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
-    commandList->CopyBufferRegion(d3d12Resource, d3d12UploadOffset, d3d12Upload, 0, d3d12UploadSize);
+    commandList->CopyBufferRegion(d3d12Resource, d3d12UploadOffset, d3d12Upload, d3d12UploadOffset, d3d12UploadSize);
     Barrier(commandList, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
 
     device->EndImmediatedCommandList(commandList, commandAllocator, d3d12Upload);
-
-    d3d12Upload = nullptr;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------

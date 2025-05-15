@@ -49,19 +49,21 @@ HRESULT Direct3DVertexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** p
     ID3D11Buffer* buffer = d3d11Buffer;
     if (d3d11BufferDesc.Usage == D3D11_USAGE_DEFAULT)
     {
-        D3D11_BUFFER_DESC desc =
+        if (d3d11Upload == nullptr)
         {
-            .ByteWidth = SizeToLock,
-            .Usage = D3D11_USAGE_STAGING,
-            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
-        };
+            D3D11_BUFFER_DESC desc =
+            {
+                .ByteWidth = d3d11BufferDesc.ByteWidth,
+                .Usage = D3D11_USAGE_STAGING,
+                .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+            };
 
-        if (device->d3d11Device->CreateBuffer(&desc, nullptr, &d3d11Upload.ref()) != S_OK)
-            return D3DERR_OUTOFVIDEOMEMORY;
+            if (device->d3d11Device->CreateBuffer(&desc, nullptr, &d3d11Upload.ref()) != S_OK)
+                return D3DERR_OUTOFVIDEOMEMORY;
+        }
 
         d3d11UploadOffset = OffsetToLock;
         d3d11UploadSize = SizeToLock;
-        OffsetToLock = 0;
         Flags = 0;
 
         buffer = d3d11Upload;
@@ -86,14 +88,12 @@ HRESULT Direct3DVertexBuffer9::Unlock()
 
     D3D11_BOX box =
     {
-        .left = 0,
-        .right = d3d11UploadSize,
+        .left = d3d11UploadOffset,
+        .right = d3d11UploadOffset + d3d11UploadSize,
         .bottom = 1,
         .back = 1,
     };
     device->d3d11DeviceContext->CopySubresourceRegion(d3d11Buffer, 0, d3d11UploadOffset, 0, 0, d3d11Upload, 0, &box);
-
-    d3d11Upload = nullptr;
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
