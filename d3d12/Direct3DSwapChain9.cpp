@@ -290,6 +290,7 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
             device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[j][i].ref()));
         }
         device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, d3d12CommandAllocators[0][i], nullptr, IID_PPV_ARGS(&d3d12CommandLists[i].ref()));
+        d3d12CommandLists[i]->Close();
         d3d12CommandListOpens[i] = FALSE;
     }
 
