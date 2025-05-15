@@ -49,7 +49,9 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     CRITICAL_SECTION d3d12CriticalSection = {};
 
     ComPtr<ID3D12CommandQueue> d3d12CommandQueue;
+    ComPtr<ID3D12GraphicsCommandList> d3d12CommandListUpload;
     ComPtr<ID3D12GraphicsCommandList> d3d12CommandList;
+    ComPtr<ID3D12GraphicsCommandList> d3d12CommandListReadback;
     ComPtr<ID3D12Fence> d3d12Fence;
     HANDLE d3d12FenceEvent = nullptr;
     UINT64 d3d12FenceCurrent = 0;
@@ -237,7 +239,7 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE SetupRenderState();
     HRESULT STDMETHODCALLTYPE Fence(BOOL Wait, UINT64* pValue);
-    HRESULT STDMETHODCALLTYPE BeginImmediatedCommandList(ID3D12GraphicsCommandList** pCommandList, ID3D12CommandAllocator** pCommandAllocator);
+    HRESULT STDMETHODCALLTYPE BeginImmediatedCommandList(ID3D12GraphicsCommandList** pCommandList, ID3D12CommandAllocator** pCommandAllocator, UINT iPriority);
     HRESULT STDMETHODCALLTYPE EndImmediatedCommandList(ID3D12GraphicsCommandList* pCommandList, ID3D12CommandAllocator* pCommandAllocator, ID3D12Resource* pResource);
     HRESULT STDMETHODCALLTYPE HeapAlloc(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* pHandle);
     HRESULT STDMETHODCALLTYPE HeapFree(D3D12_DESCRIPTOR_HEAP_TYPE Type, Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> Handle);

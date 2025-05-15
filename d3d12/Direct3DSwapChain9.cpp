@@ -92,13 +92,26 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
-    if (d3d12CommandListOpen)
-    {
-        d3d12CommandListOpen = FALSE;
+    ID3D12CommandList* pCommandLists[4] = {};
+    UINT count = 0;
 
-        backBuffer->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PRESENT);
-        d3d12CommandList->Close();
-        device->d3d12CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&d3d12CommandList.ref());
+    for (UINT i = 0; i < 3; ++i)
+    {
+        if (d3d12CommandListOpens[i])
+        {
+            d3d12CommandListOpens[i] = FALSE;
+
+            if (i == 1)
+            {
+                backBuffer->Barrier(d3d12CommandLists[i], D3D12_RESOURCE_STATE_PRESENT);
+            }
+            d3d12CommandLists[i]->Close();
+            pCommandLists[count++] = d3d12CommandLists[i];
+        }
+    }
+    if (count)
+    {
+        device->d3d12CommandQueue->ExecuteCommandLists(count, pCommandLists);
     }
 
     UINT index = d3d12CurrentBackBufferIndex;
@@ -240,9 +253,11 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
     for (auto& backBuffer : backBuffers)
         backBuffer = nullptr;
     depthStencil = nullptr;
-    for (auto& commandAllocator : d3d12CommandAllocators)
-        commandAllocator = nullptr;
-    d3d12CommandList = nullptr;
+    for (auto& commandAllocators : d3d12CommandAllocators)
+        for (auto& commandAllocator : commandAllocators)
+            commandAllocator = nullptr;
+    for (auto& commandList : d3d12CommandLists)
+        commandList = nullptr;
 
     device->Recycle(TRUE);
 
@@ -265,29 +280,29 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
         if (backBuffers[i] == nullptr)
             continue;
         backBuffers[i]->swapChain = this;
-
-        device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[i].ref()));
-        if (d3d12CommandAllocators[i] == nullptr)
-            continue;
-        if (d3d12CommandList)
-            continue;
-        device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, d3d12CommandAllocators[i], nullptr, IID_PPV_ARGS(&d3d12CommandList.ref()));
-        if (d3d12CommandList)
-            d3d12CommandList->Close();
     }
     d3d12CurrentBackBufferIndex = dxgiSwapChain->GetCurrentBackBufferIndex();
-    d3d12CommandListOpen = FALSE;
+
+    for (UINT i = 0; i < 3; ++i)
+    {
+        for (UINT j = 0; j < bufferCount && j < 4; ++j)
+        {
+            device->d3d12Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&d3d12CommandAllocators[j][i].ref()));
+        }
+        device->d3d12Device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, d3d12CommandAllocators[0][i], nullptr, IID_PPV_ARGS(&d3d12CommandLists[i].ref()));
+        d3d12CommandListOpens[i] = FALSE;
+    }
 
     Push();
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
-HRESULT Direct3DSwapChain9::GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT64* pFenceValue)
+HRESULT Direct3DSwapChain9::GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT iPriority, UINT64* pFenceValue)
 {
     UINT index = d3d12CurrentBackBufferIndex;
-    if (d3d12CommandListOpen == FALSE)
+    if (d3d12CommandListOpens[iPriority] == FALSE)
     {
-        d3d12CommandListOpen = TRUE;
+        d3d12CommandListOpens[iPriority] = TRUE;
 
         if (device->d3d12Fence->GetCompletedValue() < d3d12Fences[index])
         {
@@ -295,11 +310,12 @@ HRESULT Direct3DSwapChain9::GetCommandList(ID3D12GraphicsCommandList** pCommandL
             WaitForSingleObject(device->d3d12FenceEvent, INFINITE);
         }
 
-        d3d12CommandAllocators[index]->Reset();
-        d3d12CommandList->Reset(d3d12CommandAllocators[index], nullptr);
+        d3d12CommandAllocators[index][iPriority]->Reset();
+        d3d12CommandLists[iPriority]->Reset(d3d12CommandAllocators[index][iPriority], nullptr);
     }
-    d3d12CommandList->AddRef();
-    (*pCommandList) = d3d12CommandList;
+
+    d3d12CommandLists[iPriority]->AddRef();
+    (*pCommandList) = d3d12CommandLists[iPriority];
     (*pFenceValue) = d3d12Fences[index];
     return D3D_OK;
 }

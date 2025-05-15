@@ -25,11 +25,12 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     D3DPRESENT_PARAMETERS presentationParameters = {};
 
     ComPtr<IDXGISwapChain3> dxgiSwapChain;
-    ComPtr<ID3D12CommandAllocator> d3d12CommandAllocators[4];
-    ComPtr<ID3D12GraphicsCommandList> d3d12CommandList;
+    ComPtr<ID3D12CommandAllocator> d3d12CommandAllocators[4][3];
     UINT64 d3d12Fences[4] = {};
     UINT d3d12CurrentBackBufferIndex = 0;
-    BOOL d3d12CommandListOpen = FALSE;
+
+    ComPtr<ID3D12GraphicsCommandList> d3d12CommandLists[3];
+    BOOL d3d12CommandListOpens[3] = {};
 
     ComPtr<ID3D12Resource> d3d12VertexConstants[4];
     ComPtr<ID3D12Resource> d3d12PixelConstants[4];
@@ -56,7 +57,7 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
 
     /*** Utility ***/
     HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters);
-    HRESULT STDMETHODCALLTYPE GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT64* pFenceValue);
+    HRESULT STDMETHODCALLTYPE GetCommandList(ID3D12GraphicsCommandList** pCommandList, UINT iPriority, UINT64* pFenceValue);
     HRESULT STDMETHODCALLTYPE GetVertexConstantBuffer(ID3D12Resource** pConstantBuffer, UINT* pSize, BOOL Expand);
     HRESULT STDMETHODCALLTYPE GetPixelConstantBuffer(ID3D12Resource** pConstantBuffer, UINT* pSize, BOOL Expand);
     HRESULT STDMETHODCALLTYPE Push();

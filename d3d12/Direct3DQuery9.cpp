@@ -7,8 +7,10 @@
 //------------------------------------------------------------------------------
 #include "pch.h"
 #include <d3d12.h>
+#include <dxgi1_4.h>
 #include "Direct3D9.h"
 #include "Direct3DDevice9.h"
+#include "Direct3DSwapchain9.h"
 #include "Direct3DQuery9.h"
 
 //------------------------------------------------------------------------------
@@ -109,16 +111,23 @@ HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
         device->d3d12CommandList->EndQuery(d3d12Query, d3d12Type, 0);
         device->d3d12CommandList->ResourceBarrier(1, &d3d12ResourceBarrier);
         device->d3d12CommandList->ResolveQueryData(d3d12Query, d3d12Type, 0, 1, d3d12ResourceDefault, 0);
-        d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-        d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
-        device->d3d12CommandList->ResourceBarrier(1, &d3d12ResourceBarrier);
-        device->d3d12CommandList->CopyResource(d3d12ResourceReadback, d3d12ResourceDefault);
-        d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
-        d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PREDICATION;
-        device->d3d12CommandList->ResourceBarrier(1, &d3d12ResourceBarrier);
-        d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PREDICATION;
-        d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
-        d3d12Fence = device->d3d12FenceCurrent;
+        if (true)
+        {
+            ComPtr<ID3D12CommandAllocator> commandAllocator;
+            ComPtr<ID3D12GraphicsCommandList> commandList;
+            device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref(), 2);
+            d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+            d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+            commandList->ResourceBarrier(1, &d3d12ResourceBarrier);
+            commandList->CopyResource(d3d12ResourceReadback, d3d12ResourceDefault);
+            d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+            d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PREDICATION;
+            commandList->ResourceBarrier(1, &d3d12ResourceBarrier);
+            d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PREDICATION;
+            d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
+            d3d12Fence = device->d3d12FenceCurrent;
+            device->EndImmediatedCommandList(commandList, commandAllocator, nullptr);
+        }
         return D3D_OK;
     default:
         return D3DERR_NOTAVAILABLE;
