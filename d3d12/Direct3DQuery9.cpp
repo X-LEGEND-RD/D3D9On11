@@ -51,7 +51,7 @@ Direct3DQuery9::Direct3DQuery9(Direct3DDevice9* pDevice, ID3D12QueryHeap* pD3D12
         {
             .pResource = d3d12ResourceDefault,
             .StateBefore = D3D12_RESOURCE_STATE_COMMON,
-            .StateAfter = D3D12_RESOURCE_STATE_COPY_DEST,
+            .StateAfter = D3D12_RESOURCE_STATE_COMMON,
         },
     };
     d3d12Fence = UINT64_MAX;
@@ -109,7 +109,12 @@ HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
         return D3D_OK;
     case D3DISSUE_END:
         device->d3d12CommandList->EndQuery(d3d12Query, d3d12Type, 0);
-        device->d3d12CommandList->ResourceBarrier(1, &d3d12ResourceBarrier);
+        if (d3d12ResourceBarrier.Transition.StateAfter != D3D12_RESOURCE_STATE_COPY_DEST)
+        {
+            d3d12ResourceBarrier.Transition.StateBefore = d3d12ResourceBarrier.Transition.StateAfter;
+            d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
+            device->d3d12CommandList->ResourceBarrier(1, &d3d12ResourceBarrier);
+        }
         device->d3d12CommandList->ResolveQueryData(d3d12Query, d3d12Type, 0, 1, d3d12ResourceDefault, 0);
         if (true)
         {
@@ -125,6 +130,7 @@ HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
             commandList->ResourceBarrier(1, &d3d12ResourceBarrier);
             d3d12ResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PREDICATION;
             d3d12ResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
+            commandList->ResourceBarrier(1, &d3d12ResourceBarrier);
             d3d12Fence = device->d3d12FenceCurrent;
             device->EndImmediatedCommandList(commandList, commandAllocator, nullptr);
         }

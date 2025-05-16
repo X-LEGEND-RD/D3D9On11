@@ -57,7 +57,7 @@ DWORD Direct3DQuery9::GetDataSize()
     switch (type)
     {
     case D3DQUERYTYPE_EVENT:                return sizeof(BOOL);
-    case D3DQUERYTYPE_OCCLUSION:            return sizeof(DWORD);
+    case D3DQUERYTYPE_OCCLUSION:            return sizeof(BOOL);
     case D3DQUERYTYPE_TIMESTAMP:            return sizeof(UINT64);
     case D3DQUERYTYPE_TIMESTAMPDISJOINT:    return sizeof(BOOL);
     case D3DQUERYTYPE_TIMESTAMPFREQ:        return sizeof(UINT64);
@@ -84,8 +84,8 @@ HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
 //------------------------------------------------------------------------------
 HRESULT Direct3DQuery9::GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags)
 {
-    UINT64 value;
-    D3D11_TIMESTAMP_DISJOINT disjoint;
+    BOOL boolean = FALSE;
+    D3D11_TIMESTAMP_DISJOINT disjoint = {};
     UINT flags = (dwGetDataFlags & D3DGETDATA_FLUSH) ? 0 : D3D11_ASYNC_GETDATA_DONOTFLUSH;
     switch (type)
     {
@@ -93,9 +93,9 @@ HRESULT Direct3DQuery9::GetData(void* pData, DWORD dwSize, DWORD dwGetDataFlags)
     case D3DQUERYTYPE_TIMESTAMP:
         return device->d3d11DeviceContext->GetData(d3d11Query, pData, dwSize, flags);
     case D3DQUERYTYPE_OCCLUSION:
-        if (device->d3d11DeviceContext->GetData(d3d11Query, &value, sizeof(value), flags) == S_OK)
+        if (device->d3d11DeviceContext->GetData(d3d11Query, &boolean, sizeof(boolean), flags) == S_OK)
         {
-            memcpy(pData, &value, dwSize);
+            memcpy(pData, &boolean, dwSize);
             return S_OK;
         }
         return S_FALSE;

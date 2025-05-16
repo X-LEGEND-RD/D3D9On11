@@ -14,7 +14,7 @@ D3D12_QUERY_TYPE Direct3DEnum9::to(D3DQUERYTYPE Type, int, int, int)
 {
     switch (Type)
     {
-    case D3DQUERYTYPE_OCCLUSION:    return D3D12_QUERY_TYPE_OCCLUSION;
+    case D3DQUERYTYPE_OCCLUSION:    return D3D12_QUERY_TYPE_BINARY_OCCLUSION;
     case D3DQUERYTYPE_TIMESTAMP:    return D3D12_QUERY_TYPE_TIMESTAMP;
     default:                        return D3D12_QUERY_TYPE(-1);
     }
