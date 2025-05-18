@@ -73,7 +73,7 @@ HRESULT Direct3DVertexBuffer9::Lock(UINT OffsetToLock, UINT SizeToLock, void** p
                 .Height = 1,
                 .DepthOrArraySize = 1,
                 .MipLevels = 1,
-                .SampleDesc = {.Count = 1 },
+                .SampleDesc = { .Count = 1 },
                 .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
             };
 

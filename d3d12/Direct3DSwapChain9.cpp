@@ -338,7 +338,7 @@ HRESULT Direct3DSwapChain9::GetVertexConstantBuffer(ID3D12Resource** pConstantBu
             .Height = 1,
             .DepthOrArraySize = 1,
             .MipLevels = 1,
-            .SampleDesc = {.Count = 1 },
+            .SampleDesc = { .Count = 1 },
             .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
         };
 
@@ -376,7 +376,7 @@ HRESULT Direct3DSwapChain9::GetPixelConstantBuffer(ID3D12Resource** pConstantBuf
             .Height = 1,
             .DepthOrArraySize = 1,
             .MipLevels = 1,
-            .SampleDesc = {.Count = 1 },
+            .SampleDesc = { .Count = 1 },
             .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
         };
 

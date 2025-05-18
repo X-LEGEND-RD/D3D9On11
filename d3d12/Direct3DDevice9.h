@@ -81,6 +81,14 @@ struct Direct3DDevice9 : public base::Direct3DDevice9
     ComPtr<D3D12Shader> d3d12CopyVertexShader;
     ComPtr<D3D12Shader> d3d12CopyPixelShader;
 
+    ComPtr<ID3D12QueryHeap> d3d12Query;
+    ComPtr<ID3D12Resource> d3d12QueryDefault;
+    D3D12_RESOURCE_BARRIER d3d12QueryDefaultBarrier;
+    ComPtr<ID3D12Resource> d3d12QueryReadback;
+    UINT d3d12QueryStart = 0;
+    UINT d3d12QueryIndex = 0;
+    UINT d3d12QueryTotal = 0;
+
     ComPtr<ID3D12DescriptorHeap> d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES];
     Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>* d3d12HeapHandles[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};
     LONG d3d12HeapAvailables[D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES] = {};

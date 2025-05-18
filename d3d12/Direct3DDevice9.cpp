@@ -101,6 +101,39 @@ Direct3DDevice9::Direct3DDevice9(Direct3D9* pD3D9, UINT Adapter, D3DDEVTYPE Devi
     for (UINT i = 0; i < 256; ++i)
         d3d12SamplerPool[i] = DWORD(-1);
 
+    d3d12QueryTotal = 4096;
+    D3D12_QUERY_HEAP_DESC descQuery =
+    {
+        .Type = D3D12_QUERY_HEAP_TYPE_OCCLUSION,
+        .Count = d3d12QueryTotal,
+    };
+    d3d12Device->CreateQueryHeap(&descQuery, IID_PPV_ARGS(&d3d12Query.ref()));
+    D3D12_RESOURCE_DESC descBuffer =
+    {
+        .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+        .Width = sizeof(UINT64) * d3d12QueryTotal,
+        .Height = 1,
+        .DepthOrArraySize = 1,
+        .MipLevels = 1,
+        .SampleDesc = { .Count = 1 },
+        .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+    };
+    D3D12_HEAP_PROPERTIES propDefault = { .Type = D3D12_HEAP_TYPE_DEFAULT };
+    D3D12_HEAP_PROPERTIES propReadback = { .Type = D3D12_HEAP_TYPE_READBACK };
+    d3d12Device->CreateCommittedResource(&propDefault, D3D12_HEAP_FLAG_NONE, &descBuffer, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12QueryDefault.ref()));
+    d3d12Device->CreateCommittedResource(&propReadback, D3D12_HEAP_FLAG_NONE, &descBuffer, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&d3d12QueryReadback.ref()));
+    d3d12QueryDefaultBarrier =
+    {
+        .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+        .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
+        .Transition =
+        {
+            .pResource = d3d12QueryDefault,
+            .StateBefore = D3D12_RESOURCE_STATE_COMMON,
+            .StateAfter = D3D12_RESOURCE_STATE_COMMON,
+        },
+    };
+
     copyBlendStateKey = blendStateKey;
     copyDepthStencilStateKey = depthStencilStateKey;
     copyRasterizerStateKey = rasterizerStateKey;
@@ -787,6 +820,40 @@ HRESULT Direct3DDevice9::EndScene()
     d3d12VertexConstantSize = 0;
     d3d12PixelConstantSize = 0;
 
+    if (d3d12QueryIndex != d3d12QueryStart)
+    {
+        d3d12QueryDefaultBarrier.Transition.StateBefore = d3d12QueryDefaultBarrier.Transition.StateAfter;
+        d3d12QueryDefaultBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
+        d3d12CommandList->ResourceBarrier(1, &d3d12QueryDefaultBarrier);
+
+        if (d3d12QueryIndex >= d3d12QueryTotal)
+        {
+            d3d12QueryIndex = d3d12QueryIndex & (d3d12QueryTotal - 1);
+            UINT start = d3d12QueryStart;
+            UINT count = d3d12QueryTotal - start;
+            if (count)
+            {
+                d3d12CommandList->ResolveQueryData(d3d12Query, D3D12_QUERY_TYPE_BINARY_OCCLUSION, start, count, d3d12QueryDefault, sizeof(UINT64) * start);
+            }
+            d3d12QueryStart = 0;
+        }
+        UINT start = d3d12QueryStart;
+        UINT count = d3d12QueryIndex - start;
+        if (count)
+        {
+            d3d12CommandList->ResolveQueryData(d3d12Query, D3D12_QUERY_TYPE_BINARY_OCCLUSION, start, count, d3d12QueryDefault, sizeof(UINT64) * start);
+        }
+        d3d12QueryStart = d3d12QueryIndex;
+
+        d3d12QueryDefaultBarrier.Transition.StateBefore = d3d12QueryDefaultBarrier.Transition.StateAfter;
+        d3d12QueryDefaultBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+        d3d12CommandList->ResourceBarrier(1, &d3d12QueryDefaultBarrier);
+        d3d12CommandList->CopyResource(d3d12QueryReadback, d3d12QueryDefault);
+        d3d12QueryDefaultBarrier.Transition.StateBefore = d3d12QueryDefaultBarrier.Transition.StateAfter;
+        d3d12QueryDefaultBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PREDICATION;
+        d3d12CommandList->ResourceBarrier(1, &d3d12QueryDefaultBarrier);
+    }
+
     swapChainCurrent = nullptr;
     d3d12CommandListUpload = nullptr;
     d3d12CommandList = nullptr;
@@ -1221,21 +1288,11 @@ HRESULT Direct3DDevice9::SetPixelShaderConstantF(UINT StartRegister, CONST float
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::CreateQuery(D3DQUERYTYPE Type, IDirect3DQuery9** ppQuery)
 {
-    D3D12_QUERY_HEAP_DESC desc =
-    {
-        .Type = D3D12_QUERY_HEAP_TYPE_OCCLUSION,
-        .Count = 1,
-    };
-
     D3D12_QUERY_TYPE d3d12Type = to<D3D12_QUERY_TYPE>(Type);
     if (d3d12Type == D3D12_QUERY_TYPE(-1))
         return D3DERR_NOTAVAILABLE;
 
-    ComPtr<ID3D12QueryHeap> d3d12Query;
-    if (d3d12Device->CreateQueryHeap(&desc, IID_PPV_ARGS(&d3d12Query.ref())) != S_OK)
-        return D3DERR_OUTOFVIDEOMEMORY;
-
-    ComPtr<Direct3DQuery9> query = new Direct3DQuery9(this, d3d12Query, Type, d3d12Type);
+    ComPtr<Direct3DQuery9> query = new Direct3DQuery9(this, Type, d3d12Type);
     if (query == nullptr)
         return D3DERR_OUTOFVIDEOMEMORY;
 
