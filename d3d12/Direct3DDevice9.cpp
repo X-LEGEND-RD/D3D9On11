@@ -1548,7 +1548,10 @@ HRESULT Direct3DDevice9::SetupRenderState()
             auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
             if (texture == nullptr)
                 continue;
-            texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            if (texture->d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)
+                texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_DEPTH_READ);
+            else
+                texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
             D3D12_GPU_DESCRIPTOR_HANDLE handle = texture->d3d12ShaderResourceView;
             if (handle.ptr)
