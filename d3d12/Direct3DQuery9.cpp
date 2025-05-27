@@ -74,7 +74,11 @@ DWORD Direct3DQuery9::GetDataSize()
 HRESULT Direct3DQuery9::Issue(DWORD dwIssueFlags)
 {
     if (type == D3DQUERYTYPE_TIMESTAMPFREQ)
+    {
         return D3D_OK;
+    }
+    if (device->d3d12CommandList == nullptr)
+        return D3DERR_NOTAVAILABLE;
 
     switch (dwIssueFlags)
     {

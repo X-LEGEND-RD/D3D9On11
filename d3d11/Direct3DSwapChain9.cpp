@@ -48,7 +48,7 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
     if (dxgiSwapChain == nullptr)
         return;
 
-    Reset(pPresentationParameters);
+    Reset(&presentationParameters);
 }
 //------------------------------------------------------------------------------
 Direct3DSwapChain9::~Direct3DSwapChain9()

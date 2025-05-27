@@ -411,14 +411,16 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     samplerDirty = 0;
     samplerSet = 0;
 
-    // Second Entry
-    if (swapChainCurrent == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
+    // Setup SwapChain
+    if (RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain && renderTarget->swapChain != swapChainCurrent)
     {
+        d3d11VertexConstant = nullptr;
+        d3d11PixelConstant = nullptr;
+
         swapChainCurrent = renderTarget->swapChain;
         swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant.ref(), &d3d11VertexConstantSize, FALSE);
         swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant.ref(), &d3d11PixelConstantSize, FALSE);
     }
-
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -467,14 +469,14 @@ HRESULT Direct3DDevice9::BeginScene()
     samplerDirty = samplerSet = 0;
 #endif
 
-    swapChainCurrent = swapChain;
+    swapChainCurrent = nullptr;
     d3d11PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
 
-    // First Entry
-    if (swapChainCurrent)
+    // Default SwapChain
+    if (swapChain)
     {
-        swapChainCurrent->GetVertexConstantBuffer(&d3d11VertexConstant.ref(), &d3d11VertexConstantSize, FALSE);
-        swapChainCurrent->GetPixelConstantBuffer(&d3d11PixelConstant.ref(), &d3d11PixelConstantSize, FALSE);
+        SetRenderTarget(0, swapChain->backBuffer);
+        SetDepthStencilSurface(swapChain->depthStencil);
     }
     return D3D_OK;
 }

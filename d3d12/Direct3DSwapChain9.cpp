@@ -47,6 +47,12 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
         .Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
     };
 
+    if (desc.SwapEffect != DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL && desc.SwapEffect != DXGI_SWAP_EFFECT_FLIP_DISCARD)
+    {
+        desc.BufferCount = presentationParameters.BackBufferCount = 3;
+        desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+    }
+
     ComPtr<IDXGISwapChain> swapChain;
     device->d3d9->dxgiFactory->CreateSwapChain(device->d3d12CommandQueue, &desc, &swapChain.ref());
     device->d3d9->dxgiFactory->MakeWindowAssociation(presentationParameters.hDeviceWindow, DXGI_MWA_NO_ALT_ENTER);
@@ -56,7 +62,7 @@ Direct3DSwapChain9::Direct3DSwapChain9(Direct3DDevice9* pDevice, D3DPRESENT_PARA
     if (dxgiSwapChain == nullptr)
         return;
 
-    Reset(pPresentationParameters);
+    Reset(&presentationParameters);
 }
 //------------------------------------------------------------------------------
 Direct3DSwapChain9::~Direct3DSwapChain9()

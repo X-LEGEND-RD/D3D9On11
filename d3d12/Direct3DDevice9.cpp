@@ -711,9 +711,13 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     // Pipeline
     blendStateDirty = TRUE;
 
-    // Second Entry
-    if (d3d12CommandList == nullptr && RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain)
+    // Setup SwapChain
+    if (RenderTargetIndex == 0 && renderTarget && renderTarget->swapChain && renderTarget->swapChain != swapChainCurrent)
     {
+        d3d12CommandList = nullptr;
+        d3d12VertexConstant = nullptr;
+        d3d12PixelConstant = nullptr;
+
         swapChainCurrent = renderTarget->swapChain;
         swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), 1, &d3d12FenceComplete);
         swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize, FALSE);
@@ -775,26 +779,17 @@ HRESULT Direct3DDevice9::BeginScene()
     textureDirty = textureSet = 0;
     samplerDirty = samplerSet = 0;
 
-    swapChainCurrent = swapChain;
+    swapChainCurrent = nullptr;
     d3d12CommandListUpload = nullptr;
     d3d12CommandList = nullptr;
     d3d12CommandListReadback = nullptr;
     d3d12PrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
 
-    // First Entry
-    if (swapChainCurrent)
+    // Default SwapChain
+    if (swapChain)
     {
-        swapChainCurrent->GetCommandList(&d3d12CommandList.ref(), 1, &d3d12FenceComplete);
-        swapChainCurrent->GetVertexConstantBuffer(&d3d12VertexConstant.ref(), &d3d12VertexConstantSize, FALSE);
-        swapChainCurrent->GetPixelConstantBuffer(&d3d12PixelConstant.ref(), &d3d12PixelConstantSize, FALSE);
-        SetRenderTarget(0, swapChainCurrent->backBuffer);
-        SetDepthStencilSurface(swapChainCurrent->depthStencil);
-        if (d3d12CommandList)
-        {
-            ID3D12DescriptorHeap* heaps[] = { d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV], d3d12Heaps[D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER] };
-            d3d12CommandList->SetDescriptorHeaps(_ARRAYSIZE(heaps), heaps);
-            d3d12CommandList->SetGraphicsRootSignature(d3d12RootSignature);
-        }
+        SetRenderTarget(0, swapChain->backBuffer);
+        SetDepthStencilSurface(swapChain->depthStencil);
     }
     return D3D_OK;
 }
