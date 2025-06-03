@@ -25,12 +25,12 @@ struct Direct3DSwapChain9 : public Unknown<IDirect3DSwapChain9Ex>
     D3DPRESENT_PARAMETERS presentationParameters = {};
 
     ComPtr<IDXGISwapChain3> dxgiSwapChain;
-    ComPtr<ID3D12CommandAllocator> d3d12CommandAllocators[4][3];
+    ComPtr<ID3D12CommandAllocator> d3d12CommandAllocators[4][Direct3D9::COMMANDLIST_MAX];
     UINT64 d3d12Fences[4] = {};
     UINT d3d12CurrentBackBufferIndex = 0;
 
-    ComPtr<ID3D12GraphicsCommandList> d3d12CommandLists[3];
-    BOOL d3d12CommandListOpens[3] = {};
+    ComPtr<ID3D12GraphicsCommandList> d3d12CommandLists[Direct3D9::COMMANDLIST_MAX];
+    BOOL d3d12CommandListOpens[Direct3D9::COMMANDLIST_MAX] = {};
 
     ComPtr<ID3D12Resource> d3d12VertexConstants[4];
     ComPtr<ID3D12Resource> d3d12PixelConstants[4];

@@ -7,6 +7,7 @@
 //------------------------------------------------------------------------------
 #include "pch.h"
 #include <d3d12.h>
+#include "Direct3D9.h"
 #include "Direct3DDevice9.h"
 #include "Direct3DIndexBuffer9.h"
 
@@ -108,7 +109,7 @@ HRESULT Direct3DIndexBuffer9::Unlock()
 
     ComPtr<ID3D12CommandAllocator> commandAllocator;
     ComPtr<ID3D12GraphicsCommandList> commandList;
-    device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref(), 0);
+    device->BeginImmediatedCommandList(&commandList.ref(), &commandAllocator.ref(), Direct3D9::COMMANDLIST_PROLOG);
 
     Barrier(commandList, D3D12_RESOURCE_STATE_COPY_DEST);
     commandList->CopyBufferRegion(d3d12Resource, d3d12UploadOffset, d3d12Upload, d3d12UploadOffset, d3d12UploadSize);

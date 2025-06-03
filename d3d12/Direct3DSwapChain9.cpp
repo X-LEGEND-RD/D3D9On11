@@ -98,16 +98,16 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
-    ID3D12CommandList* pCommandLists[4] = {};
+    ID3D12CommandList* pCommandLists[Direct3D9::COMMANDLIST_MAX] = {};
     UINT count = 0;
 
-    for (UINT i = 0; i < 3; ++i)
+    for (UINT i = 0; i < Direct3D9::COMMANDLIST_MAX; ++i)
     {
         if (d3d12CommandListOpens[i])
         {
             d3d12CommandListOpens[i] = FALSE;
 
-            if (i == 1)
+            if (i == Direct3D9::COMMANDLIST)
             {
                 backBuffer->Barrier(d3d12CommandLists[i], D3D12_RESOURCE_STATE_PRESENT);
             }
@@ -289,7 +289,7 @@ HRESULT Direct3DSwapChain9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters
     }
     d3d12CurrentBackBufferIndex = dxgiSwapChain->GetCurrentBackBufferIndex();
 
-    for (UINT i = 0; i < 3; ++i)
+    for (UINT i = 0; i < Direct3D9::COMMANDLIST_MAX; ++i)
     {
         for (UINT j = 0; j < bufferCount && j < 4; ++j)
         {

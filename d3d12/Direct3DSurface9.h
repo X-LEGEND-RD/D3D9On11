@@ -35,6 +35,8 @@ struct Direct3DSurface9 : public Direct3DResource9<IDirect3DSurface9>
     Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12ShaderResourceView = {};
     Pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> d3d12UnorderedAccessView = {};
 
+    UINT64 d3d12FenceReset = 0;
+
     Direct3DSurface9(Direct3DDevice9* pDevice, ID3D12Resource* pD3D12Resource, D3D12_RESOURCE_STATES States, UINT MipSlice = 0, UINT ArraySlice = 0, UINT MipLevels = 1);
     Direct3DSurface9(Direct3DDevice9* pDevice);
     virtual ~Direct3DSurface9();

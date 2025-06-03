@@ -528,15 +528,20 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
 
         for (DWORD i = 0; i < 8; ++i)
         {
-            if (renderTargets[i] == nullptr)
+            Direct3DSurface9* renderTarget = renderTargets[i];
+            if (renderTarget == nullptr)
                 break;
             if (discard)
             {
-                d3d11DeviceContext->DiscardView(renderTargets[i]->d3d11RenderTargetView);
+                d3d11DeviceContext->DiscardView(renderTarget->d3d11RenderTargetView);
+            }
+            else if (Count)
+            {
+                d3d11DeviceContext->ClearView(renderTarget->d3d11RenderTargetView, colorRGBA, (D3D11_RECT*)pRects, Count);
             }
             else
             {
-                d3d11DeviceContext->ClearRenderTargetView(renderTargets[i]->d3d11RenderTargetView, colorRGBA);
+                d3d11DeviceContext->ClearRenderTargetView(renderTarget->d3d11RenderTargetView, colorRGBA);
             }
         }
     }
@@ -545,7 +550,15 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
         UINT clearFlags = 0;
         clearFlags |= (Flags & D3DCLEAR_ZBUFFER) ? D3D11_CLEAR_DEPTH : 0;
         clearFlags |= (Flags & D3DCLEAR_STENCIL) ? D3D11_CLEAR_STENCIL : 0;
-        d3d11DeviceContext->ClearDepthStencilView(depthStencil->d3d11DepthStencilView, clearFlags, Z, UINT8(Stencil));
+        if (Count && depthStencil->d3d11TextureDesc.Format != DXGI_FORMAT_D24_UNORM_S8_UINT)
+        {
+            FLOAT depthRGBA[4] = { Z };
+            d3d11DeviceContext->ClearView(depthStencil->d3d11DepthStencilView, depthRGBA, (D3D11_RECT*)pRects, Count);
+        }
+        else
+        {
+            d3d11DeviceContext->ClearDepthStencilView(depthStencil->d3d11DepthStencilView, clearFlags, Z, UINT8(Stencil));
+        }
     }
     return D3D_OK;
 }
@@ -1064,11 +1077,12 @@ HRESULT Direct3DDevice9::SetupRenderState()
         ID3D11DepthStencilView* dsv = nullptr;
         for (DWORD i = 0; i < 8; ++i)
         {
-            if (renderTargets[i] == nullptr)
+            Direct3DSurface9* renderTarget = renderTargets[i];
+            if (renderTarget == nullptr)
                 break;
-            width = renderTargets[i]->d3d11TextureDesc.Width;
-            height = renderTargets[i]->d3d11TextureDesc.Height;
-            rtv[i] = renderTargets[i]->d3d11RenderTargetView.ref();
+            width = renderTarget->d3d11TextureDesc.Width;
+            height = renderTarget->d3d11TextureDesc.Height;
+            rtv[i] = renderTarget->d3d11RenderTargetView.ref();
         }
         switch (NULL) case NULL:
         {

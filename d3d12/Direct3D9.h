@@ -26,13 +26,22 @@ struct Direct3D9 : base::Direct3D9
     ComPtr<IDXGIFactory4> dxgiFactory;
     ComPtr<IDXGIOutput> dxgiOutput;
 
+    enum CommandListIndex
+    {
+        COMMANDLIST_PROLOG          = 0,
+        COMMANDLIST_RESET           = 1,
+        COMMANDLIST                 = 2,
+        COMMANDLIST_EPILOG          = 3,
+        COMMANDLIST_MAX,
+    };
+
     enum DescriptorIndex
     {
-        INDEX_TEXTURE_PIXEL     = 0,
-        INDEX_SAMPLE_PIXEL      = 16,
-        INDEX_CONSTANT_VERTEX   = 32,
-        INDEX_CONSTANT_PIXEL    = 33,
-        INDEX_MAX,
+        DESCRIPTOR_TEXTURE_PIXEL    = 0,
+        DESCRIPTOR_SAMPLE_PIXEL     = 16,
+        DESCRIPTOR_CONSTANT_VERTEX  = 32,
+        DESCRIPTOR_CONSTANT_PIXEL   = 33,
+        DESCRIPTOR_MAX,
     };
 
     Direct3D9();

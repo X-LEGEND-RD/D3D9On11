@@ -117,45 +117,45 @@ Direct3D9::Direct3D9()
     }
 #endif
 
-    D3D12_DESCRIPTOR_RANGE ranges[INDEX_MAX] = {};
-    D3D12_ROOT_PARAMETER parameters[INDEX_MAX] = {};
-    for (int i = 0; i < INDEX_MAX; ++i)
+    D3D12_DESCRIPTOR_RANGE ranges[DESCRIPTOR_MAX] = {};
+    D3D12_ROOT_PARAMETER parameters[DESCRIPTOR_MAX] = {};
+    for (int i = 0; i < DESCRIPTOR_MAX; ++i)
     {
         parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
         parameters[i].DescriptorTable.NumDescriptorRanges = 1;
         parameters[i].DescriptorTable.pDescriptorRanges = &ranges[i];
-        if (i >= INDEX_CONSTANT_PIXEL)
+        if (i >= DESCRIPTOR_CONSTANT_PIXEL)
         {
             parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
             parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-            parameters[i].Descriptor.ShaderRegister = i - INDEX_CONSTANT_PIXEL;
+            parameters[i].Descriptor.ShaderRegister = i - DESCRIPTOR_CONSTANT_PIXEL;
             parameters[i].Descriptor.RegisterSpace = 0;
         }
-        else if (i >= INDEX_CONSTANT_VERTEX)
+        else if (i >= DESCRIPTOR_CONSTANT_VERTEX)
         {
             parameters[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
             parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-            parameters[i].Descriptor.ShaderRegister = i - INDEX_CONSTANT_VERTEX;
+            parameters[i].Descriptor.ShaderRegister = i - DESCRIPTOR_CONSTANT_VERTEX;
             parameters[i].Descriptor.RegisterSpace = 0;
         }
-        else if (i >= INDEX_SAMPLE_PIXEL)
+        else if (i >= DESCRIPTOR_SAMPLE_PIXEL)
         {
             parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
             ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER;
-            ranges[i].BaseShaderRegister = i - INDEX_SAMPLE_PIXEL;
+            ranges[i].BaseShaderRegister = i - DESCRIPTOR_SAMPLE_PIXEL;
         }
-        else if (i >= INDEX_TEXTURE_PIXEL)
+        else if (i >= DESCRIPTOR_TEXTURE_PIXEL)
         {
             parameters[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
             ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-            ranges[i].BaseShaderRegister = i - INDEX_TEXTURE_PIXEL;
+            ranges[i].BaseShaderRegister = i - DESCRIPTOR_TEXTURE_PIXEL;
         }
         ranges[i].NumDescriptors = 1;
     }
 
     D3D12_ROOT_SIGNATURE_DESC desc =
     {
-        .NumParameters = INDEX_MAX,
+        .NumParameters = DESCRIPTOR_MAX,
         .pParameters = parameters,
         .Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT |
             D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS |
