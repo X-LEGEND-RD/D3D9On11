@@ -1586,9 +1586,17 @@ HRESULT Direct3DDevice9::SetupRenderState()
             if (texture == nullptr)
                 continue;
             if (texture->d3d12ResourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)
+            {
+                // Reset
+                auto texture = (Direct3DTexture9*)pixelTextures[i].ref();
+                texture->surfaces[0]->d3d12FenceReset = d3d12FenceComplete;
+
                 texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_DEPTH_READ);
+            }
             else
+            {
                 texture->Barrier(d3d12CommandList, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            }
 
             D3D12_GPU_DESCRIPTOR_HANDLE handle = texture->d3d12ShaderResourceView;
             if (handle.ptr)

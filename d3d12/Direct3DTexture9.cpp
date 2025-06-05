@@ -114,13 +114,15 @@ HRESULT Direct3DTexture9::AddDirtyRect(CONST RECT* pDirtyRect)
 //------------------------------------------------------------------------------
 HRESULT Direct3DTexture9::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)
 {
-    if (surfaces[0]->d3d12ResourceBarrier.Transition.StateAfter == State)
+    Direct3DSurface9* surface = surfaces[0];
+    if (surface->d3d12ResourceBarrier.Transition.StateAfter == State)
         return D3D_OK;
-    surfaces[0]->Barrier(pD3D12CommandList, State);
+    surface->Barrier(pD3D12CommandList, State);
 
-    for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+    for (UINT mip = 1; mip < d3d12ResourceDesc.MipLevels; ++mip)
     {
-        surfaces[mip]->d3d12ResourceBarrier.Transition.StateAfter = State;
+        surfaces[mip]->d3d12ResourceBarrier.Transition.StateBefore = surface->d3d12ResourceBarrier.Transition.StateBefore;
+        surfaces[mip]->d3d12ResourceBarrier.Transition.StateAfter = surface->d3d12ResourceBarrier.Transition.StateAfter;
     }
     return D3D_OK;
 }

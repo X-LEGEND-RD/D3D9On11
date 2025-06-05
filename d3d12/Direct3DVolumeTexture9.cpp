@@ -115,13 +115,15 @@ HRESULT Direct3DVolumeTexture9::AddDirtyBox(CONST D3DBOX* pDirtyBox)
 //------------------------------------------------------------------------------
 HRESULT Direct3DVolumeTexture9::Barrier(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State)
 {
-    if (volumes[0]->d3d12ResourceBarrier.Transition.StateAfter == State)
+    Direct3DVolume9* volume = volumes[0];
+    if (volume->d3d12ResourceBarrier.Transition.StateAfter == State)
         return D3D_OK;
-    volumes[0]->Barrier(pD3D12CommandList, State);
+    volume->Barrier(pD3D12CommandList, State);
 
-    for (UINT mip = 0; mip < d3d12ResourceDesc.MipLevels; ++mip)
+    for (UINT mip = 1; mip < d3d12ResourceDesc.MipLevels; ++mip)
     {
-        volumes[mip]->d3d12ResourceBarrier.Transition.StateAfter = State;
+        volumes[mip]->d3d12ResourceBarrier.Transition.StateBefore = volume->d3d12ResourceBarrier.Transition.StateBefore;
+        volumes[mip]->d3d12ResourceBarrier.Transition.StateAfter = volume->d3d12ResourceBarrier.Transition.StateAfter;
     }
     return D3D_OK;
 }
