@@ -550,7 +550,7 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
         UINT clearFlags = 0;
         clearFlags |= (Flags & D3DCLEAR_ZBUFFER) ? D3D11_CLEAR_DEPTH : 0;
         clearFlags |= (Flags & D3DCLEAR_STENCIL) ? D3D11_CLEAR_STENCIL : 0;
-        if (Count && depthStencil->d3d11TextureDesc.Format != DXGI_FORMAT_D24_UNORM_S8_UINT)
+        if (Count && (depthStencil->d3d11TextureDesc.Width != (pRects[0].x2 - pRects[0].x1) || depthStencil->d3d11TextureDesc.Width != (pRects[0].y2 - pRects[0].y1)))
         {
             FLOAT depthRGBA[4] = { Z };
             d3d11DeviceContext->ClearView(depthStencil->d3d11DepthStencilView, depthRGBA, (D3D11_RECT*)pRects, Count);
