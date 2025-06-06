@@ -300,7 +300,14 @@ HRESULT Direct3DDevice9::UpdateSurface(IDirect3DSurface9* pSourceSurface, CONST 
     auto destinationSurface = (Direct3DSurface9*)pDestinationSurface;
     UINT sourceSubresource = D3D11CalcSubresource(sourceSurface->mipSlice, 0, sourceSurface->mipLevels);
     UINT destinationSubresource = D3D11CalcSubresource(destinationSurface->mipSlice, 0, destinationSurface->mipLevels);
-    d3d11DeviceContext->CopySubresourceRegion(destinationSurface->d3d11Texture, destinationSubresource, 0, 0, 0, sourceSurface->d3d11Texture, sourceSubresource, nullptr);
+    if (sourceSurface->mipLevels == 1 && destinationSurface->mipLevels == 1)
+    {
+        d3d11DeviceContext->CopyResource(destinationSurface->d3d11Texture, sourceSurface->d3d11Texture);
+    }
+    else
+    {
+        d3d11DeviceContext->CopySubresourceRegion(destinationSurface->d3d11Texture, destinationSubresource, 0, 0, 0, sourceSurface->d3d11Texture, sourceSubresource, nullptr);
+    }
     return D3D_OK;
 }
 //------------------------------------------------------------------------------
@@ -339,9 +346,7 @@ HRESULT Direct3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface, CONST RE
     if (sourceSurface->d3d11TextureDesc.Width == destinationSurface->d3d11TextureDesc.Width &&
         sourceSurface->d3d11TextureDesc.Height == destinationSurface->d3d11TextureDesc.Height)
     {
-        UINT sourceSubresource = D3D11CalcSubresource(sourceSurface->mipSlice, 0, sourceSurface->mipLevels);
-        UINT destinationSubresource = D3D11CalcSubresource(destinationSurface->mipSlice, 0, destinationSurface->mipLevels);
-        d3d11DeviceContext->CopySubresourceRegion(destinationSurface->d3d11Texture, destinationSubresource, 0, 0, 0, sourceSurface->d3d11Texture, sourceSubresource, nullptr);
+        UpdateSurface(pSourceSurface, nullptr, pDestSurface, nullptr);
         return D3D_OK;
     }
 
