@@ -18,6 +18,8 @@ struct Direct3DBaseTexture9 : public Direct3DResource9<T>
     ComPtr<ID3D11Resource> d3d11Resource;
     ComPtr<ID3D11ShaderResourceView> d3d11ShaderResourceView;
 
+    BOOL d3d11DepthStencil = FALSE;
+
     Direct3DBaseTexture9(Direct3DDevice9* pDevice, ID3D11Resource* pD3D11Resource);
     virtual ~Direct3DBaseTexture9() = default;
 

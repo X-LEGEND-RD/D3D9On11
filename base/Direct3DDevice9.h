@@ -33,7 +33,6 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BOOL renderTargetDirty = FALSE;
 
     DWORD renderStates[256] = {};
-    BOOL depthStencilReadOnly = FALSE;
     BOOL scissorTest = FALSE;
     DWORD slopeScaledDepthBias = 0;
     WORD blendStateKey = 0;
@@ -43,6 +42,8 @@ struct Direct3DDevice9 : public Unknown<IDirect3DDevice9Ex>
     BOOL depthStencilStateDirty = FALSE;
     BOOL rasterizerStateDirty = FALSE;
     BOOL slopeScaledDepthBiasDirty = FALSE;
+
+    WORD depthStencilTextureSet = 0;
 
     WORD textureDirty = 0;
     WORD textureSet = 0;

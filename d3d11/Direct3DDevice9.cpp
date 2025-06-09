@@ -411,6 +411,7 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
     renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
+    depthStencilTextureSet = 0;
     textureDirty = 0;
     textureSet = 0;
     samplerDirty = 0;
@@ -443,6 +444,7 @@ HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
     renderTargetDirty = TRUE;
+    depthStencilTextureSet = 0;
     textureDirty = 0;
     textureSet = 0;
     samplerDirty = 0;
@@ -609,6 +611,16 @@ HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture
     Stage = DWORD(Stage & 0xF);
     pixelTextures[Stage] = pTexture;
     d3d11Textures[Stage] = d3d11ShaderResourceView;
+
+    // DSV Read-only
+    WORD set = depthStencilTextureSet;
+    if (texture && texture->d3d11DepthStencil)
+        depthStencilTextureSet |= (1 << Stage);
+    else
+        depthStencilTextureSet &= ~(1 << Stage);
+    if (set != depthStencilTextureSet)
+        renderTargetDirty |= TRUE;
+
     textureDirty |= (1 << Stage);
     textureSet |= (1 << Stage);
     samplerDirty |= (1 << Stage) & ~samplerSet;
@@ -1097,6 +1109,24 @@ HRESULT Direct3DDevice9::SetupRenderState()
                 break;
             if (height != 0 && depthStencil->d3d11TextureDesc.Height != height)
                 break;
+
+            // DSV Read-only
+            BOOL depthStencilReadOnly = FALSE;
+            
+            DWORD count = 0;
+            if (BitScanReverse(&count, textureSet))
+            {
+                for (UINT i = 0; i <= count; ++i)
+                {
+                    ID3D11ShaderResourceView* view = d3d11Textures[i];
+                    if (view == depthStencil->d3d11ShaderResourceView)
+                    {
+                        depthStencilReadOnly = TRUE;
+                        break;
+                    }
+                }
+            }
+
             width = depthStencil->d3d11TextureDesc.Width;
             height = depthStencil->d3d11TextureDesc.Height;
             dsv = depthStencilReadOnly ? depthStencil->d3d11DepthStencilViewReadOnly.ref() : depthStencil->d3d11DepthStencilView.ref();
@@ -1171,25 +1201,12 @@ HRESULT Direct3DDevice9::SetupRenderState()
     {
         textureDirty = FALSE;
 
-#if defined(_DEBUG)
         ID3D11ShaderResourceView* views[16];
         for (UINT i = 0; i < 16; ++i)
         {
-            ID3D11ShaderResourceView* view = d3d11Textures[i];
-            if (view && renderTargets[i] && view != renderTargets[i]->d3d11ShaderResourceView.ref())
-            {
-                views[i] = view;
-            }
-            else
-            {
-                views[i] = nullptr;
-            }
+            views[i] = (textureSet & (1 << i)) ? d3d11Textures[i].ref() : nullptr;
         }
-
         d3d11DeviceContext->PSSetShaderResources(0, 16, views);
-#else
-        d3d11DeviceContext->PSSetShaderResources(0, 16, &d3d11Textures[0].ref());
-#endif
     }
 
     if (samplerDirty)

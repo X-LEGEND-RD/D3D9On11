@@ -27,6 +27,7 @@ Direct3DVolumeTexture9::Direct3DVolumeTexture9(Direct3DDevice9* pDevice, ID3D12R
     }
 
     d3d12ShaderResourceView = volumes[0]->d3d12ShaderResourceView.right;
+    d3d12DepthStencil = FALSE;
 
     BarrierImpl = BarrierWarp{ &Direct3DVolumeTexture9::Barrier }.BarrierImpl;
 }

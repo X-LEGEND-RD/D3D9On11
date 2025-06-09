@@ -30,6 +30,7 @@ Direct3DCubeTexture9::Direct3DCubeTexture9(Direct3DDevice9* pDevice, ID3D11Textu
 
     d3d11Texture = pD3D11Texture;
     d3d11ShaderResourceView = surfaces[0][0]->d3d11ShaderResourceView;
+    d3d11DepthStencil = FALSE;
 }
 //------------------------------------------------------------------------------
 Direct3DCubeTexture9::~Direct3DCubeTexture9()

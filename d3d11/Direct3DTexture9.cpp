@@ -27,6 +27,7 @@ Direct3DTexture9::Direct3DTexture9(Direct3DDevice9* pDevice, ID3D11Texture2D* pD
 
     d3d11Texture = pD3D11Texture;
     d3d11ShaderResourceView = surfaces[0]->d3d11ShaderResourceView;
+    d3d11DepthStencil = surfaces[0]->d3d11DepthStencilView != nullptr;
 }
 //------------------------------------------------------------------------------
 Direct3DTexture9::~Direct3DTexture9()

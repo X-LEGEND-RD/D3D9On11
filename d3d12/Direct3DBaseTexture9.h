@@ -20,6 +20,8 @@ struct Direct3DBaseTexture9 : public Direct3DResource9<T>
 
     D3D12_GPU_DESCRIPTOR_HANDLE d3d12ShaderResourceView = {};
 
+    BOOL d3d12DepthStencil = FALSE;
+
     HRESULT(STDMETHODCALLTYPE T::*BarrierImpl)(ID3D12GraphicsCommandList* pD3D12CommandList, D3D12_RESOURCE_STATES State) = nullptr;
 
     template<class B>

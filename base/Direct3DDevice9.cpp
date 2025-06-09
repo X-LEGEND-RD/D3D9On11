@@ -376,18 +376,7 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     switch (State)
     {
     case 0:
-        if (Value == MAKEFOURCC('D','S','R','O'))
-        {
-            renderTargetDirty = TRUE;
-            depthStencilReadOnly = TRUE;
-            break;
-        }
-        else if (Value == MAKEFOURCC('D','S','R','W'))
-        {
-            renderTargetDirty = TRUE;
-            depthStencilReadOnly = FALSE;
-        }
-        else if (Value == MAKEFOURCC('C','L','R','0'))
+        if (Value == MAKEFOURCC('C','L','R','0'))
         {
             viewportDirty = FALSE;
             scissorDirty = FALSE;

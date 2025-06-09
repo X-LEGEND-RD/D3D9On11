@@ -703,6 +703,7 @@ HRESULT Direct3DDevice9::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurfa
     auto* renderTarget = (Direct3DSurface9*)pRenderTarget;
     renderTargets[RenderTargetIndex] = renderTarget;
     renderTargetDirty = TRUE;
+    depthStencilTextureSet = 0;
     textureDirty = 0;
     textureSet = 0;
     samplerDirty = 0;
@@ -748,6 +749,7 @@ HRESULT Direct3DDevice9::SetDepthStencilSurface(IDirect3DSurface9* pNewZStencil)
 {
     depthStencil = (Direct3DSurface9*)pNewZStencil;
     renderTargetDirty = TRUE;
+    depthStencilTextureSet = 0;
     textureDirty = 0;
     textureSet = 0;
     samplerDirty = 0;
@@ -966,8 +968,20 @@ HRESULT Direct3DDevice9::GetTexture(DWORD Stage, IDirect3DBaseTexture9** ppTextu
 //------------------------------------------------------------------------------
 HRESULT Direct3DDevice9::SetTexture(DWORD Stage, IDirect3DBaseTexture9* pTexture)
 {
+    auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pTexture;
+
     Stage = DWORD(Stage & 0xF);
     pixelTextures[Stage] = pTexture;
+
+    // DSV Read-only
+    WORD set = depthStencilTextureSet;
+    if (texture && texture->d3d12DepthStencil)
+        depthStencilTextureSet |= (1 << Stage);
+    else
+        depthStencilTextureSet &= ~(1 << Stage);
+    if (set != depthStencilTextureSet)
+        renderTargetDirty |= TRUE;
+
     textureDirty |= (1 << Stage);
     textureSet |= (1 << Stage);
     samplerDirty |= (1 << Stage) & ~samplerSet;
@@ -1481,6 +1495,23 @@ HRESULT Direct3DDevice9::SetupRenderState()
             {
                 depthStencil->d3d12FenceReset = d3d12FenceComplete;
                 commandList = d3d12CommandListReset;
+            }
+
+            // DSV Read-only
+            BOOL depthStencilReadOnly = FALSE;
+
+            DWORD count = 0;
+            if (BitScanReverse(&count, textureSet))
+            {
+                for (UINT i = 0; i <= count; ++i)
+                {
+                    auto texture = (Direct3DBaseTexture9<IDirect3DBaseTexture9>*)pixelTextures[i].ref();
+                    if (texture && texture->d3d12Resource.ref() == depthStencil->d3d12Resource.ref())
+                    {
+                        depthStencilReadOnly = TRUE;
+                        break;
+                    }
+                }
             }
 
             depthStencil->Barrier(commandList, depthStencilReadOnly ? D3D12_RESOURCE_STATE_DEPTH_READ : D3D12_RESOURCE_STATE_DEPTH_WRITE);

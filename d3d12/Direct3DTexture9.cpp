@@ -27,6 +27,7 @@ Direct3DTexture9::Direct3DTexture9(Direct3DDevice9* pDevice, ID3D12Resource* pD3
     }
 
     d3d12ShaderResourceView = surfaces[0]->d3d12ShaderResourceView.right;
+    d3d12DepthStencil = surfaces[0]->d3d12DepthStencilView.left.ptr != NULL;
 
     BarrierImpl = BarrierWarp{ &Direct3DTexture9::Barrier }.BarrierImpl;
 }
