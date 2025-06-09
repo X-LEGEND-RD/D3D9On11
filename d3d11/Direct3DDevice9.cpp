@@ -540,10 +540,10 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
             {
                 d3d11DeviceContext->DiscardView(renderTarget->d3d11RenderTargetView);
             }
-            else if (Count)
-            {
-                d3d11DeviceContext->ClearView(renderTarget->d3d11RenderTargetView, colorRGBA, (D3D11_RECT*)pRects, Count);
-            }
+//          else if (Count)
+//          {
+//              d3d11DeviceContext->ClearView(renderTarget->d3d11RenderTargetView, colorRGBA, (D3D11_RECT*)pRects, Count);
+//          }
             else
             {
                 d3d11DeviceContext->ClearRenderTargetView(renderTarget->d3d11RenderTargetView, colorRGBA);
@@ -555,12 +555,12 @@ HRESULT Direct3DDevice9::Clear(DWORD Count, CONST D3DRECT* pRects, DWORD Flags, 
         UINT clearFlags = 0;
         clearFlags |= (Flags & D3DCLEAR_ZBUFFER) ? D3D11_CLEAR_DEPTH : 0;
         clearFlags |= (Flags & D3DCLEAR_STENCIL) ? D3D11_CLEAR_STENCIL : 0;
-        if (Count && (depthStencil->d3d11TextureDesc.Width != (pRects[0].x2 - pRects[0].x1) || depthStencil->d3d11TextureDesc.Width != (pRects[0].y2 - pRects[0].y1)))
-        {
-            FLOAT depthRGBA[4] = { Z };
-            d3d11DeviceContext->ClearView(depthStencil->d3d11DepthStencilView, depthRGBA, (D3D11_RECT*)pRects, Count);
-        }
-        else
+//      if (Count && (depthStencil->d3d11TextureDesc.Width != (pRects[0].x2 - pRects[0].x1) || depthStencil->d3d11TextureDesc.Width != (pRects[0].y2 - pRects[0].y1)))
+//      {
+//          FLOAT depthRGBA[4] = { Z };
+//          d3d11DeviceContext->ClearView(depthStencil->d3d11DepthStencilView, depthRGBA, (D3D11_RECT*)pRects, Count);
+//      }
+//      else
         {
             d3d11DeviceContext->ClearDepthStencilView(depthStencil->d3d11DepthStencilView, clearFlags, Z, UINT8(Stencil));
         }
