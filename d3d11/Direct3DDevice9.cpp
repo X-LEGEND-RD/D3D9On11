@@ -650,6 +650,9 @@ HRESULT Direct3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType, UINT Star
 
     SetupRenderState();
 
+    if (PrimitiveCount == 0)
+        return D3D_OK;
+
     D3D11_PRIMITIVE_TOPOLOGY primitiveTopology = to<D3D11_PRIMITIVE_TOPOLOGY>(PrimitiveType);
     if (d3d11PrimitiveTopology != primitiveTopology)
     {
@@ -674,6 +677,9 @@ HRESULT Direct3DDevice9::DrawIndexedPrimitive(D3DPRIMITIVETYPE PrimitiveType, IN
         return D3DERR_NOTAVAILABLE;
 
     SetupRenderState();
+
+    if (primCount == 0)
+        return D3D_OK;
 
     D3D11_PRIMITIVE_TOPOLOGY primitiveTopology = to<D3D11_PRIMITIVE_TOPOLOGY>(PrimitiveType);
     if (d3d11PrimitiveTopology != primitiveTopology)

@@ -376,11 +376,6 @@ HRESULT Direct3DDevice9::SetRenderState(D3DRENDERSTATETYPE State, DWORD Value)
     switch (State)
     {
     case 0:
-        if (Value == MAKEFOURCC('C','L','R','0'))
-        {
-            viewportDirty = FALSE;
-            scissorDirty = FALSE;
-        }
         break;
     case D3DRS_SRCBLEND:
     case D3DRS_DESTBLEND:
