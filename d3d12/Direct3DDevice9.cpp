@@ -813,8 +813,6 @@ HRESULT Direct3DDevice9::EndScene()
     }
     d3d12VertexConstant = nullptr;
     d3d12PixelConstant = nullptr;
-    d3d12VertexConstantOffset = 0;
-    d3d12PixelConstantOffset = 0;
     d3d12VertexConstantWrite = 0;
     d3d12PixelConstantWrite = 0;
     d3d12VertexConstantSize = 0;

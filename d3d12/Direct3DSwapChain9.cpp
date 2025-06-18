@@ -98,6 +98,9 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
+    device->d3d12VertexConstantOffset = 0;
+    device->d3d12PixelConstantOffset = 0;
+
     ID3D12CommandList* pCommandLists[Direct3D9::COMMANDLIST_MAX] = {};
     UINT count = 0;
 

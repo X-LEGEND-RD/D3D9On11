@@ -71,6 +71,9 @@ HRESULT Direct3DSwapChain9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3DSwapChain9::Present(CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion, DWORD dwFlags)
 {
+    device->d3d11VertexConstantOffset = 0;
+    device->d3d11PixelConstantOffset = 0;
+
     d3d11ConstantIndex = (d3d11ConstantIndex + 1) % 4;
 
     HRESULT result = dxgiSwapChain->Present(0, 0);

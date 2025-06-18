@@ -502,8 +502,6 @@ HRESULT Direct3DDevice9::EndScene()
     }
     d3d11VertexConstant = nullptr;
     d3d11PixelConstant = nullptr;
-    d3d11VertexConstantOffset = 0;
-    d3d11PixelConstantOffset = 0;
     d3d11VertexConstantWrite = 0;
     d3d11PixelConstantWrite = 0;
     d3d11VertexConstantSize = 0;
