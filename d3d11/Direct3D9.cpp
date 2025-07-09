@@ -126,6 +126,9 @@ HRESULT Direct3D9::QueryInterface(REFIID riid, void** ppvObj)
 //------------------------------------------------------------------------------
 HRESULT Direct3D9::GetAdapterIdentifier(UINT Adapter, DWORD Flags, D3DADAPTER_IDENTIFIER9* pIdentifier)
 {
+    if (dxgiAdapter == nullptr || dxgiOutput == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
     memset(pIdentifier, 0, sizeof(D3DADAPTER_IDENTIFIER9));
     strcpy(pIdentifier->Driver, "X-LEGEND D3D9On11");
 
@@ -160,6 +163,9 @@ HRESULT Direct3D9::GetAdapterIdentifier(UINT Adapter, DWORD Flags, D3DADAPTER_ID
 //------------------------------------------------------------------------------
 HMONITOR Direct3D9::GetAdapterMonitor(UINT Adapter)
 {
+    if (dxgiOutput == nullptr)
+        return NULL;
+
     DXGI_OUTPUT_DESC outputDesc = {};
     dxgiOutput->GetDesc(&outputDesc);
     return outputDesc.Monitor;
@@ -167,6 +173,9 @@ HMONITOR Direct3D9::GetAdapterMonitor(UINT Adapter)
 //------------------------------------------------------------------------------
 UINT Direct3D9::GetAdapterModeCountEx(UINT Adapter, CONST D3DDISPLAYMODEFILTER* pFilter)
 {
+    if (dxgiOutput == nullptr)
+        return 0;
+
     UINT modeCount = 0;
     dxgiOutput->GetDisplayModeList(to<DXGI_FORMAT>(pFilter->Format), 0, &modeCount, nullptr);
     return modeCount;
@@ -174,6 +183,9 @@ UINT Direct3D9::GetAdapterModeCountEx(UINT Adapter, CONST D3DDISPLAYMODEFILTER* 
 //------------------------------------------------------------------------------
 HRESULT Direct3D9::EnumAdapterModesEx(UINT Adapter, CONST D3DDISPLAYMODEFILTER* pFilter, UINT Mode, D3DDISPLAYMODEEX* pMode)
 {
+    if (dxgiOutput == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
     UINT requestModeCount = 0;
     dxgiOutput->GetDisplayModeList(to<DXGI_FORMAT>(pFilter->Format), 0, &requestModeCount, nullptr);
     UINT currentModeCount = requestModeCount;
@@ -204,6 +216,9 @@ HRESULT Direct3D9::CreateDeviceEx(UINT Adapter, D3DDEVTYPE DeviceType, HWND hFoc
 //------------------------------------------------------------------------------
 HRESULT Direct3D9::GetAdapterLUID(UINT Adapter, LUID* pLUID)
 {
+    if (dxgiAdapter == nullptr)
+        return D3DERR_NOTAVAILABLE;
+
     DXGI_ADAPTER_DESC adapterDesc = {};
     dxgiAdapter->GetDesc(&adapterDesc);
     (*pLUID) = adapterDesc.AdapterLuid;
