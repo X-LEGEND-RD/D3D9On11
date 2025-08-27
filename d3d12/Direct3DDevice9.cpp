@@ -1367,6 +1367,9 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
         return D3DERR_WRONGTEXTUREFORMAT;
 
+    if (desc.Format == DXGI_FORMAT_B8G8R8X8_UNORM)
+        desc.Flags &= ~D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+
     ComPtr<ID3D12Resource> d3d12Resource;
     if (d3d12Device->CreateCommittedResource(&prop, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_RENDER_TARGET, &clearValue, IID_PPV_ARGS(&d3d12Resource.ref())) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;

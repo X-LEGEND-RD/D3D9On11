@@ -83,12 +83,12 @@ HRESULT Direct3D9::EnumAdapterModes(UINT Adapter, D3DFORMAT Format, UINT Mode, D
 //------------------------------------------------------------------------------
 HRESULT Direct3D9::GetAdapterDisplayMode(UINT Adapter, D3DDISPLAYMODE* pMode)
 {
-    return EnumAdapterModes(Adapter, D3DFMT_X8R8G8B8, 0, pMode);
+    return EnumAdapterModes(Adapter, D3DFMT_A8R8G8B8, 0, pMode);
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3D9::CheckDeviceType(UINT Adapter, D3DDEVTYPE DevType, D3DFORMAT AdapterFormat, D3DFORMAT BackBufferFormat, BOOL bWindowed)
 {
-    return BackBufferFormat == D3DFMT_X8R8G8B8 ? D3D_OK : D3DERR_NOTAVAILABLE;
+    return BackBufferFormat == D3DFMT_A8R8G8B8 ? D3D_OK : D3DERR_NOTAVAILABLE;
 }
 //------------------------------------------------------------------------------
 HRESULT Direct3D9::CheckDeviceFormat(UINT Adapter, D3DDEVTYPE DeviceType, D3DFORMAT AdapterFormat, DWORD Usage, D3DRESOURCETYPE RType, D3DFORMAT CheckFormat)

@@ -979,6 +979,9 @@ HRESULT Direct3DDevice9::CreateRenderTargetEx(UINT Width, UINT Height, D3DFORMAT
     if (desc.Format == DXGI_FORMAT_UNKNOWN)
         return D3DERR_WRONGTEXTUREFORMAT;
 
+    if (desc.Format == DXGI_FORMAT_B8G8R8X8_UNORM)
+        desc.BindFlags &= ~D3D11_BIND_UNORDERED_ACCESS;
+
     ComPtr<ID3D11Texture2D> d3d11Texture;
     if (d3d11Device->CreateTexture2D(&desc, nullptr, &d3d11Texture.ref()) != D3D_OK)
         return D3DERR_OUTOFVIDEOMEMORY;

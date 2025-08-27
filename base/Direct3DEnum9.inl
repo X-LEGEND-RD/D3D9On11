@@ -50,7 +50,7 @@ DXGI_FORMAT Direct3DEnum9::to(D3DFORMAT Format, int, int, int)
     case D3DFMT_A4R4G4B4:       return DXGI_FORMAT_B4G4R4A4_UNORM;
     case D3DFMT_A8B8G8R8:       return DXGI_FORMAT_R8G8B8A8_UNORM;
     case D3DFMT_A8R8G8B8:       return DXGI_FORMAT_B8G8R8A8_UNORM;
-    case D3DFMT_X8R8G8B8:       return DXGI_FORMAT_B8G8R8A8_UNORM;  // Force
+    case D3DFMT_X8R8G8B8:       return DXGI_FORMAT_B8G8R8X8_UNORM;
     case D3DFMT_D24S8:          return DXGI_FORMAT_D24_UNORM_S8_UINT;
     case D3DFMT_R16F:           return DXGI_FORMAT_R16_FLOAT;
     case D3DFMT_G16R16F:        return DXGI_FORMAT_R16G16_FLOAT;

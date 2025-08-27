@@ -176,8 +176,12 @@ UINT Direct3D9::GetAdapterModeCountEx(UINT Adapter, CONST D3DDISPLAYMODEFILTER* 
     if (dxgiOutput == nullptr)
         return 0;
 
+    DXGI_FORMAT format = to<DXGI_FORMAT>(pFilter->Format);
+    if (format == DXGI_FORMAT_B8G8R8X8_UNORM)
+        format = DXGI_FORMAT_B8G8R8A8_UNORM;
+
     UINT modeCount = 0;
-    dxgiOutput->GetDisplayModeList(to<DXGI_FORMAT>(pFilter->Format), 0, &modeCount, nullptr);
+    dxgiOutput->GetDisplayModeList(format, 0, &modeCount, nullptr);
     return modeCount;
 }
 //------------------------------------------------------------------------------
@@ -186,11 +190,15 @@ HRESULT Direct3D9::EnumAdapterModesEx(UINT Adapter, CONST D3DDISPLAYMODEFILTER* 
     if (dxgiOutput == nullptr)
         return D3DERR_NOTAVAILABLE;
 
+    DXGI_FORMAT format = to<DXGI_FORMAT>(pFilter->Format);
+    if (format == DXGI_FORMAT_B8G8R8X8_UNORM)
+        format = DXGI_FORMAT_B8G8R8A8_UNORM;
+
     UINT requestModeCount = 0;
-    dxgiOutput->GetDisplayModeList(to<DXGI_FORMAT>(pFilter->Format), 0, &requestModeCount, nullptr);
+    dxgiOutput->GetDisplayModeList(format, 0, &requestModeCount, nullptr);
     UINT currentModeCount = requestModeCount;
     DXGI_MODE_DESC* modeDescArray = new DXGI_MODE_DESC[requestModeCount];
-    dxgiOutput->GetDisplayModeList(to<DXGI_FORMAT>(pFilter->Format), 0, &currentModeCount, modeDescArray);
+    dxgiOutput->GetDisplayModeList(format, 0, &currentModeCount, modeDescArray);
     for (UINT i = 0; i < requestModeCount; ++i)
     {
         pMode->Width = modeDescArray[i].Width;
